@@ -92,8 +92,14 @@ const Tree = (() => {
     for (const s of ids) {
       if (unit[s]) continue; const u = { m: [s], x: 0, gen: gen[s] }; unit[s] = u;
       const nk = p => (kidsBy(P)[p.fid] || []).length;
-      for (let i = 0; i < u.m.length; i++) for (const p of partnersOf(P, F, u.m[i]).sort((a, b) => nk(b) - nk(a))) if (P[p.id] && !unit[p.id] && gen[p.id] === u.gen) {
-        unit[p.id] = u; if (i === 0 && u.m.length > 1) { u.m.unshift(p.id); i++; } else if (i === u.m.length - 1) u.m.push(p.id); else if (i < u.m.length / 2) { u.m.unshift(p.id); i++; } else u.m.push(p.id);
+      // every member is scanned once, so a partner added on the left still brings in their own partners
+      for (const q = [s]; q.length;) {
+        const cur = q.shift();
+        for (const p of partnersOf(P, F, cur).sort((a, b) => nk(b) - nk(a))) if (P[p.id] && !unit[p.id] && gen[p.id] === u.gen) {
+          unit[p.id] = u; const i = u.m.indexOf(cur);
+          if (i === u.m.length - 1 || (i && i >= u.m.length / 2)) u.m.push(p.id); else u.m.unshift(p.id);
+          q.push(p.id);
+        }
       }
       u.w = u.m.length * W + (u.m.length - 1) * CG; (rows[u.gen] ||= []).push(u);
     }
@@ -104,7 +110,9 @@ const Tree = (() => {
     const has = fid => F[fid] && (P[F[fid].a] || P[F[fid].b]);
     const wantUp = u => u.m.filter(m => has(P[m].parents)).map(m => fx(P[m].parents) - (px(m) - u.x));
     const by = famsBy(F), down = new Map(); for (const u of rows.flat()) down.set(u, [...new Map(u.m.flatMap(x => by[x] || [])).entries()].filter(([fid]) => kids[fid].length));
-    const wantDown = u => down.get(u).map(([fid]) => mean(kids[fid].map(px)) - (fx(fid) - u.x));
+    const other = (fid, u) => { const f = F[fid], o = u.m.includes(f.a) ? f.b : f.a; return P[o] && unit[o] && unit[o] !== u ? o : null; };
+    const wantDown = u => down.get(u).filter(([fid]) => !other(fid, u)).map(([fid]) => mean(kids[fid].map(px)) - (fx(fid) - u.x));
+    const wantMate = u => u.m.flatMap(m => (by[m] || []).map(([fid]) => { const o = other(fid, u); return o == null ? null : px(o) - (px(m) - u.x); }).filter(v => v != null));
     // closest positions to the wanted ones that keep order and spacing (pool adjacent violators)
     const place = (row, want) => {
       let off = 0; const B = [];
@@ -121,15 +129,54 @@ const Tree = (() => {
     for (let it = 0; it < 24; it++) {
       for (const r of rows) { sweep(r, wantUp); r.forEach(flip); }
       const c1 = cost(); if (!best || c1 < best.c) best = { c: c1, rows: rows.map(r => [...r]), m: new Map(rows.flat().map(u => [u, [...u.m]])), x: new Map(rows.flat().map(u => [u, u.x])) };
-      for (const r of [...rows].reverse()) sweep(r, wantDown);
+      for (const r of [...rows].reverse()) sweep(r, u => [...wantDown(u), ...wantMate(u)]);
     }
     best.rows.forEach((r, i) => rows[i] = r); for (const [u, m] of best.m) { u.m = m; u.x = best.x.get(u); }
-    for (let it = 0; it < 60; it++) for (const r of it % 2 ? rows : [...rows].reverse()) place(r, r.map(u => { const v = [...wantUp(u), ...wantDown(u)]; return v.length ? mean(v) : u.x; }));
+    for (let it = 0; it < 60; it++) for (const r of it % 2 ? rows : [...rows].reverse()) place(r, r.map(u => { const v = [...wantUp(u), ...wantDown(u), ...wantMate(u)]; return v.length ? mean(v) : u.x; }));
     const xs = rows.flat(), left = Math.min(...xs.map(u => u.x - u.w / 2)) - PAD; xs.forEach(u => u.x -= left);
     const pos = {}; ids.forEach(i => pos[i] = { x: px(i), y: PAD + gen[i] * (H + RG) });
     const join = {}; fams.forEach(([fid, f]) => { const p = P[f.a] ? f.a : P[f.b] ? f.b : null; if (p) join[fid] = { x: fx(fid), y: pos[p].y + (P[f.a] && P[f.b] ? H / 2 : H) }; else if (kids[fid].length) join[fid] = { x: fx(fid), y: pos[kids[fid][0]].y - 46 }; });
     return { pos, join, kids, w: Math.max(...xs.map(u => u.x + u.w / 2)) + PAD, h: PAD * 2 + rows.length * (H + RG) - RG, rows: rows.length };
   }
-  return { partnersOf, parentsOf, kidsOf, relation, weave, layout, year, W, H };
+
+  // Where each line of ancestry reaches back to, as shares of one person's ancestry.
+  // Every line is followed to its oldest known ancestor; that person's birthplace names the country.
+  const LANDS = [
+    [/\b(germany|deutschland|preu|bayern|baden|hessen|sachsen|w(ü|ue)rttemberg|niedersachsen|rheinland|pfalz|palatinate|wirtzbergerland|prussia)\b/i, 'Germany'],
+    [/\b(alsace|elsass|lorraine|lothringen|moselle)\b/i, 'Alsace (France)'],
+    [/\b(france|frankreich)\b/i, 'France'],
+    [/\b(switzerland|schweiz|suisse|bern|z(ü|ue)rich|saanen|gsteig)\b/i, 'Switzerland'],
+    [/\b(ireland|irland)\b/i, 'Ireland'], [/\b(scotland)\b/i, 'Scotland'],
+    [/\b(england|wales|britain)\b/i, 'England and Wales'],
+    [/\b(netherlands|holland|nederland)\b/i, 'Netherlands'],
+    [/\b(usa|united states|alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|georgia|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|new york|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|texas|utah|vermont|virginia|washington|west virginia|wisconsin|wyoming)\b/i, 'America'],
+  ];
+  const UNTRACED = 'Not traced yet';
+  const land = s => { for (const [re, name] of LANDS) if (re.test(s || '')) return name; return ''; };
+  const lands = memo(() => new Map());
+  function heritage(P, F, id) {
+    const st = lands(P); if (st.F !== F) { st.clear(); st.F = F; }
+    return walk(P, F, id, st, new Set());
+  }
+  function walk(P, F, id, st, seen) {
+    if (st.has(id)) return st.get(id);
+    if (seen.has(id)) return { [UNTRACED]: 1 };
+    seen.add(id);
+    const ps = parentsOf(P, F, id), out = {};
+    const add = (m, k) => { for (const n in m) out[n] = (out[n] || 0) + m[n] * k; };
+    if (!ps.length) {
+      const l = land(P[id].birthplace);
+      // a line that stops at someone born in America has not been traced to where the family came from
+      out[l && l !== 'America' ? l : UNTRACED] = 1;
+    } else {
+      ps.forEach(q => add(walk(P, F, q, st, seen), .5));
+      if (ps.length === 1) add({ [UNTRACED]: 1 }, .5);
+    }
+    seen.delete(id);
+    for (const k in out) if (out[k] < 1e-9) delete out[k];
+    st.set(id, out); return out;
+  }
+
+  return { partnersOf, parentsOf, kidsOf, relation, weave, heritage, layout, year, W, H };
 })();
 if (typeof module !== 'undefined') module.exports = Tree;

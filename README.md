@@ -1,22 +1,10 @@
 # Ramsey Weber family tree
 
-An interactive tree of 2,121 people across 22 generations.
+An interactive family tree. Download this folder (Code, then Download ZIP), unzip it, and open `index.html` in a browser. Nothing needs installing.
 
-## Open it
+Changes made on the page are kept in that browser only. They are not sent back here or to anyone else.
 
-1. Click **Ramsey Weber family tree.html** in the list above.
-2. Click the download button.
-3. Open the downloaded file in any browser. Nothing needs installing.
-
-The whole tree is in that one file, photos included. Changes you make on the page stay in your own browser and are not sent to anyone else.
-
-## Please keep this private
-
-The tree includes living relatives, so please don't make this repository public.
-
-## The other files
-
-The same page, split up for anyone who wants to edit it. Open `index.html` after downloading the whole folder.
+The tree includes living relatives, so please keep this repository private.
 
 - `tree-data.js`: the people, families, notes and sources
 - `photos/`: portraits and family book pages
