@@ -37,14 +37,88 @@ const face = p => (p.pics || []).find(x => x.face);
 const okPic = x => /^photos\/[\w.-]+$/.test(x?.src || '');
 // Whole days between two full dates, as a finished number of years, or null.
 function age(b, d) { const f = s => { const t = Date.parse(s); return /\b[A-Z][a-z]+\.? \d{1,2}, \d{4}\b/.test(s || '') && !/\bor\b|about/i.test(s) && !isNaN(t) ? new Date(t) : null; }; const x = f(b), y = f(d); if (!x || !y) return null; let n = y.getFullYear() - x.getFullYear(); if (y.getMonth() < x.getMonth() || (y.getMonth() === x.getMonth() && y.getDate() < x.getDate())) n--; return n >= 0 ? n : null; }
+// ---------- the two sides of the family, one for each parent of the person relations are shown from
+let sideCache = null;
+function sideSets() {
+  const key = `${focus}|${Object.keys(P()).length}|${Object.keys(F()).length}`;
+  if (sideCache?.k === key) return sideCache.v;
+  const ps = Tree.parentsOf(P(), F(), focus), out = [];
+  if (ps.length === 2) {
+    const reach = id => {
+      const up = new Set(), q = [id];
+      while (q.length) { const x = q.shift(); if (up.has(x)) continue; up.add(x); Tree.parentsOf(P(), F(), x).forEach(y => q.push(y)); }
+      const all = new Set(up), seen = new Set();
+      const down = i => { if (seen.has(i)) return; seen.add(i); all.add(i);
+        for (const pr of Tree.partnersOf(P(), F(), i)) { if (P()[pr.id]) all.add(pr.id); Tree.kidsOf(P(), pr.fid).forEach(down); } };
+      up.forEach(down); return all;
+    };
+    const got = ps.map(reach);
+    // people on both sides, such as the focus person and their parents, stay on the chart either way
+    const own = new Map(), q = [];
+    got.forEach((g, i) => g.forEach(x => { if (!got[1 - i].has(x)) { own.set(x, i); q.push(x); } }));
+    // anyone attached by marriage, or a sibling through a family with no parents recorded, joins the side they hang from
+    const near = id => { const o = [...Tree.parentsOf(P(), F(), id)], fid = P()[id].parents;
+      if (fid) Tree.kidsOf(P(), fid).forEach(k => o.push(k));
+      Tree.partnersOf(P(), F(), id).forEach(pr => { if (P()[pr.id]) o.push(pr.id); Tree.kidsOf(P(), pr.fid).forEach(k => o.push(k)); });
+      return o; };
+    for (let h = 0; h < q.length; h++) { const x = q[h], i = own.get(x);
+      for (const y of near(x)) if (!own.has(y) && !(got[0].has(y) && got[1].has(y))) { own.set(y, i); q.push(y); } }
+    ps.forEach((id, i) => out.push({ id, name: P()[id].name.split(' ')[0], set: new Set([...own].filter(([, v]) => v === i).map(([k]) => k)) }));
+  }
+  sideCache = { k: key, v: out }; return out;
+}
+function sideOff(id) { return store.get('side:' + id) === 'off'; }
+function hiddenSide() {
+  const off = new Set();
+  for (const sd of sideSets()) if (sideOff(sd.id)) sd.set.forEach(x => off.add(x));
+  if (off.size) { // the focus person's own parents, partners and children always stay
+    const keep = new Set([focus, ...Tree.parentsOf(P(), F(), focus)]);
+    Tree.partnersOf(P(), F(), focus).forEach(x => { if (x.id) keep.add(x.id); Tree.kidsOf(P(), x.fid).forEach(k => keep.add(k)); });
+    keep.forEach(k => off.delete(k));
+  }
+  return off;
+}
+function sideBtns() {
+  const el = $('sides'), ss = sideSets();
+  el.innerHTML = ss.length === 2 ? ss.map(sd => `<button data-side="${esc(sd.id)}" aria-pressed="${!sideOff(sd.id)}" title="${sd.set.size} people">${esc(sd.name)}'s side</button>`).join('') : '';
+}
 function visible() {
-  if (view === 'all') return P();
+  const off = hiddenSide(), cut = o => off.size ? Object.fromEntries(Object.entries(o).filter(([i]) => !off.has(i))) : o;
+  if (view === 'all') return cut(P());
   const keep = new Set([focus]), up = new Map([[focus, 0]]), q = [focus], add = i => P()[i] && keep.add(i);
   while (q.length) { const x = q.shift(); for (const y of Tree.parentsOf(P(), F(), x)) if (!up.has(y)) { up.set(y, up.get(x) + 1); q.push(y); } }
   if (view === 'line') { up.forEach((_, i) => add(i)); if (P()[focus].parents) Tree.kidsOf(P(), P()[focus].parents).forEach(add); }
-  else { const down = i => { add(i); Tree.partnersOf(P(), F(), i).forEach(x => { add(x.id); Tree.kidsOf(P(), x.fid).forEach(down); }); }; up.forEach((g, i) => { if (g <= 3) down(i); }); }
+  else { const down = i => { add(i); Tree.partnersOf(P(), F(), i).forEach(x => { add(x.id); Tree.kidsOf(P(), x.fid).forEach(down); }); }; up.forEach((g, i) => { if (g <= (view === 'wide' ? 5 : 3)) down(i); }); }
   Tree.partnersOf(P(), F(), focus).forEach(x => { add(x.id); Tree.kidsOf(P(), x.fid).forEach(add); });
-  return Object.fromEntries(Object.entries(P()).filter(([i]) => keep.has(i)));
+  return cut(Object.fromEntries(Object.entries(P()).filter(([i]) => keep.has(i))));
+}
+// ---------- generations
+const ROW = () => Tree.H + Tree.RG, ROWY = i => Tree.PAD + i * ROW();
+function genName(d, who) {
+  const g = n => n < 1 ? '' : n < 2 ? 'Great-' : `${n}× great-`;
+  const up = x => x[0].toUpperCase() + x.slice(1);
+  if (!d) return `${who}'s generation`;
+  if (d > 0) return d === 1 ? 'Parents' : up(g(d - 2) + 'grandparents');
+  return -d === 1 ? 'Children' : up(g(-d - 2) + 'grandchildren');
+}
+function gens() {
+  const el = $('gens'); if (!L || !P()[focus]) { el.innerHTML = ''; return; }
+  const rowOf = id => Math.round((L.pos[id].y - Tree.PAD) / ROW()), here = rowOf(focus);
+  const born = Array.from({ length: L.rows }, () => []);
+  for (const id in L.pos) { const y = Tree.year(P()[id].born); if (y) born[rowOf(id)].push(y); }
+  const first = P()[focus].name.split(' ')[0];
+  el.innerHTML = Array.from({ length: L.rows }, (_, i) => {
+    const b = born[i].sort((m, n) => m - n), mid = b.length ? b[b.length >> 1] : 0;
+    return `<b data-y="${ROWY(i) + Tree.H / 2}">${esc(genName(here - i, first))}${mid ? `<i>born about ${Math.floor(mid / 10) * 10}s</i>` : ''}</b>`;
+  }).join('');
+  placeGens();
+}
+function placeGens() {
+  const el = $('gens'), st = $('stage'); if (!el.firstChild) return;
+  el.classList.toggle('tight', ROW() * zoom < 34);
+  el.classList.toggle('off', store.get('gens') === 'off');
+  el.style.transform = `translateX(${st.scrollLeft}px)`;
+  for (const b of el.children) b.style.top = (+b.dataset.y * zoom + $('size').offsetTop) + 'px';
 }
 function draw() {
   if (!P() || !F()) return;
@@ -54,11 +128,12 @@ function draw() {
   if (!P()[focus]) focus = [store.get('focus'), D.meta.tree?.home, ids[0]].find(x => P()[x]);
   if (sel && !P()[sel]) sel = null;
   if (view !== 'all' && sel && !(sel in visible())) { view = 'all'; $('view').value = view; }
-  VP = visible(); const shown = Object.keys(VP);
+  VP = visible(); if (sel && !VP[sel]) sel = null;
+  const shown = Object.keys(VP);
   L = Tree.layout(VP, F(), focus);
   const path = sel && sel !== focus ? rel(sel).path : [], lit = new Set(path);
   const litFam = new Set(path.flatMap((x, i) => { const y = path[i + 1]; return y ? Object.entries(F()).filter(([fid, f]) => (P()[x].parents === fid && (f.a === y || f.b === y)) || (P()[y].parents === fid && (f.a === x || f.b === x)) || [f.a, f.b].includes(x) && [f.a, f.b].includes(y)).map(([fid]) => fid) : []; }));
-  let s = '', labels = '';
+  let s = Array.from({ length: L.rows }, (_, i) => i % 2 ? `<rect x="0" y="${ROWY(i) - Tree.RG / 2}" width="${L.w}" height="${ROW()}" fill="#ffffff0d"/>` : '').join(''), labels = '';
   for (const [fid, f] of Object.entries(F())) {
     const j = L.join[fid]; if (!j) continue;
     const a = VP[f.a], b = VP[f.b];
@@ -79,7 +154,7 @@ function draw() {
   if (had) card(had)?.focus({ preventScroll: true });
   setZoom(zoom);
   if (!opened) { opened = true; if (matchMedia('(min-width:1000px)').matches) sel = focus; fit(); if (sel) { draw(); return; } }
-  panel(); lists();
+  gens(); sideBtns(); $('genbtn').setAttribute('aria-pressed', String(store.get('gens') !== 'off')); panel(); lists();
 }
 const card = id => [...document.querySelectorAll('.card')].find(c => c.dataset.id === id);
 function setZoom(z, cx, cy) {
@@ -87,6 +162,7 @@ function setZoom(z, cx, cy) {
   const wx = (st.scrollLeft + cx - $('size').offsetLeft) / old, wy = (st.scrollTop + cy - $('size').offsetTop) / old; zoom = z;
   $('size').style.width = L.w * z + 'px'; $('size').style.height = L.h * z + 'px'; $('size').style.marginTop = Math.max(0, (st.clientHeight - L.h * z) / 2) + 'px'; $('world').style.transform = `scale(${z})`;
   if (old !== z) { st.scrollLeft = wx * z - cx + $('size').offsetLeft; st.scrollTop = wy * z - cy + $('size').offsetTop; }
+  placeGens();
 }
 function fit(all) {
   if (!L) return; const st = $('stage'), whole = Math.min(st.clientWidth / L.w, st.clientHeight / L.h, 1.15);
@@ -229,6 +305,9 @@ $('focus').onchange = e => { focus = e.target.value; store.set('focus', focus); 
 $('find').oninput = e => { if (!P()) return; const q = e.target.value.trim().toLowerCase(), hits = q ? Object.keys(P()).filter(i => `${P()[i].name} ${P()[i].birthSurname || ''}`.toLowerCase().includes(q)) : []; if (hits.some(i => !(i in VP))) { view = 'all'; $('view').value = view; draw(); } document.querySelectorAll('.card').forEach(c => c.classList.toggle('hit', hits.includes(c.dataset.id))); if (hits.length) center(hits[0]); if (hits.length === 1 && P()[hits[0]].name.toLowerCase() === q) pick(hits[0], true); };
 $('find').onkeydown = e => { if (e.key === 'Enter') { const c = document.querySelector('.card.hit'); c ? pick(c.dataset.id, true) : toast('No one by that name in the tree.'); } };
 $('in').onclick = () => { if (L) { lastFit = false; setZoom(zoom * 1.2); } }; $('out').onclick = () => { if (L) { lastFit = false; setZoom(zoom / 1.2); } }; $('fit').onclick = () => fit(true);
+$('sides').onclick = e => { const b = e.target.closest('[data-side]'); if (!b) return;
+  const k = 'side:' + b.dataset.side; store.set(k, store.get(k) === 'off' ? 'on' : 'off'); lastFit = true; draw(); fit(true); };
+$('genbtn').onclick = e => { const off = store.get('gens') !== 'off'; store.set('gens', off ? 'off' : 'on'); e.currentTarget.setAttribute('aria-pressed', String(!off)); placeGens(); };
 $('add').onclick = () => P() ? open({ kind: 'add' }) : toast('The tree has not opened yet.');
 const st = $('stage'); let grab = null, moved = false, pinch = null;
 st.onpointerdown = e => { moved = false; if (e.pointerType === 'mouse' && !e.button) grab = [e.clientX, e.clientY, st.scrollLeft, st.scrollTop]; };
@@ -239,6 +318,7 @@ const gap = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].cli
 st.addEventListener('touchstart', e => { if (e.touches.length === 2) pinch = [gap(e.touches), zoom]; }, { passive: true });
 st.addEventListener('touchmove', e => { if (pinch && e.touches.length === 2 && L) { e.preventDefault(); const r = st.getBoundingClientRect(); lastFit = false; setZoom(pinch[1] * gap(e.touches) / pinch[0], (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left, (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top); } }, { passive: false });
 st.addEventListener('touchend', () => pinch = null);
+st.addEventListener('scroll', () => placeGens(), { passive: true });
 let seenW = 0; const ro = new ResizeObserver(() => { const w = st.clientWidth; if (L && lastFit && Math.abs(w - seenW) > 40) fit(); seenW = w; }); ro.observe(st);
 
 // ---------- data

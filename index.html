@@ -26,7 +26,8 @@ header .wrap{padding-block:24px 14px;display:flex;flex-wrap:wrap;gap:8px 32px;al
 .tools{background:var(--plum);color:#fff;display:flex;flex-wrap:wrap;gap:10px;padding-bottom:14px;align-items:end}
 .tools label{font-size:14px;display:grid;gap:3px;flex:1 1 170px;max-width:300px}
 .tools input,.tools select{background:#fff;color:#2a1025;border:0;border-radius:6px;padding:6px 12px;font-size:16px;width:100%;color-scheme:light}
-.zoom{display:flex;gap:6px;margin-left:auto}.zoom button{min-width:44px;padding:6px 11px}
+.zoom{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto;min-width:0}.zoom button{min-width:44px;padding:6px 11px}
+#sides{display:contents}#sides button{max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 main{background:var(--plum)}
 #stage{position:relative;overflow:auto;height:clamp(420px,70vh,760px);cursor:grab;touch-action:pan-x pan-y;background:repeating-linear-gradient(90deg,#ffffff0a 0 1px,transparent 1px 7px),repeating-linear-gradient(0deg,#ffffff08 0 1px,transparent 1px 7px)}
 #stage.drag{cursor:grabbing;user-select:none}
@@ -40,6 +41,12 @@ main{background:var(--plum)}
 .card.on{outline:4px solid #ffc93c;outline-offset:3px}.dim{opacity:.42}
 .card.hit{outline:3px solid #fff;outline-offset:3px}
 #world em{position:absolute;font:500 13px Figtree,sans-serif;color:#fff;transform:translate(-50%,-100%);white-space:nowrap}
+#gens{position:absolute;left:0;top:0;z-index:4;pointer-events:none;will-change:transform}
+#gens b{position:absolute;left:0;transform:translateY(-50%);max-width:116px;padding:4px 8px 4px 10px;border-radius:0 7px 7px 0;background:#1d0b19e6;color:#fff;font:600 12px Figtree,sans-serif;line-height:1.2;box-shadow:0 2px 0 #0003}
+#gens b i{display:block;font:400 11px Figtree,sans-serif;opacity:.68;font-style:normal}
+#gens.off{display:none}
+#genbtn[aria-pressed=false],#sides button[aria-pressed=false]{opacity:.55;text-decoration:line-through}
+#gens.tight{display:none}
 #note{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;color:#fff;padding:24px;font-size:18px}
 aside{background:var(--bg);color:var(--ink);padding:20px;overflow:auto}
 aside .lands{margin:0 0 14px}aside .lands p{display:flex;flex-wrap:wrap;gap:4px 12px;margin:4px 0 0}aside .lands b{font-weight:600}aside .aside{display:block;margin-top:6px;opacity:.75}
@@ -88,10 +95,10 @@ dialog::backdrop{background:#1a0615b0}
 <div class="tools wrap">
 <label>Find someone<input id="find" type="search" autocomplete="off" list="everyone" placeholder="Type a name"><datalist id="everyone"></datalist></label>
 <label>Show relations to<select id="focus"></select></label>
-<label>People on the chart<select id="view"><option value="all">Everyone</option><option value="line">Direct ancestors</option><option value="near">Closer family</option></select></label>
-<div class="zoom"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="fit">Fit</button><button id="add">Add person</button></div>
+<label>People on the chart<select id="view"><option value="all">Everyone</option><option value="line">Direct ancestors</option><option value="near">Closer family</option><option value="wide">Wider family</option></select></label>
+<div class="zoom"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="fit">Fit</button><button id="genbtn" aria-pressed="true">Generations</button><span id="sides"></span><button id="add">Add person</button></div>
 </div>
-<main id="main" class="solo"><div id="stage" tabindex="0" aria-label="Family tree chart, scroll or drag to move"><div id="size"><div id="world"></div></div><div id="note" role="status">Opening the tree…</div></div>
+<main id="main" class="solo"><div id="stage" tabindex="0" aria-label="Family tree chart, scroll or drag to move"><div id="size"><div id="world"></div></div><div id="gens" aria-hidden="true"></div><div id="note" role="status">Opening the tree…</div></div>
 <aside id="panel" hidden aria-label="Selected person"></aside></main>
 
 <section><div class="wrap"><h2>Everyone, with dates and places</h2><p class="lead">Newest generation first. Select a name to open that person on the chart.</p>

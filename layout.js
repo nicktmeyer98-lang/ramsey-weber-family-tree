@@ -108,7 +108,12 @@ const Tree = (() => {
     const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
     const fx = fid => { const ps = [F[fid].a, F[fid].b].filter(x => P[x]); return ps.length ? mean(ps.map(px)) : kids[fid].length ? mean(kids[fid].map(px)) : 0; };
     const has = fid => F[fid] && (P[F[fid].a] || P[F[fid].b]);
-    const wantUp = u => u.m.filter(m => has(P[m].parents)).map(m => fx(P[m].parents) - (px(m) - u.x));
+    // with no parents recorded for a family, its children have nothing to sit under, so they pull together instead
+    const loose = fid => F[fid] && !has(fid) && kids[fid].length > 1;
+    const wantUp = u => u.m.flatMap(m => { const fid = P[m].parents;
+      if (has(fid)) return [fx(fid) - (px(m) - u.x)];
+      if (loose(fid)) { const o = kids[fid].filter(k => k !== m); return o.length ? [mean(o.map(px)) - (px(m) - u.x)] : []; }
+      return []; });
     const by = famsBy(F), down = new Map(); for (const u of rows.flat()) down.set(u, [...new Map(u.m.flatMap(x => by[x] || [])).entries()].filter(([fid]) => kids[fid].length));
     const other = (fid, u) => { const f = F[fid], o = u.m.includes(f.a) ? f.b : f.a; return P[o] && unit[o] && unit[o] !== u ? o : null; };
     const wantDown = u => down.get(u).filter(([fid]) => !other(fid, u)).map(([fid]) => mean(kids[fid].map(px)) - (fx(fid) - u.x));
@@ -177,6 +182,6 @@ const Tree = (() => {
     st.set(id, out); return out;
   }
 
-  return { partnersOf, parentsOf, kidsOf, relation, weave, heritage, layout, year, W, H };
+  return { partnersOf, parentsOf, kidsOf, relation, weave, heritage, layout, year, W, H, RG, PAD };
 })();
 if (typeof module !== 'undefined') module.exports = Tree;
