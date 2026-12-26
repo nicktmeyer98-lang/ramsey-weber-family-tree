@@ -1,0 +1,135 @@
+// Pure functions: kinship and chart layout. P = {id: person}, F = {id: family}.
+// person.parents is a family id; family.a and family.b are the partners' person ids.
+const Tree = (() => {
+  // Lookups are built once for each set of people or families, since the tree can hold thousands.
+  const memo = (make, m = new WeakMap()) => o => m.get(o) || m.set(o, make(o)).get(o);
+  const famsBy = memo(F => { const m = {}; for (const [fid, f] of Object.entries(F)) for (const x of new Set([f.a, f.b])) if (x) (m[x] ||= []).push([fid, f]); return m; });
+  const kidsBy = memo(P => { const m = {}; for (const k in P) if (P[k].parents) (m[P[k].parents] ||= []).push(k); for (const f in m) m[f].sort(byAge(P)); return m; });
+  const partnersOf = (P, F, id) => (famsBy(F)[id] || []).map(([fid, f]) => ({ fid, f, id: f.a === id ? f.b : f.a }));
+  const parentsOf = (P, F, id) => { const f = F[P[id]?.parents]; return f ? [f.a, f.b].filter(x => P[x]) : []; };
+  const byAge = P => (x, y) => (year(P[x].born) || 9999) - (year(P[y].born) || 9999) || (P[x].order || 0) - (P[y].order || 0) || x.localeCompare(y);
+  const kidsOf = (P, fid) => [...(kidsBy(P)[fid] || [])];
+  const year = s => +(/\b(1[1-9]|20)\d\d\b/.exec(s || '')?.[0] || 0);
+
+  // id -> {d: generations up, via: the child it was reached from}
+  const store = memo(() => new Map());
+  function ancestors(P, F, id) {
+    const st = store(P); if (st.F !== F) { st.clear(); st.F = F; } if (st.has(id)) return st.get(id);
+    const m = new Map([[id, { d: 0 }]]), q = [id];
+    while (q.length) { const x = q.shift(); for (const p of parentsOf(P, F, x)) if (!m.has(p)) { m.set(p, { d: m.get(x).d + 1, via: x }); q.push(p); } }
+    st.set(id, m); return m;
+  }
+  const ord = n => ['', 'First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth'][n] || n + 'th';
+  const times = n => ['', ' once', ' twice', ' three times'][n] || ` ${n} times`;
+  const greats = n => n < 1 ? '' : n < 4 ? 'great-'.repeat(n) : `${n}×great-`;
+  const cap = s => s[0].toUpperCase() + s.slice(1);
+  const g = (s, f, m, n) => s === 'f' ? f : s === 'm' ? m : n;
+
+  function blood(P, F, from, to) {
+    const A = ancestors(P, F, from), B = ancestors(P, F, to); let best = null;
+    for (const [x, a] of A) { const b = B.get(x); if (b && (!best || a.d + b.d < best.a + best.b)) best = { x, a: a.d, b: b.d }; }
+    // siblings recorded without any parents still share a family
+    if (!best) for (const [x, a] of A) if (P[x].parents && !parentsOf(P, F, x).length) for (const [y, b] of B)
+      if (x !== y && P[x].parents && P[x].parents === P[y].parents && (!best || a.d + b.d + 2 < best.a + best.b)) best = { x, y, a: a.d + 1, b: b.d + 1 };
+    if (!best) return null;
+    const { a, b } = best, s = P[to].sex; let t;
+    const up = [], down = []; for (let k = best.x; k; k = A.get(k).via) up.unshift(k); for (let k = best.y || best.x; k; k = B.get(k).via) down.push(k);
+    const path = up.concat(best.y ? down : down.slice(1));
+    if (!a && !b) t = 'self';
+    else if (!b) t = a === 1 ? g(s, 'mother', 'father', 'parent') : greats(a - 2) + g(s, 'grandmother', 'grandfather', 'grandparent');
+    else if (!a) t = b === 1 ? g(s, 'daughter', 'son', 'child') : greats(b - 2) + g(s, 'granddaughter', 'grandson', 'grandchild');
+    else {
+      if (a === 1 && b === 1) t = g(s, 'sister', 'brother', 'sibling');
+      else if (b === 1) t = greats(a - 2) + g(s, 'aunt', 'uncle', 'aunt or uncle');
+      else if (a === 1) t = greats(b - 2) + g(s, 'niece', 'nephew', 'niece or nephew');
+      else t = `${ord(Math.min(a, b) - 1).toLowerCase()} cousin${a === b ? '' : times(Math.abs(a - b)) + ' removed'}`;
+      if (!best.y && P[path[a - 1]]?.parents !== P[path[a + 1]]?.parents) t = 'half-' + t;
+    }
+    return { t, path };
+  }
+  const spouse = (f, s) => f.status === 'divorced' ? g(s, 'former wife', 'former husband', 'former spouse') : f.status === 'married' ? g(s, 'wife', 'husband', 'spouse') : 'partner';
+  function relation(P, F, from, to) {
+    const r = blood(P, F, from, to); if (r) return { t: cap(r.t), path: r.path };
+    const pick = l => l.filter(Boolean).sort((x, y) => x.path.length - y.path.length)[0];
+    const viaTheirs = partnersOf(P, F, to).filter(p => P[p.id]).map(p => { const b = blood(P, F, from, p.id); return b && { t: b.t === 'self' ? spouse(p.f, P[to].sex) : `${b.t}'s ${spouse(p.f, P[to].sex)}`, path: [...b.path, to] }; });
+    const viaMine = partnersOf(P, F, from).filter(p => P[p.id]).map(p => { const b = blood(P, F, p.id, to); return b && { t: `${spouse(p.f, P[p.id].sex)}'s ${b.t}`, path: [from, ...b.path] }; });
+    const m = pick([...viaTheirs, ...viaMine]);
+    return m ? { t: cap(m.t), path: m.path } : { t: 'Connected by marriage', path: [] };
+  }
+
+  // Share of each birth surname among a person's great-grandparents, or the nearest ancestors known, '' meaning not known.
+  const woven = memo(() => new Map());
+  function weave(P, F, id, up = 3) {
+    const st = woven(P); if (st.F !== F) { st.clear(); st.F = F; } const k = up + id; if (!st.has(k)) st.set(k, weave1(P, F, id, up)); return st.get(k);
+  }
+  function weave1(P, F, id, up) {
+    const own = P[id].birthSurname || '', ps = parentsOf(P, F, id);
+    if (!ps.length || !up) return { [own]: 1 };
+    const out = {};
+    const add = (m, k) => { for (const n in m) out[n] = (out[n] || 0) + m[n] * k; };
+    ps.forEach(p => add(weave(P, F, p, up - 1), .5));
+    if (ps.length === 1) add({ [P[ps[0]].birthSurname === own ? '' : own]: 1 }, .5);
+    // the person's own surname must have come from a parent whose surname is not recorded
+    if (own && !out[own] && out[''] >= .5) { out[own] = .5; if ((out[''] -= .5) < 1e-9) delete out['']; }
+    return out;
+  }
+
+  const W = 176, H = 124, CG = 84, SG = 30, RG = 112, PAD = 60;
+  function layout(P, F, home) {
+    const ids = Object.keys(P).sort(byAge(P)), gen = {}, fams = Object.entries(F);
+    const start = P[home] ? [home, ...ids] : ids;
+    for (const s of start) {
+      if (s in gen) continue; gen[s] = 0; const q = [s];
+      while (q.length) {
+        const x = q.shift(), put = (y, v) => { if (P[y] && !(y in gen)) { gen[y] = v; q.push(y); } };
+        if (P[x].parents && F[P[x].parents]) { parentsOf(P, F, x).forEach(p => put(p, gen[x] - 1)); kidsOf(P, P[x].parents).forEach(k => put(k, gen[x])); }
+        for (const p of partnersOf(P, F, x)) { put(p.id, gen[x]); kidsOf(P, p.fid).forEach(k => put(k, gen[x] + 1)); }
+      }
+    }
+    const lo = Math.min(...Object.values(gen)); for (const k in gen) gen[k] -= lo;
+    // a unit is a chain of partners standing side by side
+    const unit = {}, rows = [];
+    for (const s of ids) {
+      if (unit[s]) continue; const u = { m: [s], x: 0, gen: gen[s] }; unit[s] = u;
+      const nk = p => (kidsBy(P)[p.fid] || []).length;
+      for (let i = 0; i < u.m.length; i++) for (const p of partnersOf(P, F, u.m[i]).sort((a, b) => nk(b) - nk(a))) if (P[p.id] && !unit[p.id] && gen[p.id] === u.gen) {
+        unit[p.id] = u; if (i === 0 && u.m.length > 1) { u.m.unshift(p.id); i++; } else if (i === u.m.length - 1) u.m.push(p.id); else if (i < u.m.length / 2) { u.m.unshift(p.id); i++; } else u.m.push(p.id);
+      }
+      u.w = u.m.length * W + (u.m.length - 1) * CG; (rows[u.gen] ||= []).push(u);
+    }
+    const px = id => { const u = unit[id]; return u.x - u.w / 2 + W / 2 + u.m.indexOf(id) * (W + CG); };
+    const kids = Object.fromEntries(fams.map(([fid]) => [fid, kidsOf(P, fid)]));
+    const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+    const fx = fid => { const ps = [F[fid].a, F[fid].b].filter(x => P[x]); return ps.length ? mean(ps.map(px)) : kids[fid].length ? mean(kids[fid].map(px)) : 0; };
+    const has = fid => F[fid] && (P[F[fid].a] || P[F[fid].b]);
+    const wantUp = u => u.m.filter(m => has(P[m].parents)).map(m => fx(P[m].parents) - (px(m) - u.x));
+    const by = famsBy(F), down = new Map(); for (const u of rows.flat()) down.set(u, [...new Map(u.m.flatMap(x => by[x] || [])).entries()].filter(([fid]) => kids[fid].length));
+    const wantDown = u => down.get(u).map(([fid]) => mean(kids[fid].map(px)) - (fx(fid) - u.x));
+    // closest positions to the wanted ones that keep order and spacing (pool adjacent violators)
+    const place = (row, want) => {
+      let off = 0; const B = [];
+      row.forEach((u, i) => { if (i) off += row[i - 1].w / 2 + SG + u.w / 2; u.off = off; B.push({ s: want[i] - off, n: 1 }); while (B.length > 1 && B.at(-2).s / B.at(-2).n > B.at(-1).s / B.at(-1).n) { const b = B.pop(); B.at(-1).s += b.s; B.at(-1).n += b.n; } });
+      let i = 0; for (const b of B) for (let k = 0; k < b.n; k++, i++) row[i].x = b.s / b.n + row[i].off;
+    };
+    const flip = u => { if (u.m.length !== 2) return; const [a, b] = u.m, A = has(P[a].parents) ? fx(P[a].parents) : null, C = has(P[b].parents) ? fx(P[b].parents) : null;
+      if (A != null && C != null ? A > C : A != null ? A > u.x + 1 : C != null && C < u.x - 1) u.m.reverse(); };
+    const links = () => fams.flatMap(([fid]) => has(fid) ? kids[fid].map(k => [fx(fid), px(k), gen[k]]) : []);
+    const cost = () => { const G = {}; let c = 0; for (const l of links()) { c += Math.abs(l[0] - l[1]); for (const j of G[l[2]] ||= []) if ((j[0] - l[0]) * (j[1] - l[1]) < 0) c += 900; G[l[2]].push(l); } return c; };
+    rows.forEach(r => place(r, r.map(() => 0)));
+    let best = null;
+    const sweep = (r, f) => { const w = new Map(r.map(u => { const v = f(u); return [u, v.length ? mean(v) : u.x]; })); r.sort((a, b) => w.get(a) - w.get(b)); place(r, r.map(u => w.get(u))); };
+    for (let it = 0; it < 24; it++) {
+      for (const r of rows) { sweep(r, wantUp); r.forEach(flip); }
+      const c1 = cost(); if (!best || c1 < best.c) best = { c: c1, rows: rows.map(r => [...r]), m: new Map(rows.flat().map(u => [u, [...u.m]])), x: new Map(rows.flat().map(u => [u, u.x])) };
+      for (const r of [...rows].reverse()) sweep(r, wantDown);
+    }
+    best.rows.forEach((r, i) => rows[i] = r); for (const [u, m] of best.m) { u.m = m; u.x = best.x.get(u); }
+    for (let it = 0; it < 60; it++) for (const r of it % 2 ? rows : [...rows].reverse()) place(r, r.map(u => { const v = [...wantUp(u), ...wantDown(u)]; return v.length ? mean(v) : u.x; }));
+    const xs = rows.flat(), left = Math.min(...xs.map(u => u.x - u.w / 2)) - PAD; xs.forEach(u => u.x -= left);
+    const pos = {}; ids.forEach(i => pos[i] = { x: px(i), y: PAD + gen[i] * (H + RG) });
+    const join = {}; fams.forEach(([fid, f]) => { const p = P[f.a] ? f.a : P[f.b] ? f.b : null; if (p) join[fid] = { x: fx(fid), y: pos[p].y + (P[f.a] && P[f.b] ? H / 2 : H) }; else if (kids[fid].length) join[fid] = { x: fx(fid), y: pos[kids[fid][0]].y - 46 }; });
+    return { pos, join, kids, w: Math.max(...xs.map(u => u.x + u.w / 2)) + PAD, h: PAD * 2 + rows.length * (H + RG) - RG, rows: rows.length };
+  }
+  return { partnersOf, parentsOf, kidsOf, relation, weave, layout, year, W, H };
+})();
+if (typeof module !== 'undefined') module.exports = Tree;

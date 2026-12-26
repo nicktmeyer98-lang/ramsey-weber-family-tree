@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ramsey Weber family tree</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap">
+<style>
+:root{color-scheme:light dark;--plum:light-dark(#4a1c40,#2b0f25);--bg:light-dark(#fff,#170a14);--ink:light-dark(#2a1025,#f6e9f2);--soft:light-dark(#6d5367,#c3a9bb);--line:light-dark(#e4d6e0,#42283b);--tint:light-dark(#f8eff5,#24111f);--card:light-dark(#fff,#fbf4f8);--hot:light-dark(#b3123f,#ff8fa8);--onhot:light-dark(#fff,#2a0713);--undyed:#cfc3bb}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Young Serif",Georgia,serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.6vw,48px)}h2{font-size:clamp(27px,3.4vw,38px)}h3{font-size:22px}
+p{margin:0;max-width:68ch}a{color:inherit;text-underline-offset:3px}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select,input{min-height:44px}
+button{cursor:pointer;border:1.5px solid currentColor;background:none;border-radius:6px;padding:6px 14px;font-weight:600}
+button.go{background:var(--hot);border-color:var(--hot);color:var(--onhot)}
+:focus-visible{outline:3px solid #ffc93c;outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+header{background:var(--plum);color:#fff}
+header .wrap,.tools{max-width:none}
+header .wrap{padding-block:24px 14px;display:flex;flex-wrap:wrap;gap:8px 32px;align-items:end;justify-content:space-between}
+#count{font-size:17px;color:#f1d9e8}
+.tools{background:var(--plum);color:#fff;display:flex;flex-wrap:wrap;gap:10px;padding-bottom:14px;align-items:end}
+.tools label{font-size:14px;display:grid;gap:3px;flex:1 1 170px;max-width:300px}
+.tools input,.tools select{background:#fff;color:#2a1025;border:0;border-radius:6px;padding:6px 12px;font-size:16px;width:100%;color-scheme:light}
+.zoom{display:flex;gap:6px;margin-left:auto}.zoom button{min-width:44px;padding:6px 11px}
+main{background:var(--plum)}
+#stage{position:relative;overflow:auto;height:clamp(420px,70vh,760px);cursor:grab;touch-action:pan-x pan-y;background:repeating-linear-gradient(90deg,#ffffff0a 0 1px,transparent 1px 7px),repeating-linear-gradient(0deg,#ffffff08 0 1px,transparent 1px 7px)}
+#stage.drag{cursor:grabbing;user-select:none}
+#size{position:relative;margin:auto}#world{position:absolute;left:0;top:0;transform-origin:0 0}
+#world svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.card{position:absolute;width:176px;height:124px;padding:0 11px;border:0;border-radius:5px;background:var(--card);color:#2a1025;text-align:left;font-weight:400;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 3px 0 #0004;transition:opacity .2s}
+.card i{flex:none;height:18px;margin:0 -11px 8px;background-size:168px 18px;image-rendering:pixelated}
+.card b,.card span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+.card b{font-size:18px}.card span{font-size:15px;color:#6d4b63}
+.card img{position:absolute;right:0;top:18px;width:62px;height:82px;object-fit:cover;object-position:50% 25%}.card.pic b,.card.pic span:nth-of-type(1),.card.pic span:nth-of-type(2){margin-right:58px}.card.pic b{white-space:normal;font-size:16px;line-height:1.15;max-height:37px}.card.pic span:nth-of-type(1){font-size:14px}
+.card.on{outline:4px solid #ffc93c;outline-offset:3px}.dim{opacity:.42}
+.card.hit{outline:3px solid #fff;outline-offset:3px}
+#world em{position:absolute;font:500 13px Figtree,sans-serif;color:#fff;transform:translate(-50%,-100%);white-space:nowrap}
+#note{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;color:#fff;padding:24px;font-size:18px}
+aside{background:var(--bg);color:var(--ink);padding:20px;overflow:auto}
+aside .sw{height:30px;margin:-20px -20px 16px;background-size:168px 30px;image-rendering:pixelated}
+aside h2{font-size:27px;padding-right:44px}.face{width:150px;height:180px;object-fit:cover;object-position:50% 25%;border-radius:6px;margin-bottom:14px;display:block}figure{margin:16px 0}figure img{width:100%;border-radius:4px;display:block}figcaption{font-size:14px;color:var(--soft);margin-top:5px}.story{white-space:pre-line;background:var(--tint);border-radius:5px;padding:12px 14px;margin:16px 0}.facts{color:var(--soft);margin-bottom:10px}.src{white-space:pre-line;font-size:15px;overflow-wrap:anywhere}
+aside .rel{font-size:17px;color:var(--hot);font-weight:600;margin-top:4px}
+#shut{position:absolute;right:8px;top:38px;border:0;font-size:24px;padding:0;width:44px}
+aside dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 14px;margin:14px 0}
+dt{color:var(--soft)}dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}
+.blank{color:var(--soft);font-style:italic}
+.kin{border-top:1px solid var(--line);padding:9px 0}.kin small{font-size:14px;color:var(--soft);display:block}
+.kin button{border:0;padding:4px 0;min-height:34px;margin-right:14px;text-decoration:underline;text-underline-offset:3px;text-align:left}
+.path{background:var(--tint);padding:10px 12px;border-radius:5px;font-size:15px}
+.mix{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;margin-top:12px}.mix span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);margin-right:6px;box-shadow:0 0 0 1px #0003;vertical-align:-1px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.acts button{font-size:15px;padding:5px 11px}
+@media(min-width:1000px){main{display:grid;grid-template-columns:minmax(0,1fr) 350px}aside{position:relative;height:clamp(420px,70vh,760px)}#shut{display:none}main.solo{grid-template-columns:1fr}}
+@media(max-width:999px){aside{position:fixed;z-index:5;inset:auto 0 0;max-height:48vh;box-shadow:0 -10px 30px #0006}}
+section{padding-block:clamp(36px,5vw,64px)}
+section.tint{background:var(--tint)}
+.lead{font-size:18px;color:var(--soft);margin-top:10px}
+.bars{display:grid;gap:10px;margin:24px 0 30px}
+.bars div{display:grid;grid-template-columns:150px minmax(0,1fr) 76px;gap:12px;align-items:center}
+.bars u{display:block;height:20px;background:var(--line);text-decoration:none;border-radius:3px;overflow:hidden}.bars u::before{content:"";display:block;height:100%;width:var(--w);background:var(--hot)}
+.bars b{font-variant-numeric:tabular-nums;text-align:right}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:14px;color:var(--soft);font-weight:500}
+td,th{padding:9px 14px 9px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+td{vertical-align:top}.nm{border:0;padding:4px 0;min-height:0;display:block;text-align:left;text-decoration:underline;text-underline-offset:3px}summary{cursor:pointer;font-weight:600;font-size:18px;padding:12px 0}details table{margin-top:8px;table-layout:fixed}
+.qs{list-style:none;margin:24px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 40px}
+.qs label{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:14px 0;border-top:1px solid var(--line);cursor:pointer}
+.qs input{width:22px;height:22px;min-height:0;margin:2px 0;accent-color:var(--hot)}.qs b{display:block;font-size:18px;line-height:1.3}.qs .did b{text-decoration:line-through;font-weight:400}
+.names{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:28px;margin-top:28px}
+.names i{display:block;height:64px;background-size:168px 64px;image-rendering:pixelated;margin-bottom:12px}
+.names p{font-size:16px;margin-top:6px}.names strong{display:block;margin-top:4px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:40px}
+.log{display:grid;margin-top:18px}.log div{border-top:1px solid var(--line);padding:12px 0}.log b{display:block}
+ol{padding-left:22px;margin:18px 0 0}ol li{padding:6px 0 6px 4px}
+dialog{border:0;border-radius:8px;width:min(560px,calc(100vw - 24px));max-height:92vh;padding:22px;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#1a0615b0}
+#fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}#fields label{display:grid;gap:3px;font-size:14px;color:var(--soft);align-content:start}#fields .w{grid-column:1/-1}
+#fields input,#fields select,#fields textarea{width:100%;border:1.5px solid var(--soft);border-radius:6px;background:var(--bg);color:var(--ink);padding:8px 10px;font-size:16px}textarea{min-height:84px;resize:vertical}
+#toast{position:fixed;z-index:20;left:50%;bottom:20px;transform:translateX(-50%);background:#ffc93c;color:#2a1025;border-radius:6px;padding:8px 14px;display:flex;gap:14px;align-items:center;width:max-content;max-width:calc(100vw - 24px);font-weight:600}
+@media(max-width:600px){#fields{grid-template-columns:1fr}.bars div{grid-template-columns:112px minmax(0,1fr) 62px;font-size:15px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td:empty{display:none}.stack td[data-l]::before{content:attr(data-l);display:block;font-size:14px;color:var(--soft)}.zoom{margin-left:0}.tools label{flex:1 1 140px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style></head><body>
+<header><div class="wrap"><h1>Ramsey Weber family tree</h1><p id="count"></p></div></header>
+<div class="tools wrap">
+<label>Find someone<input id="find" type="search" autocomplete="off" list="everyone" placeholder="Type a name"><datalist id="everyone"></datalist></label>
+<label>Show relations to<select id="focus"></select></label>
+<label>People on the chart<select id="view"><option value="all">Everyone</option><option value="line">Direct ancestors</option><option value="near">Closer family</option></select></label>
+<div class="zoom"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="fit">Fit</button><button id="add">Add person</button></div>
+</div>
+<main id="main" class="solo"><div id="stage" tabindex="0" aria-label="Family tree chart, scroll or drag to move"><div id="size"><div id="world"></div></div><div id="note" role="status">Opening the tree…</div></div>
+<aside id="panel" hidden aria-label="Selected person"></aside></main>
+
+<section><div class="wrap"><h2>Everyone, with dates and places</h2><p class="lead">Newest generation first. Select a name to open that person on the chart.</p>
+<div class="bars" id="bars"></div>
+<details><summary id="rowsn"></summary><table class="stack"><thead><tr><th>Person</th><th>Born</th><th>Died</th><th>Still missing</th></tr></thead><tbody id="rows"></tbody></table></details></div></section>
+
+<section class="tint"><div class="wrap"><h2>Questions to ask the family</h2><p class="lead">Tick each one off once the answer is in the tree.</p><ul class="qs" id="qs"></ul></div></section>
+
+<section><div class="wrap"><h2>What the surnames mean</h2><p class="lead">A surname's origin says nothing certain about your own line. It only shows where the name began.</p><div class="names" id="names"></div></div></section>
+
+<section class="tint"><div class="wrap two"><div><h2>What the research found so far</h2><div class="log" id="log"></div></div>
+<div><h2>Where to look next</h2><ol>
+<li><a href="https://www.familysearch.org/">FamilySearch</a> is free with an account. Start with the oldest couple and add a town.</li>
+<li><a href="https://1950census.archives.gov/">The 1950 census</a> is searchable by name and state, and lists a household's children with ages.</li>
+<li><a href="https://www.findagrave.com/">Find a Grave</a> often links parents, spouses and children from one headstone.</li>
+<li><a href="https://chroniclingamerica.loc.gov/">Chronicling America</a> holds digitised older newspapers, for wedding notices and obituaries.</li>
+<li>The county clerk where a couple married or divorced can supply the record, which usually names the bride's birth surname.</li></ol>
+<h3 style="margin-top:30px">Take the tree elsewhere</h3><p style="margin-top:8px">GEDCOM is the format that genealogy sites import. Save the text into a file ending in .ged before you upload it.</p>
+<div class="acts"><button id="copyged">Copy GEDCOM</button><button id="saveged" hidden>Save as text file</button></div></div></div></section>
+
+<dialog id="dlg" aria-labelledby="dt"><form id="form" method="dialog"><h2 id="dt"></h2><div id="fields"></div><div class="acts"><button class="go" type="submit">Save</button><button type="button" id="cancel">Cancel</button><button type="button" id="del" style="margin-left:auto">Remove</button></div></form></dialog>
+<div id="toast" role="status" hidden><span></span><button id="undo" style="min-height:38px">Undo</button></div>
+<script src="tree-data.js"></script><script src="offline.js"></script><script src="layout.js"></script><script src="app.js"></script>
+</body></html>
