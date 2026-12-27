@@ -194,9 +194,9 @@ function panel() {
   <dl>${row('Birth surname', p.birthSurname)}${row('Born', [p.born, p.birthplace].filter(Boolean).join('\n'))}${p.died || p.deathplace ? row('Died', [p.died + (age(p.born, p.died) !== null ? ` (aged ${age(p.born, p.died)})` : ''), p.deathplace].filter(Boolean).join('\n')) : ''}${p.buried ? row('Buried', p.buried) : ''}${p.work ? row('Work', p.work) : ''}</dl>${p.notes ? `<div class="story">${esc(p.notes)}</div>` : ''}${pics.map(x => `<figure><img src="${x.src}" alt="${esc(x.cap || p.name)}" loading="lazy"><figcaption>${esc(x.cap || '')}</figcaption></figure>`).join('')}
   ${path.length > 2 ? `<p class="path">${path.map(x => esc(P()[x].name)).join(' → ')}</p>` : ''}
   <div style="margin-top:12px">${facts ? `<p class="facts">${facts}</p>` : ''}${ps.length ? `<div class="kin"><small>Parents</small>${ps.map(link).join('')}</div>` : ''}
-  ${pr.map(x => { const k = Tree.kidsOf(P(), x.fid), other = P()[x.id]; return `<div class="kin"><small>${other ? (x.f.status === 'divorced' ? 'Divorced from' : x.f.status === 'married' ? 'Married to' : 'Partner') : 'Children'}${x.f.date || x.f.place ? ` (married ${esc([x.f.date, x.f.place].filter(Boolean).join(', '))})` : ''}</small>${other ? link(x.id) + `<button data-fam="${esc(x.fid)}">Edit marriage</button>` : ''}${k.length ? `${other ? '<small>Children</small>' : ''}${k.map(link).join('')}` : ''}</div>`; }).join('')}
+  ${pr.map(x => { const k = Tree.kidsOf(P(), x.fid), other = P()[x.id]; return `<div class="kin"><small>${other ? (x.f.status === 'divorced' ? 'Divorced from' : x.f.status === 'married' ? 'Married to' : 'Partner') : 'Children'}${x.f.date || x.f.place ? ` (married ${esc([x.f.date, x.f.place].filter(Boolean).join(', '))})` : ''}</small>${other ? link(x.id) : ''}${k.length ? `${other ? '<small>Children</small>' : ''}${k.map(link).join('')}` : ''}</div>`; }).join('')}
   ${sib.length ? `<div class="kin"><small>Siblings</small>${sib.map(link).join('')}</div>` : ''}${p.sources ? `<div class="kin src"><small>Sources</small>${src}</div>` : ''}</div>
-  <div class="acts"><button class="go" data-do="edit">Edit details</button>${ps.length < 2 ? '<button data-do="parent">Add parent</button>' : ''}<button data-do="partner">Add partner</button><button data-do="child">Add child</button><button data-do="sibling">Add sibling</button>${sel !== focus ? '<button data-do="focus">Show relations from here</button>' : ''}</div>`;
+  ${sel !== focus ? '<div class="acts"><button class="go" data-do="focus">Show relations from here</button></div>' : ''}`;
 }
 const pc = v => v >= .9995 ? '100%' : (Math.round(v * 1000) / 10) + '%';
 const frac = v => ({ 1: 'only', .5: '½', .25: '¼', .75: '¾', .125: '⅛', .375: '⅜', .625: '⅝', .875: '⅞' })[v] || Math.round(v * 1000) / 10 + '%';
@@ -221,56 +221,9 @@ function side() {
   $('log').innerHTML = Object.values(D.log).sort((a, b) => a.order - b.order).map(x => `<div><b>${esc(x.title)}</b>${esc(x.detail)}${/^https:\/\//.test(x.link) ? ` <a href="${esc(x.link)}">Record</a>` : ''}</div>`).join('');
 }
 
-// ---------- saving, with undo
-let undoOps = null, timer;
-function toast(t, ops) { undoOps = ops || null; $('toast').firstElementChild.textContent = t; $('undo').hidden = !ops; $('toast').hidden = false; clearTimeout(timer); timer = setTimeout(() => $('toast').hidden = true, 7000); }
-async function save(ops, msg) { // ops: [collection, id, body | null]
-  if (!db) { toast('Saving is not available in this view.'); return false; }
-  const back = ops.map(([c, id]) => [c, id, D[c][id] ? { ...D[c][id] } : null]).reverse();
-  try { for (const [c, id, body] of ops) await (body ? db.doc(`${c}/${id}`).set(body) : A[c]?.[id] ? db.doc(`${c}/${id}`).set({ gone: true }) : db.doc(`${c}/${id}`).delete()); toast(msg, back); return true; }
-  catch (e) { toast(e?.code === 'invalid_argument' ? 'You can view this tree but not change it. Ask its owner for Contributor access.' : e?.code === 'quota_exceeded' ? 'The tree is full, so this was not saved.' : 'That did not save. Try again in a moment.'); return false; }
-}
-$('undo').onclick = () => undoOps && save(undoOps, 'Undone');
-const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-
-// ---------- form
-const STATUS = [['', 'Not known'], ['married', 'Married'], ['divorced', 'Divorced'], ['partners', 'Partners']];
-const PERSON = [['name', 'Full name', 'w'], ['birthSurname', 'Surname at birth'], ['sex', 'Shown as', '', [['', 'Not set'], ['f', 'Woman'], ['m', 'Man']]], ['born', 'Born (year or date)'], ['birthplace', 'Birthplace'], ['died', 'Died (year or date)'], ['deathplace', 'Place of death'], ['buried', 'Buried at', 'w'], ['work', 'Work', 'w'], ['notes', 'Notes and stories', 'w', 'area'], ['sources', 'Sources (paste links here)', 'w', 'area']];
-const FAMILY = [['status', 'Status', '', STATUS], ['date', 'Marriage date'], ['place', 'Marriage place', 'w']];
-let job = null, sure = false;
-function open(j, vals) { // j: {kind, id, fid}
-  job = j; sure = false; const who = P()[j.id]?.name, T = { edit: `Edit ${who}`, add: 'Add a person', parent: `Add a parent of ${who}`, partner: `Add a partner of ${who}`, child: `Add a child of ${who}`, sibling: `Add a sibling of ${who}`, family: 'Edit marriage' };
-  $('dt').textContent = T[j.kind]; let fs = j.kind === 'family' ? FAMILY : PERSON;
-  if (j.kind === 'partner') fs = [PERSON[0], FAMILY[0], ...PERSON.slice(1)];
-  if (j.kind === 'child') { const pr = Tree.partnersOf(P(), F(), j.id); if (pr.length) fs = [PERSON[0], ['fam', 'Other parent', 'w', [...pr.map(x => [x.fid, P()[x.id]?.name || 'Not known']), ['new', 'Someone else, not listed']]], ...PERSON.slice(1)]; }
-  const v = vals || (j.kind === 'edit' ? P()[j.id] : j.kind === 'family' ? F()[j.fid] : j.kind === 'sibling' ? { birthSurname: P()[j.id].birthSurname } : j.kind === 'child' ? { fam: Tree.partnersOf(P(), F(), j.id)[0]?.fid } : {});
-  $('fields').innerHTML = fs.map(([k, t, w, opt]) => `<label class="${w || ''}">${t}${opt === 'area' ? `<textarea id="f-${k}" name="${k}"></textarea>` : opt ? `<select id="f-${k}" name="${k}">${opt.map(([a, b]) => `<option value="${esc(a)}">${esc(b)}</option>`).join('')}</select>` : `<input id="f-${k}" name="${k}" autocomplete="off"${k === 'name' ? ' required' : ''}>`}</label>`).join('');
-  for (const e of $('form').elements) if (e.name) e.value = v?.[e.name] ?? '';
-  $('del').hidden = j.kind !== 'edit'; $('del').textContent = 'Remove'; if (!$('dlg').open) $('dlg').showModal();
-}
-const formVals = () => Object.fromEntries([...$('form').elements].filter(e => e.name).map(e => [e.name, e.value.trim()]));
-$('form').onsubmit = async e => {
-  e.preventDefault(); const v = formVals(), j = job, ops = []; if ('name' in v && !v.name) return;
-  const { status, fam, ...person } = v; let id = j.id;
-  if (j.kind === 'family') ops.push(['families', j.fid, { ...F()[j.fid], ...v }]);
-  else if (j.kind === 'edit') ops.push(['people', id, { ...P()[id], ...person }]);
-  else {
-    id = newId(); const me = P()[j.id], fid = 'f' + id, np = { ...person, order: Object.keys(P()).length };
-    if (j.kind === 'parent') { const f = F()[me.parents]; if (f) ops.push(['families', me.parents, { ...f, [P()[f.a] ? 'b' : 'a']: id }]); else ops.push(['families', fid, { a: id, b: '', status: '' }], ['people', j.id, { ...me, parents: fid }]); }
-    if (j.kind === 'partner') { const half = Tree.partnersOf(P(), F(), j.id).find(x => !P()[x.id]); ops.push(half ? ['families', half.fid, { ...half.f, a: j.id, b: id, status }] : ['families', fid, { a: j.id, b: id, status }]); }
-    if (j.kind === 'child') { if (fam && fam !== 'new') np.parents = fam; else { np.parents = fid; ops.push(['families', fid, { a: j.id, b: '', status: '' }]); } }
-    if (j.kind === 'sibling') { if (F()[me.parents]) np.parents = me.parents; else { np.parents = fid; ops.push(['families', fid, { a: '', b: '', status: '' }], ['people', j.id, { ...me, parents: fid }]); } }
-    ops.unshift(['people', id, np]);
-  }
-  if (await save(ops, 'Saved')) { $('dlg').close(); if (j.kind !== 'family') pick(id, j.kind !== 'edit'); }
-};
-$('cancel').onclick = () => $('dlg').close();
-$('del').onclick = async () => {
-  if (!sure) { sure = true; $('del').textContent = 'Tap again to remove'; return; }
-  const id = job.id, ops = [['people', id, null]];
-  for (const x of Tree.partnersOf(P(), F(), id)) { const f = { ...x.f }; if (f.a === id) f.a = ''; if (f.b === id) f.b = ''; ops.push(['families', x.fid, P()[x.id] || Tree.kidsOf(P(), x.fid).length > 1 ? f : null]); }
-  if (await save(ops, `${P()[id]?.name || 'Person'} removed`)) { $('dlg').close(); sel = null; draw(); }
-};
+// ---------- messages
+let timer;
+function toast(t) { $('toast').firstElementChild.textContent = t; $('toast').hidden = false; clearTimeout(timer); timer = setTimeout(() => $('toast').hidden = true, 7000); }
 
 // ---------- GEDCOM
 function gedcom() {
@@ -296,8 +249,8 @@ $('copyged').onclick = async () => { if (!P()) return; try { await navigator.cli
 // ---------- events
 document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
-  if (d.id && !moved) pick(d.id, matchMedia('(max-width:999px)').matches); else if (d.go) pick(d.go, true); else if (d.edit) open({ kind: 'edit', id: d.edit }); else if (d.fam) open({ kind: 'family', fid: d.fam });
-  else if (d.do === 'focus') { focus = sel; store.set('focus', focus); draw(); } else if (d.do) open({ kind: d.do, id: sel }); else if (t.id === 'shut') { sel = null; draw(); }
+  if (d.id && !moved) pick(d.id, matchMedia('(max-width:999px)').matches); else if (d.go) pick(d.go, true);
+  else if (d.do === 'focus') { focus = sel; store.set('focus', focus); draw(); } else if (t.id === 'shut') { sel = null; draw(); }
 });
 document.addEventListener('change', e => { const k = e.target.dataset?.q; if (k) save([['questions', k, { ...D.questions[k], done: e.target.checked }]], e.target.checked ? 'Marked as answered' : 'Marked as open'); });
 $('view').onchange = e => { view = e.target.value; if (!(sel in visible())) sel = null; e.target.blur(); draw(); fit(view !== 'all'); };
@@ -308,7 +261,6 @@ $('in').onclick = () => { if (L) { lastFit = false; setZoom(zoom * 1.2); } }; $(
 $('sides').onclick = e => { const b = e.target.closest('[data-side]'); if (!b) return;
   const k = 'side:' + b.dataset.side; store.set(k, store.get(k) === 'off' ? 'on' : 'off'); lastFit = true; draw(); fit(true); };
 $('genbtn').onclick = e => { const off = store.get('gens') !== 'off'; store.set('gens', off ? 'off' : 'on'); e.currentTarget.setAttribute('aria-pressed', String(!off)); placeGens(); };
-$('add').onclick = () => P() ? open({ kind: 'add' }) : toast('The tree has not opened yet.');
 const st = $('stage'); let grab = null, moved = false, pinch = null;
 st.onpointerdown = e => { moved = false; if (e.pointerType === 'mouse' && !e.button) grab = [e.clientX, e.clientY, st.scrollLeft, st.scrollTop]; };
 addEventListener('pointermove', e => { if (!grab) return; const dx = e.clientX - grab[0], dy = e.clientY - grab[1]; if (Math.abs(dx) + Math.abs(dy) > 5) { moved = true; st.classList.add('drag'); } if (moved) { st.scrollLeft = grab[2] - dx; st.scrollTop = grab[3] - dy; } });
@@ -343,6 +295,6 @@ async function start() {
 start();
 (async () => { const dl = await window.claude?.use?.('downloads'); if (!dl) return; $('saveged').hidden = false; $('saveged').onclick = async () => { if (P()) try { await dl.save({ filename: 'family-tree-gedcom.txt', data: gedcom() }); } catch (e) { if (e?.code !== 'declined') toast('The file could not be saved here. Use Copy GEDCOM instead.'); } }; })();
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ sel, job: $('dlg').open ? job : null, vals: $('dlg').open ? formVals() : null }));
-hot?.ready?.(d => { if (!d?.job) return; const t = setInterval(() => { if (P() && F()) { clearInterval(t); sel = d.sel; open(d.job, d.vals); } }, 200); });
+hot?.snapshot?.(() => ({ sel }));
+hot?.ready?.(d => { if (d?.sel) { const t = setInterval(() => { if (P() && F()) { clearInterval(t); sel = d.sel; draw(); } }, 200); } });
 }
