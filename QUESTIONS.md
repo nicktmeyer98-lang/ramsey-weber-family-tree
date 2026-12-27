@@ -105,11 +105,9 @@ She is the first of her generation here.
 
 Their parents' names would start two more branches.
 
-## 26. Did Wayne ever mention an earlier marriage to Mary Reynolds?
-
-A 1961 book and a German database both list it. Family memory would settle it.
-
 ## Answered
+
+- **Did Wayne ever mention an earlier marriage to Mary Reynolds?** Answered by the family, December 2026: yes. Mary Reynolds was his first wife, before Lois Jean and before Carolyn. The 1961 Weber book and the German database were both right. Her own family is not being traced, at the family's wish.
 
 - **What was Margaret's surname before she married?** Answered: Wright. Her mother was a Kellams.
 
