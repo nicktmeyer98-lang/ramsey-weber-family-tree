@@ -41,10 +41,10 @@ main{background:var(--plum)}
 .card.on{outline:4px solid #ffc93c;outline-offset:3px}.dim{opacity:.42}
 .card.hit{outline:3px solid #fff;outline-offset:3px}
 #world em{position:absolute;font:500 13px Figtree,sans-serif;color:#fff;transform:translate(-50%,-100%);white-space:nowrap}
-#gens{position:absolute;left:0;top:0;z-index:4;pointer-events:none;will-change:transform}
-#gens b{position:absolute;left:0;transform:translateY(-50%);max-width:116px;padding:4px 8px 4px 10px;border-radius:0 7px 7px 0;background:#1d0b19e6;color:#fff;font:600 12px Figtree,sans-serif;line-height:1.2;box-shadow:0 2px 0 #0003}
+#chart{display:flex;align-items:stretch;min-width:0}#chart #stage{flex:1 1 auto;min-width:0}#gens{position:relative;flex:0 0 112px;overflow:hidden;pointer-events:none;background:#2a1226}
+#gens b{position:absolute;left:0;right:6px;transform:translateY(-50%);padding:4px 8px 4px 10px;border-radius:0 7px 7px 0;background:#1d0b19e6;color:#fff;font:600 12px Figtree,sans-serif;line-height:1.2;box-shadow:0 2px 0 #0003;overflow-wrap:break-word;hyphens:none}
 #gens b i{display:block;font:400 11px Figtree,sans-serif;opacity:.68;font-style:normal}
-#gens.off{display:none}
+#gens.off{display:none}@media(max-width:720px){#gens{flex-basis:96px}#gens b{padding:3px 6px 3px 7px;font-size:11px}#gens b i{font-size:10px}}
 #genbtn[aria-pressed=false],#sides button[aria-pressed=false]{opacity:.55;text-decoration:line-through}
 #gens.tight{display:none}
 #note{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;color:#fff;padding:24px;font-size:18px}
@@ -94,7 +94,7 @@ ol{padding-left:22px;margin:18px 0 0}ol li{padding:6px 0 6px 4px}
 <label>People on the chart<select id="view"><option value="all">Everyone</option><option value="line">Direct ancestors</option><option value="near">Closer family</option><option value="wide">Wider family</option></select></label>
 <div class="zoom"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="fit">Fit</button><button id="genbtn" aria-pressed="true">Generations</button><span id="sides"></span></div>
 </div>
-<main id="main" class="solo"><div id="stage" tabindex="0" aria-label="Family tree chart, scroll or drag to move"><div id="size"><div id="world"></div></div><div id="gens" aria-hidden="true"></div><div id="note" role="status">Opening the tree…</div></div>
+<main id="main" class="solo"><div id="chart"><div id="gens" aria-hidden="true"></div><div id="stage" tabindex="0" aria-label="Family tree chart, scroll or drag to move"><div id="size"><div id="world"></div></div><div id="note" role="status">Opening the tree…</div></div></div>
 <aside id="panel" hidden aria-label="Selected person"></aside></main>
 
 <section><div class="wrap"><h2>Everyone, with dates and places</h2><p class="lead">Newest generation first. Select a name to open that person on the chart.</p>

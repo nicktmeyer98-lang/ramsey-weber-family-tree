@@ -118,8 +118,9 @@ function placeGens() {
   const el = $('gens'), st = $('stage'); if (!el.firstChild) return;
   el.classList.toggle('tight', ROW() * zoom < 34);
   el.classList.toggle('off', store.get('gens') === 'off');
-  el.style.transform = `translateX(${st.scrollLeft}px)`;
-  for (const b of el.children) b.style.top = (+b.dataset.y * zoom + $('size').offsetTop) + 'px';
+  // the rail is beside the chart, not over it, so rows are placed against the stage's own scroll
+  const off = $('size').offsetTop - st.scrollTop;
+  for (const b of el.children) b.style.top = (+b.dataset.y * zoom + off) + 'px';
 }
 function draw() {
   if (!P() || !F()) return;
