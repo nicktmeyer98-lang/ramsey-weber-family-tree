@@ -75,7 +75,7 @@ const Tree = (() => {
   }
 
   const W = 176, H = 124, CG = 84, SG = 30, RG = 112, PAD = 60;
-  function layout(P, F, home) {
+  function layout(P, F, home, rank) {
     const ids = Object.keys(P).sort(byAge(P)), gen = {}, fams = Object.entries(F);
     const start = P[home] ? [home, ...ids] : ids;
     for (const s of start) {
@@ -102,6 +102,9 @@ const Tree = (() => {
         }
       }
       u.w = u.m.length * W + (u.m.length - 1) * CG; (rows[u.gen] ||= []).push(u);
+      // a couple belongs to one column: the lowest of the two, so a marriage sits on the
+      // edge between the families it joins rather than being torn between them
+      u.col = rank ? Math.min(...u.m.map(rank)) : 0;
     }
     const px = id => { const u = unit[id]; return u.x - u.w / 2 + W / 2 + u.m.indexOf(id) * (W + CG); };
     const kids = Object.fromEntries(fams.map(([fid]) => [fid, kidsOf(P, fid)]));
@@ -119,16 +122,49 @@ const Tree = (() => {
     const wantDown = u => down.get(u).filter(([fid]) => !other(fid, u)).map(([fid]) => mean(kids[fid].map(px)) - (fx(fid) - u.x));
     const wantMate = u => u.m.flatMap(m => (by[m] || []).map(([fid]) => { const o = other(fid, u); return o == null ? null : px(o) - (px(m) - u.x); }).filter(v => v != null));
     // closest positions to the wanted ones that keep order and spacing (pool adjacent violators)
-    const place = (row, want) => {
+    let band = null;
+    const run = (row, want) => {
       let off = 0; const B = [];
       row.forEach((u, i) => { if (i) off += row[i - 1].w / 2 + SG + u.w / 2; u.off = off; B.push({ s: want[i] - off, n: 1 }); while (B.length > 1 && B.at(-2).s / B.at(-2).n > B.at(-1).s / B.at(-1).n) { const b = B.pop(); B.at(-1).s += b.s; B.at(-1).n += b.n; } });
       let i = 0; for (const b of B) for (let k = 0; k < b.n; k++, i++) row[i].x = b.s / b.n + row[i].off;
+    };
+    // Each column keeps the same slice of the width in every row, so a family line reads as a
+    // straight band from top to bottom instead of wandering sideways from one generation to the
+    // next. A row's people are laid out as before inside their own column, then the whole group
+    // is centred in that column's band.
+    const place = (row, want) => {
+      if (!band) return run(row, want);
+      let i = 0;
+      while (i < row.length) {
+        let j = i; while (j < row.length && row[j].col === row[i].col) j++;
+        const seg = row.slice(i, j);
+        run(seg, want.slice(i, j));
+        const b = band.get(row[i].col);
+        if (b) {
+          let lo = Infinity, hi = -Infinity;
+          for (const u of seg) { lo = Math.min(lo, u.x - u.w / 2); hi = Math.max(hi, u.x + u.w / 2); }
+          const d = b.at + (b.w - (hi - lo)) / 2 - lo;
+          for (const u of seg) u.x += d;
+        }
+        i = j;
+      }
     };
     const flip = u => { if (u.m.length !== 2) return; const [a, b] = u.m, A = has(P[a].parents) ? fx(P[a].parents) : null, C = has(P[b].parents) ? fx(P[b].parents) : null;
       if (A != null && C != null ? A > C : A != null ? A > u.x + 1 : C != null && C < u.x - 1) u.m.reverse(); };
     const links = () => fams.flatMap(([fid]) => has(fid) ? kids[fid].map(k => [fx(fid), px(k), gen[k]]) : []);
     const cost = () => { const G = {}; let c = 0; for (const l of links()) { c += Math.abs(l[0] - l[1]); for (const j of G[l[2]] ||= []) if ((j[0] - l[0]) * (j[1] - l[1]) < 0) c += 900; G[l[2]].push(l); } return c; };
-    rows.forEach(r => place(r, r.map(() => 0)));
+    if (rank) {
+      const need = new Map();
+      for (const r of rows || []) {
+        if (!r) continue;
+        const by = new Map();
+        for (const u of r) by.set(u.col, (by.get(u.col) || 0) + u.w + SG);
+        for (const [c, w] of by) need.set(c, Math.max(need.get(c) || 0, w - SG));
+      }
+      band = new Map(); let at = 0;
+      for (const c of [...need.keys()].sort((a, b) => a - b)) { band.set(c, { at, w: need.get(c) }); at += need.get(c) + CG * 3; }
+    }
+    rows.forEach(r => { r.sort((a, b) => a.col - b.col); place(r, r.map(() => 0)); });
     // Tidying the chart is a relaxation: sweep the rows, score how many threads cross, keep the
     // best arrangement, sweep again. The scoring compares every thread in a generation with
     // every other, so on the whole tree of 8,800 people it was costing seconds. Above a
@@ -136,7 +172,9 @@ const Tree = (() => {
     // read a screen at a time, and no one is judging the shape of a 300-wide generation row.
     const big = ids.length > 1200, passes = big ? 5 : 24, settle = big ? 10 : 60;
     let best = null;
-    const sweep = (r, f) => { const w = new Map(r.map(u => { const v = f(u); return [u, v.length ? mean(v) : u.x]; })); r.sort((a, b) => w.get(a) - w.get(b)); place(r, r.map(u => w.get(u))); };
+    // Tidying may reorder a row freely inside a column, but never across columns: that is what
+    // keeps each family line in its own vertical band down the chart.
+    const sweep = (r, f) => { const w = new Map(r.map(u => { const v = f(u); return [u, v.length ? mean(v) : u.x]; })); r.sort((a, b) => a.col - b.col || w.get(a) - w.get(b)); place(r, r.map(u => w.get(u))); };
     for (let it = 0; it < passes; it++) {
       for (const r of rows) { sweep(r, wantUp); r.forEach(flip); }
       if (!big) { const c1 = cost(); if (!best || c1 < best.c) best = { c: c1, rows: rows.map(r => [...r]), m: new Map(rows.flat().map(u => [u, [...u.m]])), x: new Map(rows.flat().map(u => [u, u.x])) }; }
