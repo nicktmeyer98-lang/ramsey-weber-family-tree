@@ -129,10 +129,31 @@ function gens() {
   const born = Array.from({ length: L.rows }, () => []);
   for (const id in L.pos) { const y = Tree.year(P()[id].born); if (y) born[rowOf(id)].push(y); }
   const first = P()[focus].name.split(' ')[0];
+  // A row holds everyone the same number of steps from the starting person, which is not the
+  // same as everyone being born around the same time. In the whole-tree view the row above
+  // Nicholas holds 137 people and most are 1800s cousins-by-marriage, so the middle year came
+  // out as the 1830s and read as a plain error. Where the years in a row are spread wide, the
+  // row is given its range instead of one decade it cannot honestly claim.
+  const dec = y => Math.floor(y / 10) * 10;
+  const count = Array.from({ length: L.rows }, () => 0);
+  for (const id in L.pos) count[Math.round((L.pos[id].y - Tree.PAD) / ROW())]++;
+  // A row is also only the starting person's parents' generation if the people standing in it
+  // were born around when their parents were. In the whole-tree view the row one step above
+  // Nicholas holds 137 people born mostly in the 1830s: they reach him through a long chain of
+  // marriages, not through his parents. A row that far out of step is named by its dates.
+  const mids = Array.from({ length: L.rows }, (_, i) => born[i].length ? born[i].sort((m, n) => m - n)[born[i].length >> 1] : 0);
+  const base = mids[here] || Tree.year(P()[focus].born) || 0;
   el.innerHTML = Array.from({ length: L.rows }, (_, i) => {
-    const b = born[i].sort((m, n) => m - n), mid = b.length ? b[b.length >> 1] : 0;
-    const k = Object.values(L.pos).filter(q => Math.round((q.y - Tree.PAD) / ROW()) === i).length;
-    return `<b data-y="${ROWY(i) + Tree.H / 2}" role="button" tabindex="0" title="Go to this generation"><em>${esc(genName(here - i, first))}</em><i>${k.toLocaleString()} ${k === 1 ? 'person' : 'people'}</i>${mid ? `<u>born about ${Math.floor(mid / 10) * 10}s</u>` : ''}</b>`;
+    const b = born[i], k = count[i];
+    let when = '', name = genName(here - i, first), off = false;
+    if (b.length) {
+      const lo = b[Math.floor(b.length * .1)], hi = b[Math.floor(b.length * .9)], mid = mids[i];
+      when = hi - lo > 45 ? `born ${dec(lo)}s to ${dec(hi)}s` : `born about ${dec(mid)}s`;
+      if (base && Math.abs(mid - (base - 28 * (here - i))) > 45) {
+        off = true; name = hi - lo > 45 ? `Born ${dec(lo)}s to ${dec(hi)}s` : `Born about ${dec(mid)}s`; when = '';
+      }
+    }
+    return `<b data-y="${ROWY(i) + Tree.H / 2}" role="button" tabindex="0" title="Go to this generation"><em>${esc(name)}</em><i>${k.toLocaleString()} ${k === 1 ? 'person' : 'people'}</i>${when ? `<u>${when}</u>` : ''}${off ? `<u class="aside">${esc(genName(here - i, first).replace(/'? generation$/, ''))} by the chart</u>` : ''}</b>`;
   }).join('');
   placeGens();
 }
@@ -258,6 +279,9 @@ function paint(force) {
   const had = document.activeElement?.closest?.('.card')?.dataset.id;
   $('world').innerHTML = `<svg width="${L.w}" height="${L.h}" aria-hidden="${detail}">${s}</svg>${labels}${cards}`;
   $('world').classList.toggle('mapmode', !detail);
+  const far = $('far');
+  far.hidden = detail;
+  if (!detail) far.innerHTML = `<b>${shown.toLocaleString()}</b> people, too small to read \u2014 pinch or press <b>+</b> to see names`;
   if (had) card(had)?.focus({ preventScroll: true });
   return shown;
 }

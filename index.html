@@ -57,7 +57,7 @@ main{background:var(--plum)}
 #note{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;color:#fff;padding:24px;font-size:18px}
 aside{background:var(--bg);color:var(--ink);padding:20px;overflow:auto}
 aside .lands{margin:0 0 14px}aside .lands p{display:flex;flex-wrap:wrap;gap:4px 12px;margin:4px 0 0}aside .lands b{font-weight:600}aside .aside{display:block;margin-top:6px;opacity:.75}
-aside .sw{height:30px;margin:-20px -20px 16px;background-size:168px 30px;image-rendering:pixelated}
+aside .sw{height:30px;margin:0 -20px 16px;background-size:168px 30px;image-rendering:pixelated}
 aside h2{font-size:27px;padding-right:44px}.face{width:150px;height:180px;object-fit:cover;object-position:50% 25%;border-radius:6px;margin-bottom:14px;display:block}figure{margin:16px 0}figure img{width:100%;border-radius:4px;display:block}figcaption{font-size:14px;color:var(--soft);margin-top:5px}.story{white-space:pre-line;background:var(--tint);border-radius:5px;padding:12px 14px;margin:16px 0}.facts{color:var(--soft);margin-bottom:10px}.src{white-space:pre-line;font-size:15px;overflow-wrap:anywhere}
 aside .rel{font-size:17px;color:var(--hot);font-weight:600;margin-top:4px}
 #shut{position:absolute;right:8px;top:38px;border:0;font-size:24px;padding:0;width:44px}
@@ -158,8 +158,8 @@ ol{padding-left:22px;margin:18px 0 0}ol li{padding:6px 0 6px 4px}
 aside .grab{display:none}
 @media(max-width:999px){
   aside{max-height:62dvh}
-  aside .grab{display:block;position:sticky;top:0;z-index:2;background:var(--card);margin:-14px -14px 4px;padding:7px 0 5px;text-align:center}
-  aside .grab::before{content:'';display:inline-block;width:42px;height:5px;border-radius:3px;background:#0002}
+  aside .grab{display:block;position:sticky;top:0;z-index:2;background:var(--bg);margin:-20px -20px 4px;padding:9px 0 5px;text-align:center}
+  aside .grab::before{content:'';display:inline-block;width:42px;height:5px;border-radius:3px;background:var(--soft);opacity:.45}
 }
 /* Names in the panel are the usual way through the tree on a phone, so they get a finger's
    worth of height rather than a line of text's. */
@@ -176,6 +176,10 @@ aside .grab{display:none}
 .card .have s.only{width:3px;height:3px;border-radius:50%;border-width:0;background:currentColor;opacity:.9}
 .card .have[data-story]{color:#8a1b4e;background:#8a1b4e1a}
 .card.on .have,.card.hit .have{background:#2a102518}
+/* Zoomed far out the cards become plain coloured marks, which is the only way a chart of
+   8,800 people can be drawn at all. Say so, or it reads as a page that has broken. */
+#far{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:4;background:#1d0b19e8;color:#fff;border-radius:999px;padding:7px 14px;font-size:13px;box-shadow:0 4px 16px #0007;backdrop-filter:blur(3px);text-align:center;max-width:92%}
+#far b{font-weight:700}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style></head><body>
 <header><div class="wrap"><h1>Ramsey Weber family tree</h1><p id="count"></p><button id="opts" aria-expanded="false" aria-controls="tools">Search &amp; options</button></div></header>
@@ -186,7 +190,7 @@ aside .grab{display:none}
 <div class="zoom"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="fit">Fit</button><button id="genbtn" aria-pressed="true">Generations</button><span id="sides"></span></div>
 <p id="hint">Tip: click anyone, then use <kbd>↑</kbd> for a parent, <kbd>↓</kbd> for a child, <kbd>←</kbd><kbd>→</kbd> for brothers and sisters, <kbd>Esc</kbd> to close. A mark in the corner of a card means a photograph or a story.</p>
 </div>
-<main id="main" class="solo"><div id="chart"><div id="gens" aria-hidden="true"></div><div id="stage" tabindex="0" aria-label="Family tree chart, scroll or drag to move"><div id="size"><div id="world"></div></div><div id="note" role="status">Opening the tree…</div></div></div>
+<main id="main" class="solo"><div id="chart"><div id="gens" aria-hidden="true"></div><div id="stage" tabindex="0" aria-label="Family tree chart, scroll or drag to move"><div id="size"><div id="world"></div></div><div id="note" role="status">Opening the tree…</div><div id="far" hidden aria-live="polite"></div></div></div>
 <aside id="panel" hidden aria-label="Selected person"></aside></main>
 
 <section><div class="wrap"><h2>What the surnames mean</h2><p class="lead">A surname's origin says nothing certain about your own line. It only shows where the name began.</p><div class="names" id="names"></div></div></section>
@@ -194,5 +198,5 @@ aside .grab{display:none}
 <section class="tint"><div class="wrap"><h2>Take the tree elsewhere</h2><p class="lead">GEDCOM is the format that genealogy sites import. Save the text into a file ending in .ged before you upload it.</p><div class="acts"><button id="copyged">Copy GEDCOM</button><button id="saveged" hidden>Save as text file</button></div></div></section>
 
 <div id="toast" role="status" hidden><span></span></div>
-<script src="tree-data.js?v=c21ac283"></script><script src="offline.js?v=a4374c62"></script><script src="layout.js?v=3e1fdd24"></script><script src="app.js?v=c6e22ea8"></script>
+<script src="tree-data.js?v=c21ac283"></script><script src="offline.js?v=a4374c62"></script><script src="layout.js?v=3e1fdd24"></script><script src="app.js?v=5de2280f"></script>
 </body></html>
