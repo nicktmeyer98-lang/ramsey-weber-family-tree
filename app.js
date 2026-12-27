@@ -233,22 +233,17 @@ const frac = v => ({ 1: 'only', .5: '½', .25: '¼', .75: '¾', .125: '⅛', .37
 // ---------- lists under the tree
 function missing(p) { return [!p.born && 'birth year', !p.birthplace && 'birthplace', !p.birthSurname && 'birth surname', !Tree.parentsOf(P(), F(), Object.keys(P()).find(k => P()[k] === p)).length && 'parents'].filter(Boolean); }
 function lists() {
-  const ids = Object.keys(P()), n = ids.length, order = [...ids].sort((a, b) => (Tree.year(P()[b].born) || 0) - (Tree.year(P()[a].born) || 0) || P()[a].name.localeCompare(P()[b].name));
+  const ids = Object.keys(P()), n = ids.length;
   const names = new Set(ids.map(i => P()[i].birthSurname).filter(Boolean));
   const old = Math.min(...ids.map(i => Tree.year(P()[i].born) || 9999)), on = Object.keys(VP).length;
   $('count').textContent = `${n} ${n === 1 ? 'person' : 'people'}${on < n ? `, ${on} shown` : ` across ${L.rows} generation${L.rows === 1 ? '' : 's'}`}${old < 9999 ? `, back to ${old}` : ''}`;
-  $('rowsn').textContent = `Dates and places for all ${n}`;
-  const have = [['Birth surname', p => p.birthSurname], ['Birth year', p => Tree.year(p.born)], ['Birthplace', p => p.birthplace], ['Parents', p => !missing(p).includes('parents')], ['Source record', p => /https:/.test(p.sources || '')]];
-  $('bars').innerHTML = have.map(([t, f]) => { const k = ids.filter(i => f(P()[i])).length; return `<div><span>${t}</span><u style="--w:${k / n * 100}%"></u><b>${k} of ${n}</b></div>`; }).join('');
-  $('rows').innerHTML = order.map(i => { const m = missing(P()[i]); const p = P()[i], at = (d, w) => [d, w].filter(Boolean).map(esc).join('<br>'); return `<tr><td><button class="nm" data-go="${esc(i)}">${esc(p.name)}</button>${esc(relText(i))}</td><td data-l="Born">${at(p.born, p.birthplace)}</td><td data-l="Died">${at(p.died, p.deathplace)}</td><td data-l="Missing">${m.length ? esc(m.join(', ')) : 'Nothing'}</td></tr>`; }).join('');
+
   const f = $('focus'); if (document.activeElement !== f) { f.innerHTML = [...ids].sort((a, b) => P()[a].name.localeCompare(P()[b].name)).map(i => `<option value="${esc(i)}">${esc(P()[i].name)}${ids.some(k => k !== i && P()[k].name === P()[i].name) ? ` (${esc(relText(i).toLowerCase())})` : ''}</option>`).join(''); f.value = focus; }
   $('everyone').innerHTML = ids.map(i => `<option value="${esc(P()[i].name)}">`).join('');
   $('names').innerHTML = Object.values(D.names).sort((a, b) => a.order - b.order).map(x => `<div><i style='background-image:${swatch({ [x.name]: 1 }, 10)}'></i><h3>${esc(x.name)}</h3><strong>${esc(x.means)}</strong><p>${esc(x.text)}${/^https:\/\//.test(x.link) ? ` <a href="${esc(x.link)}">Source</a>` : ''}</p></div>`).join('');
 }
-function side() {
-  $('qs').innerHTML = Object.entries(D.questions).sort((a, b) => a[1].order - b[1].order).map(([k, q]) => `<li><label class="${q.done ? 'did' : ''}"><input type="checkbox" id="q-${esc(k)}" data-q="${esc(k)}"${q.done ? ' checked' : ''}><span><b>${esc(q.ask)}</b>${esc(q.why)}</span></label></li>`).join('') || '<li>No open questions.</li>';
-  $('log').innerHTML = Object.values(D.log).sort((a, b) => a.order - b.order).map(x => `<div><b>${esc(x.title)}</b>${esc(x.detail)}${/^https:\/\//.test(x.link) ? ` <a href="${esc(x.link)}">Record</a>` : ''}</div>`).join('');
-}
+// The questions and the research log now live in the repository as QUESTIONS.md and RESEARCH-LOG.md.
+function side() {}
 
 // ---------- shareable links
 // The address carries who is selected, whose relations are shown, the view and which sides are open,

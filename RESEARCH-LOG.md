@@ -1,0 +1,49 @@
+# What the research found, and where to look next
+
+Generated from the tree data on 27 December 2026. The tree itself is at https://nicktmeyer98-lang.github.io/ramsey-weber-family-tree/
+
+## What the research found so far
+
+### The Weber family book, 1961
+
+Minnie E. Weber typed 200 pages on the descendants of the brothers David and Peter Weber. The key pages were read from the scans and four of them are on the cards.
+
+Record: https://archive.org/details/davidpeterwebero00webe
+
+### The Birkenhördt Project
+
+A database of families from the southern Palatinate and northern Alsace, built from church books and village registers. Most people born before 1900 in this tree come from it, and each card links to the page used.
+
+Record: https://www.birkenhoerdt.net/
+
+### Obituaries read in full
+
+Margaret, Ron, Bill and Jeremy Ramsey, and Ralph's sister Jessica Prosser and brother James Ramsey Jr. They supply the photos, the Kentucky marriage and most of the Ramsey relatives.
+
+Record: https://www.jessenfuneralhome.com/obituaries/Margaret-Jane-Ramsey?obId=26408925
+
+### Read only as search summaries
+
+The Harrington family pages (Young, Hodge, Whitacre, Winland, Frank, Pfeiffer), WikiTree, and the obituaries of Wayne Weber. Those sites did not open here, so check these facts before relying on them.
+
+Record: https://freepages.rootsweb.com/~harringtonfamilies/history/Jung_Young_Fam.htm
+
+### How sure is the oldest part?
+
+Church books in this region mostly start after 1650. Earlier links come from published registers and are marked as likely on each card.
+
+### Not found yet
+
+James Burdette Ramsey's parents, Nellie Falkenburg's own family, the Wright and Kellams families, and the Meyer and Webster sides. Census images on Ancestry or FamilySearch are the next place to look, and need a sign-in.
+
+### Set aside: other people with the same names
+
+Wayne W. Weber of Buckley, Illinois; Frederick Wayne Weber of Greenwood; and Bruce Allen Webster of Carbon, Indiana (1960 to 2010). Their relatives do not match this family.
+
+## Where to look next
+
+1. [FamilySearch](https://www.familysearch.org/) is free with an account. Start with the oldest couple and add a town.
+2. [The 1950 census](https://1950census.archives.gov/) is searchable by name and state, and lists a household's children with ages.
+3. [Find a Grave](https://www.findagrave.com/) often links parents, spouses and children from one headstone.
+4. [Chronicling America](https://chroniclingamerica.loc.gov/) holds digitised older newspapers, for wedding notices and obituaries.
+5. The county clerk where a couple married or divorced can supply the record, which usually names the bride's birth surname.

@@ -86,6 +86,7 @@ td{vertical-align:top}.nm{border:0;padding:4px 0;min-height:0;display:block;text
 ol{padding-left:22px;margin:18px 0 0}ol li{padding:6px 0 6px 4px}
 #toast{position:fixed;z-index:20;left:50%;bottom:20px;transform:translateX(-50%);background:#ffc93c;color:#2a1025;border-radius:6px;padding:8px 14px;display:flex;gap:14px;align-items:center;width:max-content;max-width:calc(100vw - 24px);font-weight:600}
 @media(max-width:600px){.bars div{grid-template-columns:112px minmax(0,1fr) 62px;font-size:15px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td:empty{display:none}.stack td[data-l]::before{content:attr(data-l);display:block;font-size:14px;color:var(--soft)}.zoom{margin-left:0}.tools label{flex:1 1 140px}}
+@media(max-width:700px){#stage{height:clamp(420px,76vh,760px)}header .wrap{padding-block:14px 8px;gap:6px 18px}h1{font-size:30px;line-height:1.1}#count{font-size:15px}.tools{gap:7px;padding-bottom:10px}.tools label{font-size:13px;gap:2px}#gens{flex-basis:74px}#gens b i{display:none}.zoom{gap:5px}.zoom button{padding:6px 9px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style></head><body>
 <header><div class="wrap"><h1>Ramsey Weber family tree</h1><p id="count"></p></div></header>
@@ -98,23 +99,9 @@ ol{padding-left:22px;margin:18px 0 0}ol li{padding:6px 0 6px 4px}
 <main id="main" class="solo"><div id="chart"><div id="gens" aria-hidden="true"></div><div id="stage" tabindex="0" aria-label="Family tree chart, scroll or drag to move"><div id="size"><div id="world"></div></div><div id="note" role="status">Opening the tree…</div></div></div>
 <aside id="panel" hidden aria-label="Selected person"></aside></main>
 
-<section><div class="wrap"><h2>Everyone, with dates and places</h2><p class="lead">Newest generation first. Select a name to open that person on the chart.</p>
-<div class="bars" id="bars"></div>
-<details><summary id="rowsn"></summary><table class="stack"><thead><tr><th>Person</th><th>Born</th><th>Died</th><th>Still missing</th></tr></thead><tbody id="rows"></tbody></table></details></div></section>
-
-<section class="tint"><div class="wrap"><h2>Questions to ask the family</h2><p class="lead">Tick each one off once the answer is in the tree.</p><ul class="qs" id="qs"></ul></div></section>
-
 <section><div class="wrap"><h2>What the surnames mean</h2><p class="lead">A surname's origin says nothing certain about your own line. It only shows where the name began.</p><div class="names" id="names"></div></div></section>
 
-<section class="tint"><div class="wrap two"><div><h2>What the research found so far</h2><div class="log" id="log"></div></div>
-<div><h2>Where to look next</h2><ol>
-<li><a href="https://www.familysearch.org/">FamilySearch</a> is free with an account. Start with the oldest couple and add a town.</li>
-<li><a href="https://1950census.archives.gov/">The 1950 census</a> is searchable by name and state, and lists a household's children with ages.</li>
-<li><a href="https://www.findagrave.com/">Find a Grave</a> often links parents, spouses and children from one headstone.</li>
-<li><a href="https://chroniclingamerica.loc.gov/">Chronicling America</a> holds digitised older newspapers, for wedding notices and obituaries.</li>
-<li>The county clerk where a couple married or divorced can supply the record, which usually names the bride's birth surname.</li></ol>
-<h3 style="margin-top:30px">Take the tree elsewhere</h3><p style="margin-top:8px">GEDCOM is the format that genealogy sites import. Save the text into a file ending in .ged before you upload it.</p>
-<div class="acts"><button id="copyged">Copy GEDCOM</button><button id="saveged" hidden>Save as text file</button></div></div></div></section>
+<section class="tint"><div class="wrap"><h2>Take the tree elsewhere</h2><p class="lead">GEDCOM is the format that genealogy sites import. Save the text into a file ending in .ged before you upload it.</p><div class="acts"><button id="copyged">Copy GEDCOM</button><button id="saveged" hidden>Save as text file</button></div></div></section>
 
 <div id="toast" role="status" hidden><span></span></div>
 <script src="tree-data.js"></script><script src="offline.js"></script><script src="layout.js"></script><script src="app.js"></script>
