@@ -113,15 +113,28 @@ function visible(v = view) {
 // reads as that person's tree. Shares are tied often -- Nicholas has six lines at an eighth each
 // -- so a tie goes to the surname more of the tree carries, which puts the larger family first.
 // The browser tab and the page's own title are left alone, or links would stop making sense.
-let surCount = null;
-function surnameSize(n) {
-  if (!surCount) { surCount = new Map(); for (const i in P()) { const b = P()[i].birthSurname; if (b) surCount.set(b, (surCount.get(b) || 0) + 1); } }
-  return surCount.get(n) || 0;
+// Shares tie often -- Nicholas has six lines at an eighth each -- so a tie goes to the surname
+// whose nearest ancestor is closest: his mother was born a Weber, his grandmother a Ramsey, so
+// Weber comes first. Breaking the tie on how many people carry the name was wrong, because
+// importing six thousand Ramseys then renamed his tree.
+let nearSur = null, nearFor = '';
+function surnameNear(n) {
+  if (nearFor !== focus) {
+    nearFor = focus; nearSur = new Map();
+    let gen = [focus], step = 0, seen = new Set(gen);
+    while (gen.length && step < 12) {
+      for (const i of gen) { const b = P()[i] && P()[i].birthSurname; if (b && !nearSur.has(b)) nearSur.set(b, step); }
+      const next = [];
+      for (const i of gen) for (const p of Tree.parentsOf(P(), F(), i)) if (!seen.has(p)) { seen.add(p); next.push(p); }
+      gen = next; step++;
+    }
+  }
+  return nearSur.has(n) ? nearSur.get(n) : 99;
 }
 function treeName() {
   if (!P()[focus]) return '';
   const mix = Object.entries(Tree.weave(P(), F(), focus)).filter(([n, v]) => n && v > .001)
-    .sort((a, b) => b[1] - a[1] || surnameSize(b[0]) - surnameSize(a[0]));
+    .sort((a, b) => b[1] - a[1] || surnameNear(a[0]) - surnameNear(b[0]));
   const two = mix.slice(0, 2).map(x => x[0]);
   return two.length ? two.join(' ') + ' family tree' : '';
 }
