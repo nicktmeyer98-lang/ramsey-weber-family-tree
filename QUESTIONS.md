@@ -105,11 +105,19 @@ She is the first of her generation here.
 
 Their parents' names would start two more branches.
 
-## 26. Is the Ramsey line really the Ramsays of Dalhousie Castle?
+## 26. Which John Ahern is in Katherine Ahern's marriage record?
+
+Nicholas found a John Ahern in the record of Katherine Ahern's marriage to John Leahy, 23 August 1868 at St Finbar's, County Cork. An Irish Catholic register of that date names the father of the bride, the father of the groom, and two witnesses. If this John Ahern is in the father column, he is Katherine's father and the Ahern line opens; if he is a witness, he is probably her brother and it does not. The entry needs reading column by column. Katherine is FamilySearch L5FN-SW7 and has no parents attached there.
+
+## 27. Was Katherine Ahern really married at fifteen?
+
+The tree has her born in 1853 and married on 23 August 1868, which makes her fifteen, and her son John Francis born in 1902, which makes her forty-nine. Both can be true and neither is comfortable. One of the three dates is probably wrong, and the marriage record that names John Ahern should also give her age or her townland, which would settle it.
+
+## 28. Is the Ramsey line really the Ramsays of Dalhousie Castle?
 
 The December 2026 download from Thomas Francis Ramsey, Sr. climbs ten generations above him into Fife and Midlothian, ending at the Ramsays of Dalhousie. Descent from titled Scottish nobility is one of the most frequently invented claims in American genealogy. James Ramsay of Haddington, born 1704, is the link to test: a Scottish parish record for Thomas Francis Ramsey born 1734, or a record of his arrival in Virginia, would settle it. Until then it is what a user-entered tree says, not what is known.
 
-## 27. Who were the parents of Catharina Charlotta Weber, born 1815 in Schoenan, Pfalz?
+## 29. Who were the parents of Catharina Charlotta Weber, born 1815 in Schoenan, Pfalz?
 
 The December 2026 export gave her a father born in 1864, which is forty-nine years after she was born. That link is refused by the build, and with it she and six Schaub and Rottler relatives fall off the tree. A Weber born in the Pfalz in 1815 is worth placing properly.
 
