@@ -41,6 +41,7 @@ main{background:var(--plum)}
 .card.on{outline:4px solid #ffc93c;outline-offset:3px}.dim{opacity:.42}
 .card.hit{outline:3px solid #fff;outline-offset:3px}
 #world em{position:absolute;font:500 13px Figtree,sans-serif;color:#fff;transform:translate(-50%,-100%);white-space:nowrap}
+#world em.joined{color:#efe4da;font:600 12px Figtree,sans-serif}
 #chart{display:flex;align-items:stretch;min-width:0}#chart #stage{flex:1 1 auto;min-width:0}#gens{position:relative;flex:0 0 112px;overflow:hidden;pointer-events:none;background:#2a1226}
 #gens b{position:absolute;left:0;right:6px;transform:translateY(-50%);padding:4px 8px 4px 10px;border-radius:0 7px 7px 0;background:#1d0b19e6;color:#fff;font:600 12px Figtree,sans-serif;line-height:1.2;box-shadow:0 2px 0 #0003;overflow-wrap:break-word;hyphens:none}
 #gens b i{display:block;font:400 11px Figtree,sans-serif;opacity:.68;font-style:normal}
@@ -328,6 +329,8 @@ const D = { people: null, families: null, names: {}, questions: {}, log: {}, met
 let view = 'all', VP = {}; let db = null, sel = null, zoom = 1, L = null, focus = null, opened = false, lastFit = true;
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 const DYES = ['#f2b705', '#ff5d5d', '#2fae8f', '#4a9be8', '#b07be0', '#f08a3c', '#d94f9b', '#7fb53a', '#3fc1c9', '#a86b4c', '#8d99ff', '#ffa0b4', '#c7d63e', '#5f7f9f', '#c25a2e', '#79d6a4', '#9c3f6d', '#e3c08a', '#4c6bd1', '#6e8f3c', '#d98bd9', '#b8433c', '#5bb0a0', '#91723b'], UNDYED = '#cfc3bb';
+// Strands that rise to a couple who are not on the chart get their own brighter colour, so they do not read as loose ends.
+const NOTOP = '#efe4da';
 
 // ---------- colours and woven swatches
 function dye(n) {
@@ -468,10 +471,18 @@ function draw() {
       s += f.status === 'divorced' ? `<g opacity="${o}" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M${l.x + 88} ${y}H${j.x - 9}M${j.x + 9} ${y}H${r.x - 88}"/></g>` : `<path opacity="${o}" d="M${l.x + 88} ${y}H${r.x - 88}" stroke="#fff" stroke-width="3"/>`;
       if (f.status === 'divorced' || f.status === 'married') labels += `<em style="left:${j.x}px;top:${y - 7}px">${f.status}</em>`;
     }
-    for (const k of L.kids[fid]) {
+    const noTop = !a && !b, kids = L.kids[fid];
+    for (const k of kids) {
       const c = L.pos[k], on = !path.length || (lit.has(k) && litFam.has(fid)), t = c.y, x0 = j.x, y0 = j.y, m = (t + (a || b ? L.pos[a ? f.a : f.b].y + Tree.H : y0)) / 2;
-      const strand = (dx, col) => `<path d="M${x0 + dx} ${y0}V${m - 40}C${x0 + dx} ${m + 14} ${c.x + dx} ${m - 14} ${c.x + dx} ${t - 14}V${t}" fill="none" stroke="${col}" stroke-width="5" opacity="${on ? 1 : .25}"/>`;
-      s += strand(-3, dye((a || b)?.birthSurname)) + strand(3, dye((b || a)?.birthSurname));
+      const strand = (dx, col) => `<path d="M${x0 + dx} ${y0}V${m - 40}C${x0 + dx} ${m + 14} ${c.x + dx} ${m - 14} ${c.x + dx} ${t - 14}V${t}" fill="none" stroke="${col}" stroke-width="${noTop ? 7 : 5}" opacity="${on ? 1 : .25}"/>`;
+      s += noTop ? strand(-3, NOTOP) + strand(3, NOTOP)
+                 : strand(-3, dye((a || b)?.birthSurname)) + strand(3, dye((b || a)?.birthSurname));
+    }
+    // mark the point the strands meet, so a family whose parents are off the chart still reads as joined
+    if (noTop && kids.length > 1) {
+      const on = !path.length || kids.some(k => lit.has(k) && litFam.has(fid));
+      s += `<circle cx="${j.x}" cy="${j.y}" r="9" fill="${NOTOP}" opacity="${on ? 1 : .25}"/>`;
+      labels += `<em class="joined" style="left:${j.x}px;top:${j.y - 19}px">brothers and sisters</em>`;
     }
   }
   const cards = shown.map(id => { const p = P()[id], q = L.pos[id], im = face(p); return `<button class="card${okPic(im) ? ' pic' : ''}${id === sel ? ' on' : ''}${path.length && !lit.has(id) ? ' dim' : ''}" data-id="${esc(id)}" style="left:${q.x - 88}px;top:${q.y}px"><i style='background-image:${swatch(Tree.weave(P(), F(), id))}'></i>${okPic(im) ? `<img src="${im.src}" alt="">` : ''}<b>${esc(p.name)}</b><span>${esc(relText(id))}</span><span>${esc(dates(p))}</span><span>${p.birthplace ? esc(town(p.birthplace)) : ''}</span></button>`; }).join('');
