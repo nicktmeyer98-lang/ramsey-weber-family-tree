@@ -50,9 +50,9 @@ main{background:var(--plum)}
 #gens.off{display:none}@media(max-width:720px){#gens{flex-basis:96px}#gens b{padding:3px 6px 3px 7px;font-size:11px}#gens b i{font-size:10px}}
 /* A line through the words read as a mistake rather than a setting. An unchecked box says
    the same thing and says it plainly. */
-#genbtn[aria-pressed=false],#colbtn[aria-pressed=false],#sides button[aria-pressed=false]{opacity:.62;background:#ffffff14}
-#sides button::before,#genbtn::before,#colbtn::before{content:'\2713\a0';font-weight:700}
-#sides button[aria-pressed=false]::before,#genbtn[aria-pressed=false]::before,#colbtn[aria-pressed=false]::before{content:'\a0\a0\a0';}
+#genbtn[aria-pressed=false],#sides button[aria-pressed=false]{opacity:.62;background:#ffffff14}
+#sides button::before,#genbtn::before{content:'\2713\a0';font-weight:700}
+#sides button[aria-pressed=false]::before,#genbtn[aria-pressed=false]::before{content:'\a0\a0\a0';}
 #gens.tight{display:none}
 #note{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;color:#fff;padding:24px;font-size:18px}
 aside{background:var(--bg);color:var(--ink);padding:20px;overflow:auto}
@@ -184,13 +184,9 @@ aside .grab{display:none}
    8,800 people can be drawn at all. Say so, or it reads as a page that has broken. */
 #far{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:4;background:#1d0b19e8;color:#fff;border-radius:999px;padding:7px 14px;font-size:13px;box-shadow:0 4px 16px #0007;backdrop-filter:blur(3px);text-align:center;max-width:92%}
 #far b{font-weight:700}
-/* Which family line each band of the chart belongs to, pinned above it. */
 #chart{position:relative}
 #gens.tight b u,#gens.tight b s{display:none}
 #gens.tight b{font-size:11px;line-height:1.15}
-#cols{position:absolute;left:0;right:0;top:0;height:26px;z-index:3;pointer-events:none;overflow:hidden}
-#cols b{position:absolute;top:3px;transform:translateX(-50%);white-space:nowrap;background:#1d0b19e8;color:#fff;font:700 11.5px Figtree,sans-serif;padding:3px 10px;border-radius:999px;box-shadow:0 2px 8px #0006;backdrop-filter:blur(3px)}
-#cols b i{font-style:normal;opacity:.6;font-weight:600}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style></head><body>
 <header><div class="wrap"><h1>Ramsey Weber family tree</h1><p id="count"></p><button id="opts" aria-expanded="false" aria-controls="tools">Search &amp; options</button></div></header>
@@ -199,10 +195,10 @@ aside .grab{display:none}
 <div class="pick"><label for="find">Find someone <span id="found"></span></label><input id="find" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="findlist" aria-autocomplete="list" placeholder="Name, place or year"><ul id="findlist" class="opts" role="listbox" aria-label="Matches" hidden></ul></div>
 <div class="pick"><label for="focusq">Show relations to</label><input id="focusq" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="focuslist" aria-autocomplete="list" placeholder="Anyone on the tree"><ul id="focuslist" class="opts" role="listbox" aria-label="People" hidden></ul></div>
 <label>People on the chart<select id="view"><option value="all">Everyone</option><option value="line">Direct ancestors</option><option value="near">Closer family</option><option value="wide">Wider family</option></select></label>
-<div class="zoom"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="fit">Fit</button><button id="genbtn" aria-pressed="true">Generations</button><button id="colbtn" aria-pressed="true">Family columns</button><span id="sides"></span></div>
+<div class="zoom"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="fit">Fit</button><button id="genbtn" aria-pressed="true">Generations</button><span id="sides"></span></div>
 <p id="hint">Tip: click anyone, then use <kbd>↑</kbd> for a parent, <kbd>↓</kbd> for a child, <kbd>←</kbd><kbd>→</kbd> for brothers and sisters, <kbd>Esc</kbd> to close. A mark in the corner of a card means a photograph or a story.</p>
 </div>
-<main id="main" class="solo"><div id="chart"><div id="cols" hidden aria-hidden="true"></div><div id="gens" aria-hidden="true"></div><div id="stage" tabindex="0" aria-label="Family tree chart, scroll or drag to move"><div id="size"><div id="world"></div></div><div id="note" role="status">Opening the tree…</div><div id="far" hidden aria-live="polite"></div></div></div>
+<main id="main" class="solo"><div id="chart"><div id="gens" aria-hidden="true"></div><div id="stage" tabindex="0" aria-label="Family tree chart, scroll or drag to move"><div id="size"><div id="world"></div></div><div id="note" role="status">Opening the tree…</div><div id="far" hidden aria-live="polite"></div></div></div>
 <aside id="panel" hidden aria-label="Selected person"></aside></main>
 
 <section><div class="wrap"><h2>What the surnames mean</h2><p class="lead">A surname's origin says nothing certain about your own line. It only shows where the name began.</p><div class="names" id="names"></div></div></section>
@@ -210,5 +206,5 @@ aside .grab{display:none}
 <section class="tint"><div class="wrap"><h2>Take the tree elsewhere</h2><p class="lead">GEDCOM is the format that genealogy sites import. Save the text into a file ending in .ged before you upload it.</p><div class="acts"><button id="copyged">Copy GEDCOM</button><button id="saveged" hidden>Save as text file</button></div></div></section>
 
 <div id="toast" role="status" hidden><span></span></div>
-<script src="tree-data.js?v=3167cebb"></script><script src="offline.js?v=a4374c62"></script><script src="layout.js?v=13201430"></script><script src="app.js?v=1d8e6282"></script>
+<script src="tree-data.js?v=3167cebb"></script><script src="offline.js?v=a4374c62"></script><script src="layout.js?v=3e1fdd24"></script><script src="app.js?v=08ffc660"></script>
 </body></html>

@@ -145,56 +145,6 @@ function headline() {
   h.title = `Named for the two strongest surname lines of ${P()[focus].name}`;
 }
 
-// ---------- family columns
-// A generation row used to be ordered only by what kept the threads short, so the Webers, the
-// Ramseys and the Wrights were interleaved and a line ran across the width of the chart. Each
-// person is now given to one of the starting person's grandparents -- whichever one reaches
-// them first through parents, partners, children and siblings -- and rows are sorted by that
-// before anything else. The walk is not allowed to pass through the starting person, or the
-// four lines would merge at him and the columns would mean nothing.
-let colSig = '', colOf = new Map(), colNames = [];
-
-function columns() {
-  const sig = `${Object.keys(P()).length}|${focus}|${Object.keys(F()).length}`;
-  if (sig === colSig) return colOf;
-  colSig = sig;
-  const col = new Map();
-  colNames = [];
-  if (!P()[focus]) { colOf = col; return col; }
-
-  // the starting person's own line is the trunk: it belongs to every column, so to none
-  const trunk = new Set([focus]);
-  for (const pr of Tree.partnersOf(P(), F(), focus)) if (P()[pr.id]) trunk.add(pr.id);
-  const down = [focus];
-  for (let i = 0; i < down.length; i++)
-    for (const pr of Tree.partnersOf(P(), F(), down[i]))
-      for (const k of Tree.kidsOf(P(), pr.fid)) if (P()[k] && !trunk.has(k)) { trunk.add(k); down.push(k); }
-
-  // the grandparents, father's side first, then mother's; their parents if there are no grandparents
-  const dads = Tree.parentsOf(P(), F(), focus);
-  const seeds = [];
-  for (const p of dads) for (const g of Tree.parentsOf(P(), F(), p)) if (!seeds.includes(g)) seeds.push(g);
-  if (!seeds.length) for (const p of dads) if (!seeds.includes(p)) seeds.push(p);
-  colNames = seeds.map(id => P()[id].birthSurname || P()[id].name);
-
-  const q = [];
-  seeds.forEach((id, i) => { if (P()[id] && !col.has(id)) { col.set(id, i); q.push(id); } });
-  for (let at = 0; at < q.length; at++) {
-    const x = q[at], c = col.get(x), near = [];
-    for (const p of Tree.parentsOf(P(), F(), x)) near.push(p);
-    if (P()[x].parents) for (const k of Tree.kidsOf(P(), P()[x].parents)) near.push(k);
-    for (const pr of Tree.partnersOf(P(), F(), x)) { if (P()[pr.id]) near.push(pr.id); for (const k of Tree.kidsOf(P(), pr.fid)) near.push(k); }
-    for (const y of near) if (P()[y] && !col.has(y) && !trunk.has(y)) { col.set(y, c); q.push(y); }
-  }
-  // the trunk sits in the middle, and anyone the walk never reached goes to the far side
-  const mid = seeds.length ? (seeds.length - 1) / 2 : 0;
-  for (const id of trunk) col.set(id, mid);
-  colOf = col;
-  return col;
-}
-const colRank = id => { const c = colOf.get(id); return c === undefined ? colNames.length : c; };
-const colsOn = () => store.get('cols') !== 'off' && colNames.length > 1;
-
 // ---------- generations
 const ROW = () => Tree.H + Tree.RG, ROWY = i => Tree.PAD + i * ROW();
 // A row holds everyone standing the same number of steps from the starting person, which is
@@ -264,7 +214,7 @@ function placeGens() {
 // as plain coloured marks in the one SVG rather than as cards.
 let layoutSig = '', famBox = {}, painted = '', hits = new Set(), DETAIL = 0.34;
 
-function structSig() { return `${Object.keys(P()).length}|${view}|${focus}|${[...hiddenSide()].sort().join(',')}|${colsOn()}|${onlyLine ? 'only' + sel : ''}`; }
+function structSig() { return `${Object.keys(P()).length}|${view}|${focus}|${[...hiddenSide()].sort().join(',')}|${onlyLine ? 'only' + sel : ''}`; }
 const overlaps = (b, r) => b[0] < r[2] && b[2] > r[0] && b[1] < r[3] && b[3] > r[1];
 
 // the rectangle of the chart now on screen, in chart units, with a margin either side so that
@@ -423,16 +373,15 @@ function draw() {
       for (const i of keep) if (VP[i]) cut[i] = VP[i];
       if (Object.keys(cut).length > 1) VP = cut;
     }
-    columns(); L = Tree.layout(VP, F(), focus, colsOn() ? colRank : null); famBox = boxes();
+    L = Tree.layout(VP, F(), focus); famBox = boxes();
   }
   if (sel && !VP[sel]) sel = null;
 
   setZoom(zoom);
   if (!opened) { opened = true; if (!sel && matchMedia('(min-width:1000px)').matches) sel = focus; fit(); }
   paint(true);
-  writeLink(); gens(); colStrip(); tightRail(); headline(); sideBtns();
+  writeLink(); gens(); tightRail(); headline(); sideBtns();
   $('genbtn').setAttribute('aria-pressed', String(store.get('gens') !== 'off'));
-  $('colbtn').setAttribute('aria-pressed', String(store.get('cols') !== 'off'));
   panel(); lists();
 }
 const card = id => [...document.querySelectorAll('.card')].find(c => c.dataset.id === id);
@@ -441,7 +390,7 @@ function setZoom(z, cx, cy) {
   const wx = (st.scrollLeft + cx - $('size').offsetLeft) / old, wy = (st.scrollTop + cy - $('size').offsetTop) / old; zoom = z;
   $('size').style.width = L.w * z + 'px'; $('size').style.height = L.h * z + 'px'; $('size').style.marginTop = Math.max(0, (st.clientHeight - L.h * z) / 2) + 'px'; $('world').style.transform = `scale(${z})`;
   if (old !== z) { st.scrollLeft = wx * z - cx + $('size').offsetLeft; st.scrollTop = wy * z - cy + $('size').offsetTop; }
-  placeGens(); placeCols(); tightRail(); if (old !== z) repaint();
+  placeGens(); tightRail(); if (old !== z) repaint();
 }
 function fit(all) {
   if (!L) return; const st = $('stage'), whole = Math.min(st.clientWidth / L.w, st.clientHeight / L.h, 1.15);
@@ -484,6 +433,7 @@ function pathHtml(path) {
 }
 
 // ---------- panel
+window.__gap=(a,b)=>L.pos[a]&&L.pos[b]?Math.round(Math.abs(L.pos[a].x-L.pos[b].x)):null;
 function panel() {
   const el = $('panel'), p = P()[sel]; el.hidden = !p; $('main').classList.toggle('solo', !p); if (!p) return;
   const link = id => `<button data-go="${esc(id)}">${esc(P()[id].name)}</button>`;
@@ -780,37 +730,9 @@ $('toolshut').onclick = () => showTools(false);
 $('scrim').onclick = () => showTools(false);
 $('scrim').addEventListener('touchstart', e => { e.preventDefault(); showTools(false); }, { passive: false });
 addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('showtools')) showTools(false); });
-$('colbtn').onclick = e => {
-  const off = store.get('cols') !== 'off';
-  store.set('cols', off ? 'off' : 'on');
-  e.currentTarget.setAttribute('aria-pressed', String(!off));
-  lastFit = true; draw(); fit(view !== 'all');
-};
-// the name of each column, sitting over the middle of its band
-function colStrip() {
-  const el = $('cols');
-  if (!L || !colsOn() || onlyLine || Object.keys(L.pos).length < 150) { el.hidden = true; return; }
-  const span = new Map();
-  for (const id in L.pos) {
-    const c = colRank(id); if (!Number.isInteger(c) || c >= colNames.length) continue;
-    const x = L.pos[id].x, s0 = span.get(c);
-    if (!s0) span.set(c, [x, x, 1]); else { s0[0] = Math.min(s0[0], x); s0[1] = Math.max(s0[1], x); s0[2]++; }
-  }
-  if (span.size < 2) { el.hidden = true; return; }
-  const st = $('stage'), off = $('size').offsetLeft - st.scrollLeft;
-  el.hidden = false;
-  el.innerHTML = [...span.entries()].sort((a, b) => a[0] - b[0])
-    .map(([c, s0]) => `<b data-x="${(s0[0] + s0[1]) / 2}" style="left:${((s0[0] + s0[1]) / 2) * zoom + off}px">${esc(colNames[c])} <i>${s0[2].toLocaleString()}</i></b>`).join('');
-}
-function tightRail() {
-  const on = ROW() * zoom < 74;
-  $('gens').classList.toggle('tight', on);
-}
-function placeCols() {
-  const el = $('cols'); if (el.hidden || !el.firstChild) return;
-  const st = $('stage'), off = $('size').offsetLeft - st.scrollLeft;
-  for (const b of el.children) b.style.left = (+b.dataset.x * zoom + off) + 'px';
-}
+// the generation rail's detail lines collide when the rows are short on screen, so drop them
+function tightRail() { $('gens').classList.toggle('tight', ROW() * zoom < 74); }
+
 $('genbtn').onclick = e => { const off = store.get('gens') !== 'off'; store.set('gens', off ? 'off' : 'on'); e.currentTarget.setAttribute('aria-pressed', String(!off)); placeGens(); };
 const st = $('stage'); let grab = null, moved = false, pinch = null;
 st.onpointerdown = e => { moved = false; if (e.pointerType === 'mouse' && !e.button) grab = [e.clientX, e.clientY, st.scrollLeft, st.scrollTop]; };
@@ -821,7 +743,7 @@ const gap = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].cli
 st.addEventListener('touchstart', e => { if (e.touches.length === 2) pinch = [gap(e.touches), zoom]; }, { passive: true });
 st.addEventListener('touchmove', e => { if (pinch && e.touches.length === 2 && L) { e.preventDefault(); const r = st.getBoundingClientRect(); lastFit = false; setZoom(pinch[1] * gap(e.touches) / pinch[0], (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left, (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top); } }, { passive: false });
 st.addEventListener('touchend', () => pinch = null);
-st.addEventListener('scroll', () => { placeGens(); placeCols(); repaint(); }, { passive: true });
+st.addEventListener('scroll', () => { placeGens(); repaint(); }, { passive: true });
 let seenW = 0; const ro = new ResizeObserver(() => { const w = st.clientWidth; if (L && lastFit && Math.abs(w - seenW) > 40) fit(fitAll); seenW = w; }); ro.observe(st);
 
 // ---------- data
