@@ -105,7 +105,11 @@ She is the first of her generation here.
 
 Their parents' names would start two more branches.
 
-## 26. Who were the parents of Catharina Charlotta Weber, born 1815 in Schoenan, Pfalz?
+## 26. Is the Ramsey line really the Ramsays of Dalhousie Castle?
+
+The December 2026 download from Thomas Francis Ramsey, Sr. climbs ten generations above him into Fife and Midlothian, ending at the Ramsays of Dalhousie. Descent from titled Scottish nobility is one of the most frequently invented claims in American genealogy. James Ramsay of Haddington, born 1704, is the link to test: a Scottish parish record for Thomas Francis Ramsey born 1734, or a record of his arrival in Virginia, would settle it. Until then it is what a user-entered tree says, not what is known.
+
+## 27. Who were the parents of Catharina Charlotta Weber, born 1815 in Schoenan, Pfalz?
 
 The December 2026 export gave her a father born in 1864, which is forty-nine years after she was born. That link is refused by the build, and with it she and six Schaub and Rottler relatives fall off the tree. A Weber born in the Pfalz in 1815 is worth placing properly.
 

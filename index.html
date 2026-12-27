@@ -105,8 +105,10 @@ ol{padding-left:22px;margin:18px 0 0}ol li{padding:6px 0 6px 4px}
      view and then had to scroll to see what you had chosen. They now lie over the chart and
      close themselves once you have picked someone. */
   body.showtools #tools{position:fixed;z-index:20;left:0;right:0;top:0;max-height:88dvh;overflow:auto;background:var(--plum);box-shadow:0 14px 40px #000a;padding-top:14px;border-radius:0 0 14px 14px}
-  body.showtools::before{content:'';position:fixed;inset:0;background:#0b0410a8;z-index:15}
-  #toolshut{position:sticky;top:0;margin-left:auto;background:#ffffff1f;color:#fff;border:0;border-radius:8px;padding:8px 14px;font:inherit;font-size:15px;min-height:44px}
+  body.showtools #scrim{display:block;position:fixed;inset:0;background:#0b0410a8;z-index:15}
+  /* the selector carries body.showtools so it outranks the later #toolshut{display:none}; */
+  /* without that the close bar rendered zero pixels tall and the sheet could not be shut */
+  body.showtools #toolshut{display:block;position:sticky;top:-14px;z-index:4;order:-1;flex:0 0 100%;width:100%;margin:-14px 0 2px;background:var(--plum);color:#fff;border:0;border-bottom:1px solid #ffffff24;border-radius:0;padding:13px 14px;font:inherit;font-weight:700;font-size:16px;min-height:48px;text-align:right;box-shadow:0 6px 14px #1d0b1966}
   header .wrap{padding-block:12px 10px;gap:4px 14px;align-items:center}
   h1{font-size:23px;flex:1 1 100%}
   #count{font-size:14px;flex:1 1 auto}
@@ -150,6 +152,8 @@ ol{padding-left:22px;margin:18px 0 0}ol li{padding:6px 0 6px 4px}
 #world.mapmode rect.mark{cursor:pointer}
 #world.mapmode rect.mark:hover{stroke:#ffc93c;stroke-width:4}
 #toolshut{display:none}
+.acts .go.on{background:#ffc93c;color:#2a1025;font-weight:700}
+#scrim{display:none}
 /* one line of detail under each name, so more of the list fits on a phone screen */
 .opts button small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .opts button{padding:9px 10px}
@@ -180,10 +184,14 @@ aside .grab{display:none}
    8,800 people can be drawn at all. Say so, or it reads as a page that has broken. */
 #far{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:4;background:#1d0b19e8;color:#fff;border-radius:999px;padding:7px 14px;font-size:13px;box-shadow:0 4px 16px #0007;backdrop-filter:blur(3px);text-align:center;max-width:92%}
 #far b{font-weight:700}
+#chart{position:relative}
+#gens.tight b u,#gens.tight b s{display:none}
+#gens.tight b{font-size:11px;line-height:1.15}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style></head><body>
 <header><div class="wrap"><h1>Ramsey Weber family tree</h1><p id="count"></p><button id="opts" aria-expanded="false" aria-controls="tools">Search &amp; options</button></div></header>
-<div class="tools wrap" id="tools"><button id="toolshut" type="button" hidden>Done</button>
+<div id="scrim" hidden></div>
+<div class="tools wrap" id="tools"><button id="toolshut" type="button" hidden>✕ Close</button>
 <div class="pick"><label for="find">Find someone <span id="found"></span></label><input id="find" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="findlist" aria-autocomplete="list" placeholder="Name, place or year"><ul id="findlist" class="opts" role="listbox" aria-label="Matches" hidden></ul></div>
 <div class="pick"><label for="focusq">Show relations to</label><input id="focusq" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="focuslist" aria-autocomplete="list" placeholder="Anyone on the tree"><ul id="focuslist" class="opts" role="listbox" aria-label="People" hidden></ul></div>
 <label>People on the chart<select id="view"><option value="all">Everyone</option><option value="line">Direct ancestors</option><option value="near">Closer family</option><option value="wide">Wider family</option></select></label>
@@ -198,5 +206,5 @@ aside .grab{display:none}
 <section class="tint"><div class="wrap"><h2>Take the tree elsewhere</h2><p class="lead">GEDCOM is the format that genealogy sites import. Save the text into a file ending in .ged before you upload it.</p><div class="acts"><button id="copyged">Copy GEDCOM</button><button id="saveged" hidden>Save as text file</button></div></div></section>
 
 <div id="toast" role="status" hidden><span></span></div>
-<script src="tree-data.js?v=311853b1"></script><script src="offline.js?v=a4374c62"></script><script src="layout.js?v=3e1fdd24"></script><script src="app.js?v=5de2280f"></script>
+<script src="tree-data.js?v=3167cebb"></script><script src="offline.js?v=a4374c62"></script><script src="layout.js?v=3e1fdd24"></script><script src="app.js?v=08ffc660"></script>
 </body></html>

@@ -109,6 +109,42 @@ function visible(v = view) {
   Tree.partnersOf(P(), F(), focus).forEach(x => { add(x.id); Tree.kidsOf(P(), x.fid).forEach(add); });
   return cut(Object.fromEntries(Object.entries(P()).filter(([i]) => keep.has(i))));
 }
+// The heading names the two strongest surname lines of whoever relations are shown from, so it
+// reads as that person's tree. Shares are tied often -- Nicholas has six lines at an eighth each
+// -- so a tie goes to the surname more of the tree carries, which puts the larger family first.
+// The browser tab and the page's own title are left alone, or links would stop making sense.
+// Shares tie often -- Nicholas has six lines at an eighth each -- so a tie goes to the surname
+// whose nearest ancestor is closest: his mother was born a Weber, his grandmother a Ramsey, so
+// Weber comes first. Breaking the tie on how many people carry the name was wrong, because
+// importing six thousand Ramseys then renamed his tree.
+let nearSur = null, nearFor = '';
+function surnameNear(n) {
+  if (nearFor !== focus) {
+    nearFor = focus; nearSur = new Map();
+    let gen = [focus], step = 0, seen = new Set(gen);
+    while (gen.length && step < 12) {
+      for (const i of gen) { const b = P()[i] && P()[i].birthSurname; if (b && !nearSur.has(b)) nearSur.set(b, step); }
+      const next = [];
+      for (const i of gen) for (const p of Tree.parentsOf(P(), F(), i)) if (!seen.has(p)) { seen.add(p); next.push(p); }
+      gen = next; step++;
+    }
+  }
+  return nearSur.has(n) ? nearSur.get(n) : 99;
+}
+function treeName() {
+  if (!P()[focus]) return '';
+  const mix = Object.entries(Tree.weave(P(), F(), focus)).filter(([n, v]) => n && v > .001)
+    .sort((a, b) => b[1] - a[1] || surnameNear(a[0]) - surnameNear(b[0]));
+  const two = mix.slice(0, 2).map(x => x[0]);
+  return two.length ? two.join(' ') + ' family tree' : '';
+}
+function headline() {
+  const h = document.querySelector('h1'); if (!h) return;
+  const n = treeName(); if (!n) return;
+  h.textContent = n;
+  h.title = `Named for the two strongest surname lines of ${P()[focus].name}`;
+}
+
 // ---------- generations
 const ROW = () => Tree.H + Tree.RG, ROWY = i => Tree.PAD + i * ROW();
 // A row holds everyone standing the same number of steps from the starting person, which is
@@ -178,7 +214,7 @@ function placeGens() {
 // as plain coloured marks in the one SVG rather than as cards.
 let layoutSig = '', famBox = {}, painted = '', hits = new Set(), DETAIL = 0.34;
 
-function structSig() { return `${Object.keys(P()).length}|${view}|${focus}|${[...hiddenSide()].sort().join(',')}`; }
+function structSig() { return `${Object.keys(P()).length}|${view}|${focus}|${[...hiddenSide()].sort().join(',')}|${onlyLine ? 'only' + sel : ''}`; }
 const overlaps = (b, r) => b[0] < r[2] && b[2] > r[0] && b[1] < r[3] && b[3] > r[1];
 
 // the rectangle of the chart now on screen, in chart units, with a margin either side so that
@@ -216,15 +252,44 @@ function litFamilies(path) {
   return out;
 }
 
+// Everyone above and below one person, with the partners along the way, and the families that
+// join them. Selecting someone used to light only the thread back to the starting person, which
+// is no help when what you want is to follow Jean's line up through her parents and down through
+// her children while the other eight thousand people step back.
+let follow = false, onlyLine = false;
+function lineage(id) {
+  const who = new Set([id]), fam = new Set();
+  const up = [id];
+  for (let i = 0; i < up.length; i++) {
+    const f = P()[up[i]] && P()[up[i]].parents;
+    if (!f || !F()[f]) continue;
+    fam.add(f);
+    for (const x of [F()[f].a, F()[f].b]) if (x && VP[x] && !who.has(x)) { who.add(x); up.push(x); }
+  }
+  const dn = [id];
+  for (let i = 0; i < dn.length; i++) {
+    for (const pr of Tree.partnersOf(P(), F(), dn[i])) {
+      if (VP[pr.id]) who.add(pr.id);
+      fam.add(pr.fid);
+      for (const k of Tree.kidsOf(P(), pr.fid)) if (VP[k] && !who.has(k)) { who.add(k); dn.push(k); }
+    }
+  }
+  return { who, fam };
+}
+
 function paint(force) {
   if (!L || !P()) return;
   const r = seenRect(), detail = zoom >= DETAIL, grid = 240;
-  const key = [layoutSig, detail, sel, hits.size, ...r.map(v => Math.round(v / grid))].join('|');
+  const key = [layoutSig, detail, sel, follow, hits.size, ...r.map(v => Math.round(v / grid))].join('|');
   if (!force && key === painted) return;
   painted = key;
 
-  const path = sel && sel !== focus && P()[sel] ? rel(sel).path : [], lit = new Set(path), litFam = litFamilies(path);
-  const dim = path.length > 0;
+  const tracking = follow && sel && P()[sel];
+  const line = tracking ? lineage(sel) : null;
+  const path = !tracking && sel && sel !== focus && P()[sel] ? rel(sel).path : [];
+  const lit = tracking ? line.who : new Set(path);
+  const litFam = tracking ? line.fam : litFamilies(path);
+  const dim = tracking ? true : path.length > 0;
   let s = Array.from({ length: L.rows }, (_, i) => i % 2 ? `<rect x="0" y="${ROWY(i) - Tree.RG / 2}" width="${L.w}" height="${ROW()}" fill="#ffffff0d"/>` : '').join('');
   let labels = '';
 
@@ -300,13 +365,24 @@ function draw() {
   if (!linkRead) linkRead = readLink();
 
   const sig = structSig();
-  if (sig !== layoutSig || !L) { layoutSig = sig; VP = visible(); L = Tree.layout(VP, F(), focus); famBox = boxes(); }
+  if (sig !== layoutSig || !L) {
+    layoutSig = sig; VP = visible();
+    if (onlyLine && sel && VP[sel]) {
+      // narrow the chart to this one line, so it can be read without scrolling past everyone else
+      const keep = lineage(sel).who; const cut = {};
+      for (const i of keep) if (VP[i]) cut[i] = VP[i];
+      if (Object.keys(cut).length > 1) VP = cut;
+    }
+    L = Tree.layout(VP, F(), focus); famBox = boxes();
+  }
   if (sel && !VP[sel]) sel = null;
 
   setZoom(zoom);
   if (!opened) { opened = true; if (!sel && matchMedia('(min-width:1000px)').matches) sel = focus; fit(); }
   paint(true);
-  writeLink(); gens(); sideBtns(); $('genbtn').setAttribute('aria-pressed', String(store.get('gens') !== 'off')); panel(); lists();
+  writeLink(); gens(); tightRail(); headline(); sideBtns();
+  $('genbtn').setAttribute('aria-pressed', String(store.get('gens') !== 'off'));
+  panel(); lists();
 }
 const card = id => [...document.querySelectorAll('.card')].find(c => c.dataset.id === id);
 function setZoom(z, cx, cy) {
@@ -314,7 +390,7 @@ function setZoom(z, cx, cy) {
   const wx = (st.scrollLeft + cx - $('size').offsetLeft) / old, wy = (st.scrollTop + cy - $('size').offsetTop) / old; zoom = z;
   $('size').style.width = L.w * z + 'px'; $('size').style.height = L.h * z + 'px'; $('size').style.marginTop = Math.max(0, (st.clientHeight - L.h * z) / 2) + 'px'; $('world').style.transform = `scale(${z})`;
   if (old !== z) { st.scrollLeft = wx * z - cx + $('size').offsetLeft; st.scrollTop = wy * z - cy + $('size').offsetTop; }
-  placeGens(); if (old !== z) repaint();
+  placeGens(); tightRail(); if (old !== z) repaint();
 }
 function fit(all) {
   if (!L) return; const st = $('stage'), whole = Math.min(st.clientWidth / L.w, st.clientHeight / L.h, 1.15);
@@ -357,6 +433,7 @@ function pathHtml(path) {
 }
 
 // ---------- panel
+window.__gap=(a,b)=>L.pos[a]&&L.pos[b]?Math.round(Math.abs(L.pos[a].x-L.pos[b].x)):null;
 function panel() {
   const el = $('panel'), p = P()[sel]; el.hidden = !p; $('main').classList.toggle('solo', !p); if (!p) return;
   const link = id => `<button data-go="${esc(id)}">${esc(P()[id].name)}</button>`;
@@ -378,7 +455,7 @@ function panel() {
   <div style="margin-top:12px">${facts ? `<p class="facts">${facts}</p>` : ''}${ps.length ? `<div class="kin"><small>Parents</small>${ps.map(link).join('')}</div>` : ''}
   ${pr.map(x => { const k = Tree.kidsOf(P(), x.fid), other = P()[x.id]; return `<div class="kin"><small>${other ? (x.f.status === 'divorced' ? 'Divorced from' : x.f.status === 'married' ? 'Married to' : 'Partner') : 'Children'}${x.f.date || x.f.place ? ` (married ${esc([x.f.date, x.f.place].filter(Boolean).join(', '))})` : ''}</small>${other ? link(x.id) : ''}${k.length ? `${other ? '<small>Children</small>' : ''}${k.map(link).join('')}` : ''}</div>`; }).join('')}
   ${sib.length ? `<div class="kin"><small>Siblings</small>${sib.map(link).join('')}</div>` : ''}${p.sources ? `<div class="kin src"><small>Sources (${p.sources.split('\n').filter(x => x.trim()).length})</small>${/public tree|anyone may edit|treated as a lead/i.test(p.sources) ? '<p class="warn">Part of this rests on a public tree that anyone can edit, not on a record.</p>' : ''}${src}</div>` : ''}</div>
-  <div class="acts">${sel !== focus ? '<button class="go" data-do="focus">Show relations from here</button>' : ''}<button data-do="copy">Copy link to this person</button></div>`;
+  <div class="acts"><button class="go${follow ? ' on' : ''}" data-do="follow">${follow ? 'Stop following this line' : 'Follow this line'}</button>${follow ? `<button class="go${onlyLine ? ' on' : ''}" data-do="only">${onlyLine ? 'Put everyone back' : 'Show only this line'}</button>` : ''}${sel !== focus ? '<button data-do="focus">Show relations from here</button>' : ''}<button data-do="copy">Copy link to this person</button></div>`;
 }
 const pc = v => v >= .9995 ? '100%' : (Math.round(v * 1000) / 10) + '%';
 const frac = v => ({ 1: 'only', .5: '½', .25: '¼', .75: '¾', .125: '⅛', .375: '⅜', .625: '⅝', .875: '⅞' })[v] || Math.round(v * 1000) / 10 + '%';
@@ -491,7 +568,21 @@ document.addEventListener('click', e => {
   if (mk && !moved) { pick(mk.dataset.id, true); return; }
   const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
   if (d.id && !moved) pick(d.id, matchMedia('(max-width:999px)').matches); else if (d.go) pick(d.go, true);
-  else if (d.do === 'focus') { focus = sel; store.set('focus', focus); draw(); } else if (d.do === 'copy') copyLink(); else if (t.id === 'shut') { sel = null; draw(); }
+  else if (d.do === 'follow') {
+    follow = !follow;
+    if (!follow && onlyLine) { onlyLine = false; lastFit = true; draw(); fit(true); }
+    if (follow) { const n = lineage(sel).who.size; toast(`Following ${P()[sel].name.split(' ')[0]}'s line \u2014 ${n.toLocaleString()} ${n === 1 ? 'person' : 'people'}. Everyone else is faded.`); }
+    paint(true); panel();
+  }
+  else if (d.do === 'only') {
+    onlyLine = !onlyLine; lastFit = true; draw(); fit(true);
+    if (onlyLine && zoom < .5) { setZoom(.62); center(sel); }
+    if (onlyLine) { const n = Object.keys(VP).length; toast(`${n.toLocaleString()} ${n === 1 ? 'person' : 'people'} on the chart \u2014 ${P()[sel].name.split(' ')[0]}'s line. Press \u201cPut everyone back\u201d to return.`); }
+  }
+  else if (d.do === 'focus') { focus = sel; store.set('focus', focus); draw(); }
+  else if (d.do === 'copy') copyLink();
+  // closing the card keeps the line lit, so the chart can be read without the panel over it
+  else if (t.id === 'shut') { if (follow) { $('panel').hidden = true; $('main').classList.add('solo'); } else { sel = null; draw(); } }
 });
 document.addEventListener('change', e => { const k = e.target.dataset?.q; if (k) save([['questions', k, { ...D.questions[k], done: e.target.checked }]], e.target.checked ? 'Marked as answered' : 'Marked as open'); });
 $('view').onchange = e => { view = e.target.value; store.set('view', view); if (!(sel in visible())) sel = null; e.target.blur(); draw(); fit(view !== 'all'); shutTools(); };
@@ -604,7 +695,7 @@ $('find').addEventListener('keydown', e => {
 // Walking the tree with the keyboard: up to a parent, down to a child, left and right along the
 // row of brothers and sisters. Only when the focus is not in a field, so typing is never hijacked.
 addEventListener('keydown', e => {
-  if (e.key === 'Escape' && sel) { sel = null; draw(); return; }
+  if (e.key === 'Escape' && sel) { const had = onlyLine; follow = onlyLine = false; sel = null; draw(); if (had) fit(true); return; }
   if (!P() || !sel || e.metaKey || e.ctrlKey || e.altKey) return;
   const t = e.target, tag = t && t.tagName;
   if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || (t && t.isContentEditable)) return;
@@ -626,6 +717,8 @@ function showTools(on) {
   $('opts').setAttribute('aria-expanded', String(on));
   document.body.classList.toggle('showtools', on);
   $('toolshut').hidden = !on;
+  $('scrim').hidden = !on;
+  if (on) $('tools').scrollTop = 0;
   if (L && lastFit) setTimeout(fit, 0);
 }
 // on a phone the controls lie over the chart, so close them once the question is answered
@@ -633,7 +726,13 @@ const onPhone = () => getComputedStyle($('opts')).display !== 'none';
 function shutTools() { if (onPhone()) showTools(false); }
 $('opts').onclick = () => showTools($('opts').getAttribute('aria-expanded') !== 'true');
 $('toolshut').onclick = () => showTools(false);
-addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('showtools') && onPhone()) showTools(false); });
+// tapping the dimmed area outside the sheet closes it, as a sheet is expected to
+$('scrim').onclick = () => showTools(false);
+$('scrim').addEventListener('touchstart', e => { e.preventDefault(); showTools(false); }, { passive: false });
+addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('showtools')) showTools(false); });
+// the generation rail's detail lines collide when the rows are short on screen, so drop them
+function tightRail() { $('gens').classList.toggle('tight', ROW() * zoom < 74); }
+
 $('genbtn').onclick = e => { const off = store.get('gens') !== 'off'; store.set('gens', off ? 'off' : 'on'); e.currentTarget.setAttribute('aria-pressed', String(!off)); placeGens(); };
 const st = $('stage'); let grab = null, moved = false, pinch = null;
 st.onpointerdown = e => { moved = false; if (e.pointerType === 'mouse' && !e.button) grab = [e.clientX, e.clientY, st.scrollLeft, st.scrollTop]; };
