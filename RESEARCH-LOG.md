@@ -4,6 +4,12 @@ Generated from the tree data on 27 December 2026. The tree itself is at https://
 
 ## What the research found so far
 
+### What is held in Franklin, and only in Franklin
+
+The Dan Mitchell Historical Room at the Johnson County Public Library's Franklin branch holds the indexes that would break both of Margaret's walls: Index to Marriage Records 1882-1920, the Marriage Cross Index 1830-1990, Index to Death Records in runs from 1882 to 1989, Greenlawn Before 1927 cemetery inscriptions, and will, estate and guardianship papers. None of it is online. Staff answer specific questions through the contact form, and Ancestry Library Edition is free inside the building. Franklin is about fifteen minutes from Greenwood.
+
+Record: https://www.pageafterpage.org/historical-room-resources
+
 ### The Indiana marriage index, 1958 to 2022
 
 The Indiana State Library's free Indiana Legacy index covers every marriage licence issued in the state from 1958. It gave Lois Jean two marriages in Marion County: R. William Locke on 14 February 1962, and Wayne Weber on 19 February 1966, where her surname is recorded as Locke. Searches there want the surname first, then the forename.
