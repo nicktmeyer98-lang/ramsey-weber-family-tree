@@ -154,11 +154,11 @@ function draw() {
       s += noTop ? strand(-3, NOTOP) + strand(3, NOTOP)
                  : strand(-3, dye((a || b)?.birthSurname)) + strand(3, dye((b || a)?.birthSurname));
     }
-    // mark the point the strands meet, so a family whose parents are off the chart still reads as joined
+    // mark the point the strands meet: these people are known to be siblings, but neither parent is recorded
     if (noTop && kids.length > 1) {
       const on = !path.length || kids.some(k => lit.has(k) && litFam.has(fid));
       s += `<circle cx="${j.x}" cy="${j.y}" r="9" fill="${NOTOP}" opacity="${on ? 1 : .25}"/>`;
-      labels += `<em class="joined" style="left:${j.x}px;top:${j.y - 19}px">brothers and sisters</em>`;
+      labels += `<em class="joined" style="left:${j.x}px;top:${j.y - 19}px">parents not known yet</em>`;
     }
   }
   const cards = shown.map(id => { const p = P()[id], q = L.pos[id], im = face(p); return `<button class="card${okPic(im) ? ' pic' : ''}${id === sel ? ' on' : ''}${path.length && !lit.has(id) ? ' dim' : ''}" data-id="${esc(id)}" style="left:${q.x - 88}px;top:${q.y}px"><i style='background-image:${swatch(Tree.weave(P(), F(), id))}'></i>${okPic(im) ? `<img src="${im.src}" alt="">` : ''}<b>${esc(p.name)}</b><span>${esc(relText(id))}</span><span>${esc(dates(p))}</span><span>${p.birthplace ? esc(town(p.birthplace)) : ''}</span></button>`; }).join('');
