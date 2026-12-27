@@ -105,6 +105,10 @@ She is the first of her generation here.
 
 Their parents' names would start two more branches.
 
+## 26. Who were the parents of Catharina Charlotta Weber, born 1815 in Schoenan, Pfalz?
+
+The December 2026 export gave her a father born in 1864, which is forty-nine years after she was born. That link is refused by the build, and with it she and six Schaub and Rottler relatives fall off the tree. A Weber born in the Pfalz in 1815 is worth placing properly.
+
 ## Answered
 
 - **Did Wayne ever mention an earlier marriage to Mary Reynolds?** Answered by the family, December 2026: yes. Mary Reynolds was his first wife, before Lois Jean and before Carolyn. The 1961 Weber book and the German database were both right. Her own family is not being traced, at the family's wish.

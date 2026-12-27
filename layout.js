@@ -129,15 +129,21 @@ const Tree = (() => {
     const links = () => fams.flatMap(([fid]) => has(fid) ? kids[fid].map(k => [fx(fid), px(k), gen[k]]) : []);
     const cost = () => { const G = {}; let c = 0; for (const l of links()) { c += Math.abs(l[0] - l[1]); for (const j of G[l[2]] ||= []) if ((j[0] - l[0]) * (j[1] - l[1]) < 0) c += 900; G[l[2]].push(l); } return c; };
     rows.forEach(r => place(r, r.map(() => 0)));
+    // Tidying the chart is a relaxation: sweep the rows, score how many threads cross, keep the
+    // best arrangement, sweep again. The scoring compares every thread in a generation with
+    // every other, so on the whole tree of 8,800 people it was costing seconds. Above a
+    // thousand people the scoring is dropped and the sweeps cut back: at that size the chart is
+    // read a screen at a time, and no one is judging the shape of a 300-wide generation row.
+    const big = ids.length > 1200, passes = big ? 5 : 24, settle = big ? 10 : 60;
     let best = null;
     const sweep = (r, f) => { const w = new Map(r.map(u => { const v = f(u); return [u, v.length ? mean(v) : u.x]; })); r.sort((a, b) => w.get(a) - w.get(b)); place(r, r.map(u => w.get(u))); };
-    for (let it = 0; it < 24; it++) {
+    for (let it = 0; it < passes; it++) {
       for (const r of rows) { sweep(r, wantUp); r.forEach(flip); }
-      const c1 = cost(); if (!best || c1 < best.c) best = { c: c1, rows: rows.map(r => [...r]), m: new Map(rows.flat().map(u => [u, [...u.m]])), x: new Map(rows.flat().map(u => [u, u.x])) };
+      if (!big) { const c1 = cost(); if (!best || c1 < best.c) best = { c: c1, rows: rows.map(r => [...r]), m: new Map(rows.flat().map(u => [u, [...u.m]])), x: new Map(rows.flat().map(u => [u, u.x])) }; }
       for (const r of [...rows].reverse()) sweep(r, u => [...wantDown(u), ...wantMate(u)]);
     }
-    best.rows.forEach((r, i) => rows[i] = r); for (const [u, m] of best.m) { u.m = m; u.x = best.x.get(u); }
-    for (let it = 0; it < 60; it++) for (const r of it % 2 ? rows : [...rows].reverse()) place(r, r.map(u => { const v = [...wantUp(u), ...wantDown(u), ...wantMate(u)]; return v.length ? mean(v) : u.x; }));
+    if (best) { best.rows.forEach((r, i) => rows[i] = r); for (const [u, m] of best.m) { u.m = m; u.x = best.x.get(u); } }
+    for (let it = 0; it < settle; it++) for (const r of it % 2 ? rows : [...rows].reverse()) place(r, r.map(u => { const v = [...wantUp(u), ...wantDown(u), ...wantMate(u)]; return v.length ? mean(v) : u.x; }));
     const xs = rows.flat(), left = Math.min(...xs.map(u => u.x - u.w / 2)) - PAD; xs.forEach(u => u.x -= left);
     const pos = {}; ids.forEach(i => pos[i] = { x: px(i), y: PAD + gen[i] * (H + RG) });
     const join = {}; fams.forEach(([fid, f]) => { const p = P[f.a] ? f.a : P[f.b] ? f.b : null; if (p) join[fid] = { x: fx(fid), y: pos[p].y + (P[f.a] && P[f.b] ? H / 2 : H) }; else if (kids[fid].length) join[fid] = { x: fx(fid), y: pos[kids[fid][0]].y - 46 }; });

@@ -48,7 +48,11 @@ main{background:var(--plum)}
 #gens b em{display:block;font-style:normal}
 #gens b u{display:block;font:400 11px Figtree,sans-serif;opacity:.68;text-decoration:none}
 #gens.off{display:none}@media(max-width:720px){#gens{flex-basis:96px}#gens b{padding:3px 6px 3px 7px;font-size:11px}#gens b i{font-size:10px}}
-#genbtn[aria-pressed=false],#sides button[aria-pressed=false]{opacity:.55;text-decoration:line-through}
+/* A line through the words read as a mistake rather than a setting. An unchecked box says
+   the same thing and says it plainly. */
+#genbtn[aria-pressed=false],#sides button[aria-pressed=false]{opacity:.62;background:#ffffff14}
+#sides button::before,#genbtn::before{content:'\2713\a0';font-weight:700}
+#sides button[aria-pressed=false]::before,#genbtn[aria-pressed=false]::before{content:'\a0\a0\a0';}
 #gens.tight{display:none}
 #note{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;color:#fff;padding:24px;font-size:18px}
 aside{background:var(--bg);color:var(--ink);padding:20px;overflow:auto}
@@ -97,11 +101,17 @@ ol{padding-left:22px;margin:18px 0 0}ol li{padding:6px 0 6px 4px}
      On a phone they fold away behind one button and the chart gets the room. */
   #opts{display:inline-flex}
   body:not(.showtools) #tools{display:none}
+  /* Open, the controls used to push the chart off the bottom of the screen, so you chose a
+     view and then had to scroll to see what you had chosen. They now lie over the chart and
+     close themselves once you have picked someone. */
+  body.showtools #tools{position:fixed;z-index:20;left:0;right:0;top:0;max-height:88dvh;overflow:auto;background:var(--plum);box-shadow:0 14px 40px #000a;padding-top:14px;border-radius:0 0 14px 14px}
+  body.showtools::before{content:'';position:fixed;inset:0;background:#0b0410a8;z-index:15}
+  #toolshut{position:sticky;top:0;margin-left:auto;background:#ffffff1f;color:#fff;border:0;border-radius:8px;padding:8px 14px;font:inherit;font-size:15px;min-height:44px}
   header .wrap{padding-block:12px 10px;gap:4px 14px;align-items:center}
   h1{font-size:23px;flex:1 1 100%}
   #count{font-size:14px;flex:1 1 auto}
   #tools{padding-top:4px;padding-bottom:12px}
-  .tools label{flex:1 1 100%;max-width:none}
+  .tools label,.pick{flex:1 1 100%;max-width:none}
   #stage{height:calc(100dvh - 164px);min-height:380px}
   body.showtools #stage{height:calc(100dvh - 210px)}
   /* The rail was taking a fifth of a 390px screen. Float it over the chart instead:
@@ -110,13 +120,16 @@ ol{padding-left:22px;margin:18px 0 0}ol li{padding:6px 0 6px 4px}
   #gens{position:absolute;left:0;top:0;bottom:0;width:70px;flex-basis:0;background:none;z-index:2}
   /* Floating over the chart, a chip can land on a card, so make it read as a layer
      above the page rather than a collision: translucent, blurred, clearly lifted. */
-  #gens b{right:3px;font-size:10.5px;line-height:1.15;background:#1d0b19d9;backdrop-filter:blur(3px);box-shadow:0 2px 8px #0007}
+  /* "Great-grandparents" in a 70px rail broke as "grandpare / nts". Let the chip take only
+     the width its words need, up to half the screen, and hyphenate properly where it must. */
+  #gens{width:0}
+  #gens b{right:auto;left:0;width:max-content;max-width:min(46vw,170px);font-size:10.5px;line-height:1.2;background:#1d0b19d9;backdrop-filter:blur(3px);box-shadow:0 2px 8px #0007;hyphens:auto}
   #gens b i{font-size:9.5px}
   .zoom{margin-left:0;width:100%}
   .zoom button{flex:1 1 auto}
   #sides button{max-width:none;flex:1 1 44%}
 }
-@media(max-width:380px){#gens{width:68px}#gens b{font-size:10px}}
+@media(max-width:380px){#gens b{font-size:10px}}
 #found{font-weight:600;color:#ffd9ea}
 #hint{flex:1 1 100%;font-size:13px;color:#e9cfdf;margin:0;max-width:none}
 #hint kbd{font:inherit;border:1px solid #ffffff5c;border-radius:4px;padding:0 5px;margin:0 1px}
@@ -124,12 +137,43 @@ ol{padding-left:22px;margin:18px 0 0}ol li{padding:6px 0 6px 4px}
 .warn{font-size:14px;color:var(--hot);margin:0 0 6px;font-weight:600}
 .k-grave figcaption,.k-doc figcaption,.k-shot figcaption{opacity:.72;font-style:italic}
 .k-doc img,.k-shot img{background:#fff}
+.pick{position:relative;font-size:14px;display:grid;gap:3px;flex:1 1 190px;max-width:320px}
+.pick label{font-size:14px}
+.pick input{background:#fff;color:#2a1025;border:0;border-radius:6px;padding:9px 12px;font-size:16px;width:100%;color-scheme:light}
+.opts{position:absolute;z-index:30;top:100%;left:0;right:0;margin:4px 0 0;padding:4px;list-style:none;background:#fff;color:#2a1025;border-radius:8px;box-shadow:0 12px 32px #0007;max-height:min(52vh,340px);overflow:auto;-webkit-overflow-scrolling:touch}
+.opts li{margin:0}
+.opts button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:10px 10px;font:inherit;font-size:15px;color:inherit;min-height:44px;cursor:pointer}
+.opts button small{display:block;font-size:13px;color:#6b4c60}
+.opts button:hover,.opts button[aria-selected=true]{background:#f3e6ef}
+.opts .none{padding:10px;font-size:15px;color:#6b4c60}
+.opts .more{padding:8px 10px;font-size:13px;color:#6b4c60;border-top:1px solid #eadfe6}
+#world.mapmode rect.mark{cursor:pointer}
+#world.mapmode rect.mark:hover{stroke:#ffc93c;stroke-width:4}
+#toolshut{display:none}
+/* one line of detail under each name, so more of the list fits on a phone screen */
+.opts button small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opts button{padding:9px 10px}
+#gens b{cursor:pointer}
+#gens b:hover em{text-decoration:underline}
+aside .grab{display:none}
+@media(max-width:999px){
+  aside{max-height:62dvh}
+  aside .grab{display:block;position:sticky;top:0;z-index:2;background:var(--card);margin:-14px -14px 4px;padding:7px 0 5px;text-align:center}
+  aside .grab::before{content:'';display:inline-block;width:42px;height:5px;border-radius:3px;background:#0002}
+}
+/* Names in the panel are the usual way through the tree on a phone, so they get a finger's
+   worth of height rather than a line of text's. */
+@media(max-width:999px){
+  .kin button{min-height:44px;padding:8px 10px;margin:2px 8px 2px 0;background:#00000008;border-radius:8px;text-decoration:none;border:1px solid var(--line)}
+  .path li button{min-height:44px}
+  #gens b{min-height:40px;display:flex;flex-direction:column;justify-content:center}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style></head><body>
 <header><div class="wrap"><h1>Ramsey Weber family tree</h1><p id="count"></p><button id="opts" aria-expanded="false" aria-controls="tools">Search &amp; options</button></div></header>
-<div class="tools wrap" id="tools">
-<label>Find someone <span id="found"></span><input id="find" type="search" autocomplete="off" list="everyone" placeholder="Type a name"><datalist id="everyone"></datalist></label>
-<label>Show relations to<select id="focus"></select></label>
+<div class="tools wrap" id="tools"><button id="toolshut" type="button" hidden>Done</button>
+<div class="pick"><label for="find">Find someone <span id="found"></span></label><input id="find" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="findlist" aria-autocomplete="list" placeholder="Name, place or year"><ul id="findlist" class="opts" role="listbox" aria-label="Matches" hidden></ul></div>
+<div class="pick"><label for="focusq">Show relations to</label><input id="focusq" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="focuslist" aria-autocomplete="list" placeholder="Anyone on the tree"><ul id="focuslist" class="opts" role="listbox" aria-label="People" hidden></ul></div>
 <label>People on the chart<select id="view"><option value="all">Everyone</option><option value="line">Direct ancestors</option><option value="near">Closer family</option><option value="wide">Wider family</option></select></label>
 <div class="zoom"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="fit">Fit</button><button id="genbtn" aria-pressed="true">Generations</button><span id="sides"></span></div>
 <p id="hint">Tip: click anyone, then use <kbd>↑</kbd> for a parent, <kbd>↓</kbd> for a child, <kbd>←</kbd><kbd>→</kbd> for brothers and sisters, <kbd>Esc</kbd> to close.</p>
@@ -142,5 +186,5 @@ ol{padding-left:22px;margin:18px 0 0}ol li{padding:6px 0 6px 4px}
 <section class="tint"><div class="wrap"><h2>Take the tree elsewhere</h2><p class="lead">GEDCOM is the format that genealogy sites import. Save the text into a file ending in .ged before you upload it.</p><div class="acts"><button id="copyged">Copy GEDCOM</button><button id="saveged" hidden>Save as text file</button></div></div></section>
 
 <div id="toast" role="status" hidden><span></span></div>
-<script src="tree-data.js?v=70aa1f49"></script><script src="offline.js?v=a4374c62"></script><script src="layout.js?v=f4170975"></script><script src="app.js?v=6ff3bf06"></script>
+<script src="tree-data.js?v=c21ac283"></script><script src="offline.js?v=a4374c62"></script><script src="layout.js?v=3e1fdd24"></script><script src="app.js?v=39767411"></script>
 </body></html>

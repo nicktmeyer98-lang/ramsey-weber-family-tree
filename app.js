@@ -34,6 +34,9 @@ function swatch(mix, rows = 3) {
 const P = () => D.people, F = () => D.families;
 const rel = id => Tree.relation(P(), F(), focus, id);
 const relText = id => id === focus ? 'Starting person' : rel(id).t;
+// "Connected by marriage of Lois Jean Weber" is not a sentence anyone would say.
+const relPhrase = id => { const t = rel(id).t, who = P()[focus].name;
+  return t === 'Connected by marriage' ? `Related to ${who} by marriage` : `${t} of ${who}`; };
 const yr = s => { const y = Tree.year(s); return y ? (/\b(bef|before)\b/i.test(s) ? 'before ' : /\b(aft|after)\b/i.test(s) ? 'after ' : /\b(abt|about|c|circa|probably|or)\b/i.test(s) ? 'c. ' : '') + y : ''; };
 const dates = p => { const b = yr(p.born), d = yr(p.died); return b && d ? `${b} – ${d}` : b ? `Born ${b}` : d ? `Died ${d}` : p.died ? 'Died, date not known' : 'No dates yet'; };
 const town = s => { const a = String(s || '').split(',').map(x => x.trim()).filter(Boolean), b = a.filter((x, i) => !i && a.length < 3 || !/county|township/i.test(x)); return b.slice(0, 2).join(', ') || String(s || ''); };
@@ -94,21 +97,34 @@ function visible(v = view) {
   const keep = new Set([focus]), up = new Map([[focus, 0]]), q = [focus], add = i => P()[i] && keep.add(i);
   while (q.length) { const x = q.shift(); for (const y of Tree.parentsOf(P(), F(), x)) if (!up.has(y)) { up.set(y, up.get(x) + 1); q.push(y); } }
   if (v === 'line') { up.forEach((_, i) => add(i)); if (P()[focus].parents) Tree.kidsOf(P(), P()[focus].parents).forEach(add); }
-  else { const down = i => { add(i); Tree.partnersOf(P(), F(), i).forEach(x => { add(x.id); Tree.kidsOf(P(), x.fid).forEach(down); }); }; up.forEach((g, i) => { if (g <= (v === 'wide' ? 5 : 3)) down(i); }); }
+  else {
+    // Following the descendants used to call itself for every child. Someone reachable down
+    // several lines was walked once per line, and on a tree this size that ran out of stack.
+    // Walked from a list, with everyone marked as they are reached, each person is done once.
+    const done = new Set(), stack = [];
+    const down = () => { while (stack.length) { const i = stack.pop(); if (done.has(i)) continue; done.add(i); add(i);
+      for (const x of Tree.partnersOf(P(), F(), i)) { add(x.id); for (const k of Tree.kidsOf(P(), x.fid)) if (!done.has(k)) stack.push(k); } } };
+    up.forEach((g, i) => { if (g <= (v === 'wide' ? 5 : 3)) { stack.push(i); down(); } });
+  }
   Tree.partnersOf(P(), F(), focus).forEach(x => { add(x.id); Tree.kidsOf(P(), x.fid).forEach(add); });
   return cut(Object.fromEntries(Object.entries(P()).filter(([i]) => keep.has(i))));
 }
 // ---------- generations
 const ROW = () => Tree.H + Tree.RG, ROWY = i => Tree.PAD + i * ROW();
+// A row holds everyone standing the same number of steps from the starting person, which is
+// not the same as everyone being their parents or their children. A row labelled "Children"
+// held 159 people, nearly all of them somebody else's. The rows are named for the generation
+// now, which is what they actually are.
 function genName(d, who) {
   const g = n => n < 1 ? '' : n < 2 ? 'Great-' : `${n}× great-`;
   const up = x => x[0].toUpperCase() + x.slice(1);
   if (!d) return `${who}'s generation`;
-  if (d > 0) return d === 1 ? 'Parents' : up(g(d - 2) + 'grandparents');
-  return -d === 1 ? 'Children' : up(g(-d - 2) + 'grandchildren');
+  if (d > 0) return (d === 1 ? 'Parents' : up(g(d - 2) + 'grandparents')) + "' generation";
+  return (-d === 1 ? "Children's" : up(g(-d - 2) + "grandchildren's")) + ' generation';
 }
 function gens() {
   const el = $('gens'); if (!L || !P()[focus]) { el.innerHTML = ''; return; }
+  el.setAttribute('aria-hidden', 'false');
   const rowOf = id => Math.round((L.pos[id].y - Tree.PAD) / ROW()), here = rowOf(focus);
   const born = Array.from({ length: L.rows }, () => []);
   for (const id in L.pos) { const y = Tree.year(P()[id].born); if (y) born[rowOf(id)].push(y); }
@@ -116,10 +132,14 @@ function gens() {
   el.innerHTML = Array.from({ length: L.rows }, (_, i) => {
     const b = born[i].sort((m, n) => m - n), mid = b.length ? b[b.length >> 1] : 0;
     const k = Object.values(L.pos).filter(q => Math.round((q.y - Tree.PAD) / ROW()) === i).length;
-    return `<b data-y="${ROWY(i) + Tree.H / 2}"><em>${esc(genName(here - i, first))}</em><i>${k.toLocaleString()} ${k === 1 ? 'person' : 'people'}</i>${mid ? `<u>born about ${Math.floor(mid / 10) * 10}s</u>` : ''}</b>`;
+    return `<b data-y="${ROWY(i) + Tree.H / 2}" role="button" tabindex="0" title="Go to this generation"><em>${esc(genName(here - i, first))}</em><i>${k.toLocaleString()} ${k === 1 ? 'person' : 'people'}</i>${mid ? `<u>born about ${Math.floor(mid / 10) * 10}s</u>` : ''}</b>`;
   }).join('');
   placeGens();
 }
+$('gens').onclick = e => {
+  const b = e.target.closest('b'); if (!b || !L) return;
+  const st = $('stage'); st.scrollTo({ top: (+b.dataset.y - Tree.H) * zoom - st.clientHeight / 2 + $('size').offsetTop, behavior: 'smooth' });
+};
 function placeGens() {
   const el = $('gens'), st = $('stage'); if (!el.firstChild) return;
   el.classList.toggle('tight', ROW() * zoom < 34);
@@ -128,6 +148,119 @@ function placeGens() {
   const off = $('size').offsetTop - st.scrollTop;
   for (const b of el.children) b.style.top = (+b.dataset.y * zoom + off) + 'px';
 }
+// ---------- drawing
+// This chart used to rebuild every card and every thread on every draw. At 8,800 people that
+// meant parsing 8,612 cards and some 8,000 SVG paths out of one HTML string, so simply choosing
+// a person cost seconds on a phone. Three things changed. The layout is computed once per
+// structure instead of once per draw. Only the part of the chart you can actually see is put
+// into the page. And below the zoom at which the writing on a card is legible, people are drawn
+// as plain coloured marks in the one SVG rather than as cards.
+let layoutSig = '', famBox = {}, painted = '', hits = new Set(), DETAIL = 0.34;
+
+function structSig() { return `${Object.keys(P()).length}|${view}|${focus}|${[...hiddenSide()].sort().join(',')}`; }
+const overlaps = (b, r) => b[0] < r[2] && b[2] > r[0] && b[1] < r[3] && b[3] > r[1];
+
+// the rectangle of the chart now on screen, in chart units, with a margin either side so that
+// a small scroll does not need a repaint
+function seenRect() {
+  const st = $('stage'), sz = $('size'), w = st.clientWidth / zoom, h = st.clientHeight / zoom;
+  const x = (st.scrollLeft - sz.offsetLeft) / zoom, y = (st.scrollTop - sz.offsetTop) / zoom;
+  const m = Math.max(420, w * .55, h * .55);
+  return [x - m, y - m, x + w + m, y + h + m];
+}
+
+// how far each family's threads reach, so the ones off screen can be skipped
+function boxes() {
+  const b = {};
+  for (const fid in L.join) {
+    const j = L.join[fid], f = F()[fid]; if (!j || !f) continue;
+    let x0 = j.x, y0 = j.y, x1 = j.x, y1 = j.y;
+    const eat = id => { const q = L.pos[id]; if (!q) return; if (q.x - 88 < x0) x0 = q.x - 88; if (q.x + 88 > x1) x1 = q.x + 88; if (q.y < y0) y0 = q.y; if (q.y + Tree.H > y1) y1 = q.y + Tree.H; };
+    eat(f.a); eat(f.b); for (const k of (L.kids[fid] || [])) eat(k);
+    b[fid] = [x0, y0, x1, y1];
+  }
+  return b;
+}
+
+// the families along the path between the chosen person and the starting person
+function litFamilies(path) {
+  const out = new Set();
+  for (let i = 0; i < path.length - 1; i++) {
+    const x = path[i], y = path[i + 1], fx = P()[x]?.parents, fy = P()[y]?.parents;
+    if (fx && (F()[fx]?.a === y || F()[fx]?.b === y)) out.add(fx);
+    if (fy && (F()[fy]?.a === x || F()[fy]?.b === x)) out.add(fy);
+    if (fx && fx === fy) out.add(fx);
+    for (const pr of Tree.partnersOf(P(), F(), x)) if (pr.id === y) out.add(pr.fid);
+  }
+  return out;
+}
+
+function paint(force) {
+  if (!L || !P()) return;
+  const r = seenRect(), detail = zoom >= DETAIL, grid = 240;
+  const key = [layoutSig, detail, sel, hits.size, ...r.map(v => Math.round(v / grid))].join('|');
+  if (!force && key === painted) return;
+  painted = key;
+
+  const path = sel && sel !== focus && P()[sel] ? rel(sel).path : [], lit = new Set(path), litFam = litFamilies(path);
+  const dim = path.length > 0;
+  let s = Array.from({ length: L.rows }, (_, i) => i % 2 ? `<rect x="0" y="${ROWY(i) - Tree.RG / 2}" width="${L.w}" height="${ROW()}" fill="#ffffff0d"/>` : '').join('');
+  let labels = '';
+
+  for (const fid in famBox) {
+    if (!overlaps(famBox[fid], r)) continue;
+    const f = F()[fid], j = L.join[fid], a = VP[f.a], b = VP[f.b];
+    const on = !dim || litFam.has(fid);
+    if (a && b) {
+      const [l, rt] = [L.pos[f.a], L.pos[f.b]].sort((m, n) => m.x - n.x), y = l.y + Tree.H / 2, o = on ? 1 : .3;
+      s += f.status === 'divorced' ? `<g opacity="${o}" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M${l.x + 88} ${y}H${j.x - 9}M${j.x + 9} ${y}H${rt.x - 88}"/></g>` : `<path opacity="${o}" d="M${l.x + 88} ${y}H${rt.x - 88}" stroke="#fff" stroke-width="3"/>`;
+      if (detail && (f.status === 'divorced' || f.status === 'married')) labels += `<em style="left:${j.x}px;top:${y - 7}px">${f.status}</em>`;
+    }
+    const noTop = !a && !b, kids = L.kids[fid] || [];
+    for (const k of kids) {
+      const c = L.pos[k]; if (!c) continue;
+      const alight = !dim || (lit.has(k) && litFam.has(fid)), t = c.y, x0 = j.x, y0 = j.y;
+      const m = (t + (a || b ? L.pos[a ? f.a : f.b].y + Tree.H : y0)) / 2;
+      const strand = (dx, col) => `<path d="M${x0 + dx} ${y0}V${m - 40}C${x0 + dx} ${m + 14} ${c.x + dx} ${m - 14} ${c.x + dx} ${t - 14}V${t}" fill="none" stroke="${col}" stroke-width="${noTop ? 7 : 5}" opacity="${alight ? 1 : .25}"/>`;
+      s += noTop ? strand(-3, NOTOP) + strand(3, NOTOP) : strand(-3, dye((a || b)?.birthSurname)) + strand(3, dye((b || a)?.birthSurname));
+    }
+    if (noTop && kids.length > 1) {
+      const on2 = !dim || kids.some(k => lit.has(k) && litFam.has(fid));
+      s += `<circle cx="${j.x}" cy="${j.y}" r="9" fill="${NOTOP}" opacity="${on2 ? 1 : .25}"/>`;
+      if (detail) labels += `<em class="joined" style="left:${j.x}px;top:${j.y - 19}px">parents not known yet</em>`;
+    }
+  }
+
+  let cards = '', shown = 0;
+  if (detail) {
+    for (const id in L.pos) {
+      const q = L.pos[id]; if (q.x + 88 < r[0] || q.x - 88 > r[2] || q.y + Tree.H < r[1] || q.y > r[3]) continue;
+      const p = P()[id]; if (!p) continue;
+      const im = face(p); shown++;
+      cards += `<button class="card${okPic(im) ? ' pic' : ''}${id === sel ? ' on' : ''}${hits.has(id) ? ' hit' : ''}${dim && !lit.has(id) ? ' dim' : ''}" data-id="${esc(id)}" style="left:${q.x - 88}px;top:${q.y}px"><i style='background-image:${swatch(Tree.weave(P(), F(), id))}'></i>${okPic(im) ? `<img src="${im.src}" alt="">` : ''}<b>${esc(p.name)}</b><span>${esc(relText(id))}</span><span>${esc(dates(p))}</span><span>${p.birthplace ? esc(town(p.birthplace)) : ''}</span></button>`;
+    }
+  } else {
+    // Too small to read. One cheap mark per person inside the SVG that is already being parsed,
+    // instead of 8,600 buttons the browser would have to lay out.
+    for (const id in L.pos) {
+      const q = L.pos[id]; if (q.x + 88 < r[0] || q.x - 88 > r[2] || q.y + Tree.H < r[1] || q.y > r[3]) continue;
+      const p = P()[id]; if (!p) continue; shown++;
+      const o = hits.has(id) ? 1 : dim && !lit.has(id) ? .3 : .92;
+      s += `<rect class="mark" data-id="${esc(id)}" x="${q.x - 88}" y="${q.y}" width="176" height="${Tree.H}" rx="5" fill="${hits.has(id) ? '#ffc93c' : dye(p.birthSurname)}" opacity="${o}"/>`;
+    }
+    if (sel && L.pos[sel]) s += `<rect x="${L.pos[sel].x - 92}" y="${L.pos[sel].y - 4}" width="184" height="${Tree.H + 8}" rx="7" fill="none" stroke="#ffc93c" stroke-width="5"/>`;
+  }
+
+  const had = document.activeElement?.closest?.('.card')?.dataset.id;
+  $('world').innerHTML = `<svg width="${L.w}" height="${L.h}" aria-hidden="${detail}">${s}</svg>${labels}${cards}`;
+  $('world').classList.toggle('mapmode', !detail);
+  if (had) card(had)?.focus({ preventScroll: true });
+  return shown;
+}
+
+let qPaint = 0;
+const repaint = () => { cancelAnimationFrame(qPaint); qPaint = requestAnimationFrame(() => paint()); };
+
 function draw() {
   if (!P() || !F()) return;
   const ids = Object.keys(P());
@@ -137,40 +270,14 @@ function draw() {
   if (sel && !P()[sel]) sel = null;
   if (view !== 'all' && sel && !(sel in visible())) { view = 'all'; $('view').value = view; }
   if (!linkRead) linkRead = readLink();
-  VP = visible(); if (sel && !VP[sel]) sel = null;
-  const shown = Object.keys(VP);
-  L = Tree.layout(VP, F(), focus);
-  const path = sel && sel !== focus ? rel(sel).path : [], lit = new Set(path);
-  const litFam = new Set(path.flatMap((x, i) => { const y = path[i + 1]; return y ? Object.entries(F()).filter(([fid, f]) => (P()[x].parents === fid && (f.a === y || f.b === y)) || (P()[y].parents === fid && (f.a === x || f.b === x)) || [f.a, f.b].includes(x) && [f.a, f.b].includes(y)).map(([fid]) => fid) : []; }));
-  let s = Array.from({ length: L.rows }, (_, i) => i % 2 ? `<rect x="0" y="${ROWY(i) - Tree.RG / 2}" width="${L.w}" height="${ROW()}" fill="#ffffff0d"/>` : '').join(''), labels = '';
-  for (const [fid, f] of Object.entries(F())) {
-    const j = L.join[fid]; if (!j) continue;
-    const a = VP[f.a], b = VP[f.b];
-    if (a && b) {
-      const [l, r] = [L.pos[f.a], L.pos[f.b]].sort((m, n) => m.x - n.x), y = l.y + Tree.H / 2, o = path.length && !litFam.has(fid) ? .3 : 1;
-      s += f.status === 'divorced' ? `<g opacity="${o}" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M${l.x + 88} ${y}H${j.x - 9}M${j.x + 9} ${y}H${r.x - 88}"/></g>` : `<path opacity="${o}" d="M${l.x + 88} ${y}H${r.x - 88}" stroke="#fff" stroke-width="3"/>`;
-      if (f.status === 'divorced' || f.status === 'married') labels += `<em style="left:${j.x}px;top:${y - 7}px">${f.status}</em>`;
-    }
-    const noTop = !a && !b, kids = L.kids[fid];
-    for (const k of kids) {
-      const c = L.pos[k], on = !path.length || (lit.has(k) && litFam.has(fid)), t = c.y, x0 = j.x, y0 = j.y, m = (t + (a || b ? L.pos[a ? f.a : f.b].y + Tree.H : y0)) / 2;
-      const strand = (dx, col) => `<path d="M${x0 + dx} ${y0}V${m - 40}C${x0 + dx} ${m + 14} ${c.x + dx} ${m - 14} ${c.x + dx} ${t - 14}V${t}" fill="none" stroke="${col}" stroke-width="${noTop ? 7 : 5}" opacity="${on ? 1 : .25}"/>`;
-      s += noTop ? strand(-3, NOTOP) + strand(3, NOTOP)
-                 : strand(-3, dye((a || b)?.birthSurname)) + strand(3, dye((b || a)?.birthSurname));
-    }
-    // mark the point the strands meet: these people are known to be siblings, but neither parent is recorded
-    if (noTop && kids.length > 1) {
-      const on = !path.length || kids.some(k => lit.has(k) && litFam.has(fid));
-      s += `<circle cx="${j.x}" cy="${j.y}" r="9" fill="${NOTOP}" opacity="${on ? 1 : .25}"/>`;
-      labels += `<em class="joined" style="left:${j.x}px;top:${j.y - 19}px">parents not known yet</em>`;
-    }
-  }
-  const cards = shown.map(id => { const p = P()[id], q = L.pos[id], im = face(p); return `<button class="card${okPic(im) ? ' pic' : ''}${id === sel ? ' on' : ''}${path.length && !lit.has(id) ? ' dim' : ''}" data-id="${esc(id)}" style="left:${q.x - 88}px;top:${q.y}px"><i style='background-image:${swatch(Tree.weave(P(), F(), id))}'></i>${okPic(im) ? `<img src="${im.src}" alt="">` : ''}<b>${esc(p.name)}</b><span>${esc(relText(id))}</span><span>${esc(dates(p))}</span><span>${p.birthplace ? esc(town(p.birthplace)) : ''}</span></button>`; }).join('');
-  const had = document.activeElement?.closest?.('.card')?.dataset.id;
-  $('world').innerHTML = `<svg width="${L.w}" height="${L.h}" aria-hidden="true">${s}</svg>${labels}${cards}`;
-  if (had) card(had)?.focus({ preventScroll: true });
+
+  const sig = structSig();
+  if (sig !== layoutSig || !L) { layoutSig = sig; VP = visible(); L = Tree.layout(VP, F(), focus); famBox = boxes(); }
+  if (sel && !VP[sel]) sel = null;
+
   setZoom(zoom);
-  if (!opened) { opened = true; if (!sel && matchMedia('(min-width:1000px)').matches) sel = focus; fit(); if (sel) { draw(); return; } }
+  if (!opened) { opened = true; if (!sel && matchMedia('(min-width:1000px)').matches) sel = focus; fit(); }
+  paint(true);
   writeLink(); gens(); sideBtns(); $('genbtn').setAttribute('aria-pressed', String(store.get('gens') !== 'off')); panel(); lists();
 }
 const card = id => [...document.querySelectorAll('.card')].find(c => c.dataset.id === id);
@@ -179,20 +286,31 @@ function setZoom(z, cx, cy) {
   const wx = (st.scrollLeft + cx - $('size').offsetLeft) / old, wy = (st.scrollTop + cy - $('size').offsetTop) / old; zoom = z;
   $('size').style.width = L.w * z + 'px'; $('size').style.height = L.h * z + 'px'; $('size').style.marginTop = Math.max(0, (st.clientHeight - L.h * z) / 2) + 'px'; $('world').style.transform = `scale(${z})`;
   if (old !== z) { st.scrollLeft = wx * z - cx + $('size').offsetLeft; st.scrollTop = wy * z - cy + $('size').offsetTop; }
-  placeGens();
+  placeGens(); if (old !== z) repaint();
 }
 function fit(all) {
   if (!L) return; const st = $('stage'), whole = Math.min(st.clientWidth / L.w, st.clientHeight / L.h, 1.15);
   // A .72 floor keeps cards readable on a desktop, but on a phone the stage is ~300px wide,
   // so .72 shows barely two cards and the chart reads as fragments. Drop the floor on narrow screens.
   const floor = st.clientWidth < 560 ? .52 : .72;
-  lastFit = true; setZoom(all ? whole : Math.max(whole, floor)); if (!all) center(sel || focus);
+  lastFit = true; fitAll = !!all; setZoom(all ? whole : Math.max(whole, floor)); if (!all) center(sel || focus);
 }
 function center(id) { const q = L?.pos[id], st = $('stage'); if (!q) return;
   const sheet = sel && getComputedStyle($('panel')).position === 'fixed'; if (sheet) scrollTo(0, st.getBoundingClientRect().top + scrollY);
   const h = sheet ? Math.min(st.clientHeight, innerHeight - $('panel').offsetHeight) : st.clientHeight;
   st.scrollTo({ left: q.x * zoom - st.clientWidth / 2 + $('size').offsetLeft, top: (q.y + Tree.H / 2) * zoom - h * (sheet ? .5 : .62) + $('size').offsetTop, behavior: 'auto' }); }
-function pick(id, move) { sel = id; if (!(id in visible())) { view = 'all'; $('view').value = view; } draw(); $('panel').scrollTop = 0; if (move) { if (zoom < .6) setZoom(.8); center(id); } }
+function pick(id, move) {
+  sel = id;
+  if (!VP[id]) { view = 'all'; $('view').value = view; }
+  // Choosing someone changes which cards are lit, not where anyone stands. Rebuild the layout
+  // only when the structure itself changed; otherwise move to the person and repaint what is
+  // on screen, which is a few hundred cards rather than every one of them.
+  const rebuilt = structSig() !== layoutSig;
+  if (rebuilt) draw();
+  $('panel').scrollTop = 0;
+  if (move) { if (zoom < .6) setZoom(.8); center(id); }
+  if (!rebuilt) { paint(true); panel(); writeLink(); }
+}
 
 // ---------- how two people next to each other on a path are related
 function stepName(a, b) {
@@ -223,8 +341,8 @@ function panel() {
   const mix = Object.entries(Tree.weave(P(), F(), sel)).sort((a, b) => b[1] - a[1]);
   const UNTRACED = 'Not traced yet';
   const land = Object.entries(Tree.heritage(P(), F(), sel)).sort((a, b) => (a[0] === UNTRACED) - (b[0] === UNTRACED) || b[1] - a[1]).filter(([, v]) => v >= .0005);
-  el.innerHTML = `<div class="sw" style='background-image:${swatch(Tree.weave(P(), F(), sel), 5)}'></div><button id="shut" aria-label="Close">×</button>
-  ${top ? `<img class="face" src="${top.src}" alt="${esc(p.name)}">` : ''}<h2>${esc(p.name)}</h2><p class="rel">${sel === focus ? 'Relations are shown from here' : esc(rel(sel).t) + ' of ' + esc(P()[focus].name)}</p>
+  el.innerHTML = `<div class="grab" aria-hidden="true"></div><div class="sw" style='background-image:${swatch(Tree.weave(P(), F(), sel), 5)}'></div><button id="shut" aria-label="Close">×</button>
+  ${top ? `<img class="face" src="${top.src}" alt="${esc(p.name)}">` : ''}<h2>${esc(p.name)}</h2><p class="rel">${sel === focus ? 'Relations are shown from here' : esc(relPhrase(sel))}</p>
   <div class="mix">${mix.map(([n, v]) => `<span style="--c:${dye(n)}">${n ? esc(n) : 'Unknown surname'} ${frac(v)}</span>`).join('')}</div>
   <div class="lands"><small>Where the lines go back to</small><p>${land.map(([n, v]) => `<span>${esc(n)} <b>${pc(v)}</b></span>`).join('')}</p>${land.some(([n]) => n === 'Alsace (France)') ? '<small class="aside">The Alsace villages are on the German border and their families were German-speaking.</small>' : ''}</div>
   <dl>${row('Birth surname', p.birthSurname)}${row('Born', [p.born, p.birthplace].filter(Boolean).join('\n'))}${p.died || p.deathplace ? row('Died', [p.died + (age(p.born, p.died) !== null ? ` (aged ${age(p.born, p.died)})` : ''), p.deathplace].filter(Boolean).join('\n')) : ''}${p.buried ? row('Buried', p.buried) : ''}${p.work ? row('Work', p.work) : ''}</dl>${p.notes ? `<div class="story">${esc(p.notes)}</div>` : ''}${pics.map(x => `<figure class="k-${esc(x.kind || '')}"><img src="${x.src}" alt="${esc(x.cap || p.name)}" loading="lazy"><figcaption>${esc(x.cap || '')}</figcaption></figure>`).join('')}
@@ -242,28 +360,22 @@ function missing(p) { return [!p.born && 'birth year', !p.birthplace && 'birthpl
 let listSig = '';
 function lists() {
   const ids = Object.keys(P()), n = ids.length;
-  const names = new Set(ids.map(i => P()[i].birthSurname).filter(Boolean));
   const old = Math.min(...ids.map(i => Tree.year(P()[i].born) || 9999)), on = Object.keys(VP).length;
-  $('count').textContent = `${n} ${n === 1 ? 'person' : 'people'}${on < n ? `, ${on} shown` : ` across ${L.rows} generation${L.rows === 1 ? '' : 's'}`}${old < 9999 ? `, back to ${old}` : ''}`;
+  $('count').textContent = `${n.toLocaleString()} ${n === 1 ? 'person' : 'people'}${on < n ? `, ${on.toLocaleString()} shown` : ` across ${L.rows} generation${L.rows === 1 ? '' : 's'}`}${old < 9999 ? `, back to ${old}` : ''}`;
 
-  // These three rebuild a list the length of the whole tree, so they run only when that list
-  // could have changed, not on every draw. The old code also asked, for each person, whether any
-  // OTHER person shared their name -- that is n-squared, and at 8,800 people it was 77 million
-  // comparisons and about 2.7 seconds a draw. The duplicate names are counted once instead.
-  const f = $('focus'), sig = `${n}|${focus}|${hiddenSide().size}`;
-  if (listSig !== sig && document.activeElement !== f) {
+  wirePickers();
+  if (document.activeElement !== $('focusq')) $('focusq').value = P()[focus] ? P()[focus].name : '';
+
+  // The counts beside each view are the only whole-tree sums left here, and they are worth
+  // keeping: they tell you what you are about to ask the browser to draw.
+  const sig = `${n}|${focus}|${hiddenSide().size}`;
+  if (listSig !== sig) {
     listSig = sig;
-    const seen = new Map();
-    for (const i of ids) { const nm = P()[i].name; seen.set(nm, (seen.get(nm) || 0) + 1); }
-    f.innerHTML = [...ids].sort((a, b) => P()[a].name.localeCompare(P()[b].name)).map(i => `<option value="${esc(i)}">${esc(P()[i].name)}${seen.get(P()[i].name) > 1 ? ` (${esc(relText(i).toLowerCase())})` : ''}</option>`).join('');
-    $('everyone').innerHTML = [...new Set(ids.map(i => P()[i].name))].map(nm => `<option value="${esc(nm)}">`).join('');
     for (const o of $('view').options) { const k = Object.keys(visible(o.value)).length; o.textContent = `${o.dataset.t ??= o.textContent} (${k.toLocaleString()})`; }
   }
-  f.value = focus;
   $('view').value = view;
-  $('names').innerHTML = Object.values(D.names).sort((a, b) => a.order - b.order).map(x => `<div><i style='background-image:${swatch({ [x.name]: 1 }, 10)}'></i><h3>${esc(x.name)}</h3><strong>${esc(x.means)}</strong><p>${esc(x.text)}${/^https:\/\//.test(x.link) ? ` <a href="${esc(x.link)}">Source</a>` : ''}</p></div>`).join('');
+  if (!$('names').firstChild) $('names').innerHTML = Object.values(D.names).sort((a, b) => a.order - b.order).map(x => `<div><i style='background-image:${swatch({ [x.name]: 1 }, 10)}'></i><h3>${esc(x.name)}</h3><strong>${esc(x.means)}</strong><p>${esc(x.text)}${/^https:\/\//.test(x.link) ? ` <a href="${esc(x.link)}">Source</a>` : ''}</p></div>`).join('');
 }
-// The questions and the research log now live in the repository as QUESTIONS.md and RESEARCH-LOG.md.
 function side() {}
 
 // ---------- shareable links
@@ -294,7 +406,26 @@ function linkFor(id) {
   if (sideSets().length === 2) h.set('off', off.join(''));
   return location.origin + location.pathname + '#' + h;
 }
-function writeLink() { if (!linkRead) return; try { history.replaceState(null, '', linkFor(sel)); } catch {} }
+// Every move used to replace the history entry, so the browser's Back button left the site
+// instead of going back to the person you were just looking at. Moving to someone new pushes
+// an entry; changing the view or the sides only replaces the current one.
+let lastHref = '';
+function writeLink() {
+  if (!linkRead) return;
+  const href = linkFor(sel); if (href === lastHref) return;
+  const push = lastHref && new URLSearchParams(lastHref.split('#')[1] || '').get('p') !== (sel || '');
+  lastHref = href;
+  try { history[push ? 'pushState' : 'replaceState'](null, '', href); } catch {}
+}
+addEventListener('popstate', () => {
+  if (!P()) return;
+  const h = new URLSearchParams(location.hash.slice(1)), p = h.get('p'), f = h.get('f'), v = h.get('v');
+  lastHref = location.href;
+  if (f && P()[f]) focus = f;
+  if (['all', 'wide', 'near', 'line'].includes(v)) view = v;
+  sel = p && P()[p] ? p : null;
+  draw(); if (sel) center(sel);
+});
 async function copyLink() {
   const u = linkFor(sel);
   try { await navigator.clipboard.writeText(u); toast('Link copied. It opens on this person.'); }
@@ -328,35 +459,120 @@ $('copyged').onclick = async () => { if (!P()) return; try { await navigator.cli
 
 // ---------- events
 document.addEventListener('click', e => {
+  const mk = e.target.closest?.('rect.mark');
+  if (mk && !moved) { pick(mk.dataset.id, true); return; }
   const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
   if (d.id && !moved) pick(d.id, matchMedia('(max-width:999px)').matches); else if (d.go) pick(d.go, true);
   else if (d.do === 'focus') { focus = sel; store.set('focus', focus); draw(); } else if (d.do === 'copy') copyLink(); else if (t.id === 'shut') { sel = null; draw(); }
 });
 document.addEventListener('change', e => { const k = e.target.dataset?.q; if (k) save([['questions', k, { ...D.questions[k], done: e.target.checked }]], e.target.checked ? 'Marked as answered' : 'Marked as open'); });
-$('view').onchange = e => { view = e.target.value; store.set('view', view); if (!(sel in visible())) sel = null; e.target.blur(); draw(); fit(view !== 'all'); };
-$('focus').onchange = e => { focus = e.target.value; store.set('focus', focus); e.target.blur(); draw(); center(focus); };
+$('view').onchange = e => { view = e.target.value; store.set('view', view); if (!(sel in visible())) sel = null; e.target.blur(); draw(); fit(view !== 'all'); shutTools(); };
 // Searching only names wasted most of what is in here. A person carries places, years, work and
 // often a long research note, so the box now looks at all of it. Name matches still rank first,
 // so typing a name behaves exactly as before; typing "Wayne County" or "1869" now works too.
 function hay(i) { const p = P()[i]; return (p._h ??= [p.name, p.birthSurname, p.born, p.birthplace, p.died, p.deathplace, p.buried, p.work, p.notes].filter(Boolean).join(' ').toLowerCase()); }
-function nameOf(i) { const p = P()[i]; return `${p.name} ${p.birthSurname || ''}`.toLowerCase(); }
-function search(q) {
-  if (!q) return [];
+function nameOf(i) { const p = P()[i]; return (p._n ??= `${p.name} ${p.birthSurname || ''}`.toLowerCase()); }
+
+// One pass, not three. The old search scanned every person to collect matches, scanned them all
+// again to count the ones matched by name, and then asked, for each of 8,600 cards, whether an
+// array of matches contained it. On a phone three letters took nearly fifteen seconds.
+function search(q, cap = 400) {
   const named = [], other = [];
-  for (const i of Object.keys(P())) { if (nameOf(i).includes(q)) named.push(i); else if (hay(i).includes(q)) other.push(i); }
-  return named.concat(other);
+  if (!q) return { named, other, total: 0, capped: false };
+  let total = 0;
+  for (const i in P()) {
+    if (nameOf(i).includes(q)) { total++; if (named.length < cap) named.push(i); }
+    else if (hay(i).includes(q)) { total++; if (other.length < cap) other.push(i); }
+  }
+  return { named, other, total, capped: total > cap };
 }
-$('find').oninput = e => {
-  if (!P()) return;
-  const q = e.target.value.trim().toLowerCase(), hits = search(q);
-  const named = hits.filter(i => nameOf(i).includes(q)).length;
-  $('found').textContent = !q ? '' : !hits.length ? 'no matches' :
-    `${hits.length} match${hits.length === 1 ? '' : 'es'}${named && named < hits.length ? ` (${named} by name)` : ''}`;
-  if (hits.some(i => !(i in VP))) { view = 'all'; $('view').value = view; draw(); }
-  document.querySelectorAll('.card').forEach(c => c.classList.toggle('hit', hits.includes(c.dataset.id)));
-  if (hits.length) center(hits[0]);
-  if (named === 1 && P()[hits[0]].name.toLowerCase() === q) pick(hits[0], true);
-};
+
+const whoLine = i => { const p = P()[i]; return [dates(p), p.birthplace ? town(p.birthplace) : '', relText(i)].filter(Boolean).join(' · '); };
+
+// ---------- the two pickers
+// A select holding one option per person is 8,818 elements and about 460 KB of markup, and a
+// phone has to build the whole thing before it will open. These show at most a couple of dozen
+// rows, chosen as you type.
+function picker(input, list, onChoose, rows = 24) {
+  let at = -1, cur = [];
+  const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); at = -1; };
+  const open = items => {
+    cur = items.slice(0, rows);
+    list.innerHTML = cur.length
+      ? cur.map((i, n) => `<li role="none"><button type="button" role="option" id="${list.id}-${n}" aria-selected="false" data-pickid="${esc(i)}">${esc(P()[i].name)}<small>${esc(whoLine(i))}</small></button></li>`).join('')
+        + (items.length > rows ? `<li class="more" role="none">${(items.length - rows).toLocaleString()} more — keep typing to narrow it down</li>` : '')
+      : '<li class="none" role="none">Nobody on the tree matches that</li>';
+    list.hidden = false; input.setAttribute('aria-expanded', 'true'); at = -1;
+  };
+  const move = d => {
+    const btns = list.querySelectorAll('button'); if (!btns.length) return;
+    at += d; if (at < 0) at = btns.length - 1; if (at >= btns.length) at = 0;
+    btns.forEach((b, n) => b.setAttribute('aria-selected', String(n === at)));
+    btns[at].scrollIntoView({ block: 'nearest' });
+    input.setAttribute('aria-activedescendant', btns[at].id);
+  };
+  const take = id => { close(); onChoose(id); };
+  list.addEventListener('mousedown', e => { const b = e.target.closest('[data-pickid]'); if (b) { e.preventDefault(); take(b.dataset.pickid); } });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (list.hidden) input.dispatchEvent(new Event('input')); else move(1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
+    else if (e.key === 'Escape') { if (!list.hidden) { e.stopPropagation(); close(); } }
+    else if (e.key === 'Enter') { const b = list.querySelectorAll('button')[at]; if (b) { e.preventDefault(); take(b.dataset.pickid); } }
+  });
+  input.addEventListener('blur', () => setTimeout(close, 120));
+  return { open, close, items: () => cur };
+}
+
+let findTimer = 0, findPick = null, focusPick = null;
+function wirePickers() {
+  if (findPick) return;
+  findPick = picker($('find'), $('findlist'), id => { $('find').value = P()[id].name; hits = new Set([id]); paint(true); pick(id, true); shutTools(); });
+  focusPick = picker($('focusq'), $('focuslist'), id => {
+    focus = id; store.set('focus', focus); $('focusq').value = P()[id].name;
+    hits = new Set(); draw(); center(focus); shutTools();
+  });
+
+  $('find').addEventListener('input', e => {
+    clearTimeout(findTimer);
+    const q = e.target.value.trim().toLowerCase();
+    findTimer = setTimeout(() => {
+      if (!P()) return;
+      if (!q) { hits = new Set(); $('found').textContent = ''; findPick.close(); paint(true); return; }
+      const r = search(q);
+      $('found').textContent = !r.total ? 'no matches'
+        : `${r.total.toLocaleString()} match${r.total === 1 ? '' : 'es'}${r.named.length && r.other.length ? ` (${r.named.length === 400 ? '400+' : r.named.length} by name)` : ''}`;
+      findPick.open(r.named.concat(r.other));
+      // Highlighting is done where the chart is drawn, so this no longer rebuilds every card
+      // and no longer drags the whole tree into view in the middle of typing.
+      hits = new Set(r.named.concat(r.other).slice(0, 400));
+      paint(true);
+    }, 140);
+  });
+
+  $('focusq').addEventListener('input', e => {
+    if (!P()) return;
+    const q = e.target.value.trim().toLowerCase();
+    const r = q ? search(q, 200) : { named: Object.keys(P()).slice(0, 0), other: [] };
+    focusPick.open(q ? r.named.concat(r.other) : nearby());
+  });
+  $('focusq').addEventListener('focus', () => { if (P() && !$('focusq').value.trim()) focusPick.open(nearby()); });
+}
+// with the box empty, offer the people closest to the starting person rather than nothing
+function nearby() {
+  if (!P()) return [];
+  const out = [focus], seen = new Set(out);
+  const push = i => { if (P()[i] && !seen.has(i)) { seen.add(i); out.push(i); } };
+  Tree.parentsOf(P(), F(), focus).forEach(push);
+  Tree.partnersOf(P(), F(), focus).forEach(x => { push(x.id); Tree.kidsOf(P(), x.fid).forEach(push); });
+  if (P()[focus].parents) Tree.kidsOf(P(), P()[focus].parents).forEach(push);
+  for (const i of Object.keys(VP)) { if (out.length > 40) break; push(i); }
+  return out;
+}
+
+$('find').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && $('findlist').hidden) { const first = [...hits][0]; first ? pick(first, true) : toast('No one by that name in the tree.'); }
+});
+
 // Walking the tree with the keyboard: up to a parent, down to a child, left and right along the
 // row of brothers and sisters. Only when the focus is not in a field, so typing is never hijacked.
 addEventListener('keydown', e => {
@@ -375,11 +591,21 @@ addEventListener('keydown', e => {
   e.preventDefault();
   if (go) pick(go, true); else toast(e.key === 'ArrowUp' ? 'No parents recorded for this person yet.' : e.key === 'ArrowDown' ? 'No children recorded for this person yet.' : 'No brothers or sisters recorded here.');
 });
-$('find').onkeydown = e => { if (e.key === 'Enter') { const c = document.querySelector('.card.hit'); c ? pick(c.dataset.id, true) : toast('No one by that name in the tree.'); } };
 $('in').onclick = () => { if (L) { lastFit = false; setZoom(zoom * 1.2); } }; $('out').onclick = () => { if (L) { lastFit = false; setZoom(zoom / 1.2); } }; $('fit').onclick = () => fit(true);
 $('sides').onclick = e => { const b = e.target.closest('[data-side]'); if (!b) return;
   const k = 'side:' + b.dataset.side; store.set(k, store.get(k) === 'off' ? 'on' : 'off'); lastFit = true; draw(); fit(true); };
-$('opts').onclick = e => { const b = e.currentTarget, open = b.getAttribute('aria-expanded') === 'true'; b.setAttribute('aria-expanded', String(!open)); document.body.classList.toggle('showtools', !open); if (L && lastFit) setTimeout(fit, 0); };
+function showTools(on) {
+  $('opts').setAttribute('aria-expanded', String(on));
+  document.body.classList.toggle('showtools', on);
+  $('toolshut').hidden = !on;
+  if (L && lastFit) setTimeout(fit, 0);
+}
+// on a phone the controls lie over the chart, so close them once the question is answered
+const onPhone = () => getComputedStyle($('opts')).display !== 'none';
+function shutTools() { if (onPhone()) showTools(false); }
+$('opts').onclick = () => showTools($('opts').getAttribute('aria-expanded') !== 'true');
+$('toolshut').onclick = () => showTools(false);
+addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('showtools') && onPhone()) showTools(false); });
 $('genbtn').onclick = e => { const off = store.get('gens') !== 'off'; store.set('gens', off ? 'off' : 'on'); e.currentTarget.setAttribute('aria-pressed', String(!off)); placeGens(); };
 const st = $('stage'); let grab = null, moved = false, pinch = null;
 st.onpointerdown = e => { moved = false; if (e.pointerType === 'mouse' && !e.button) grab = [e.clientX, e.clientY, st.scrollLeft, st.scrollTop]; };
@@ -390,8 +616,8 @@ const gap = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].cli
 st.addEventListener('touchstart', e => { if (e.touches.length === 2) pinch = [gap(e.touches), zoom]; }, { passive: true });
 st.addEventListener('touchmove', e => { if (pinch && e.touches.length === 2 && L) { e.preventDefault(); const r = st.getBoundingClientRect(); lastFit = false; setZoom(pinch[1] * gap(e.touches) / pinch[0], (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left, (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top); } }, { passive: false });
 st.addEventListener('touchend', () => pinch = null);
-st.addEventListener('scroll', () => placeGens(), { passive: true });
-let seenW = 0; const ro = new ResizeObserver(() => { const w = st.clientWidth; if (L && lastFit && Math.abs(w - seenW) > 40) fit(); seenW = w; }); ro.observe(st);
+st.addEventListener('scroll', () => { placeGens(); repaint(); }, { passive: true });
+let seenW = 0; const ro = new ResizeObserver(() => { const w = st.clientWidth; if (L && lastFit && Math.abs(w - seenW) > 40) fit(fitAll); seenW = w; }); ro.observe(st);
 
 // ---------- data
 function fail(t) { if (P() && F()) toast(t); else { $('note').hidden = false; $('note').textContent = t; } }
