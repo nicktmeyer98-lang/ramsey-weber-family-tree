@@ -45,6 +45,8 @@ main{background:var(--plum)}
 #chart{display:flex;align-items:stretch;min-width:0}#chart #stage{flex:1 1 auto;min-width:0}#gens{position:relative;flex:0 0 112px;overflow:hidden;pointer-events:none;background:#2a1226}
 #gens b{position:absolute;left:0;right:6px;transform:translateY(-50%);padding:4px 8px 4px 10px;border-radius:0 7px 7px 0;background:#1d0b19e6;color:#fff;font:600 12px Figtree,sans-serif;line-height:1.2;box-shadow:0 2px 0 #0003;overflow-wrap:break-word;hyphens:none}
 #gens b i{display:block;font:400 11px Figtree,sans-serif;opacity:.68;font-style:normal}
+#gens b em{display:block;font-style:normal}
+#gens b u{display:block;font:400 11px Figtree,sans-serif;opacity:.68;text-decoration:none}
 #gens.off{display:none}@media(max-width:720px){#gens{flex-basis:96px}#gens b{padding:3px 6px 3px 7px;font-size:11px}#gens b i{font-size:10px}}
 #genbtn[aria-pressed=false],#sides button[aria-pressed=false]{opacity:.55;text-decoration:line-through}
 #gens.tight{display:none}
@@ -86,7 +88,7 @@ td{vertical-align:top}.nm{border:0;padding:4px 0;min-height:0;display:block;text
 ol{padding-left:22px;margin:18px 0 0}ol li{padding:6px 0 6px 4px}
 #toast{position:fixed;z-index:20;left:50%;bottom:20px;transform:translateX(-50%);background:#ffc93c;color:#2a1025;border-radius:6px;padding:8px 14px;display:flex;gap:14px;align-items:center;width:max-content;max-width:calc(100vw - 24px);font-weight:600}
 @media(max-width:600px){.bars div{grid-template-columns:112px minmax(0,1fr) 62px;font-size:15px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td:empty{display:none}.stack td[data-l]::before{content:attr(data-l);display:block;font-size:14px;color:var(--soft)}.zoom{margin-left:0}.tools label{flex:1 1 140px}}
-@media(max-width:700px){#stage{height:clamp(420px,76vh,760px)}header .wrap{padding-block:14px 8px;gap:6px 18px}h1{font-size:30px;line-height:1.1}#count{font-size:15px}.tools{gap:7px;padding-bottom:10px}.tools label{font-size:13px;gap:2px}#gens{flex-basis:74px}#gens b i{display:none}.zoom{gap:5px}.zoom button{padding:6px 9px}}
+@media(max-width:700px){#stage{height:clamp(420px,76vh,760px)}header .wrap{padding-block:14px 8px;gap:6px 18px}h1{font-size:30px;line-height:1.1}#count{font-size:15px}.tools{gap:7px;padding-bottom:10px}.tools label{font-size:13px;gap:2px}#gens{flex-basis:74px}#gens b u{display:none}.zoom{gap:5px}.zoom button{padding:6px 9px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style></head><body>
 <header><div class="wrap"><h1>Ramsey Weber family tree</h1><p id="count"></p></div></header>
@@ -104,5 +106,5 @@ ol{padding-left:22px;margin:18px 0 0}ol li{padding:6px 0 6px 4px}
 <section class="tint"><div class="wrap"><h2>Take the tree elsewhere</h2><p class="lead">GEDCOM is the format that genealogy sites import. Save the text into a file ending in .ged before you upload it.</p><div class="acts"><button id="copyged">Copy GEDCOM</button><button id="saveged" hidden>Save as text file</button></div></div></section>
 
 <div id="toast" role="status" hidden><span></span></div>
-<script src="tree-data.js?v=f3cd094f"></script><script src="offline.js?v=a4374c62"></script><script src="layout.js?v=f4170975"></script><script src="app.js?v=0f9af880"></script>
+<script src="tree-data.js?v=f3cd094f"></script><script src="offline.js?v=a4374c62"></script><script src="layout.js?v=f4170975"></script><script src="app.js?v=564569c3"></script>
 </body></html>

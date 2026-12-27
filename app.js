@@ -2,8 +2,10 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const D = { people: null, families: null, names: {}, questions: {}, log: {}, meta: {} }, A = {}, O = {}; const dyed = {};
-let view = 'all', VP = {}; let db = null, sel = null, zoom = 1, L = null, focus = null, opened = false, lastFit = true;
+let view = 'near', VP = {}; let db = null, sel = null, zoom = 1, L = null, focus = null, opened = false, lastFit = true;
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+// the page opens on the closest family, unless the reader last chose otherwise
+if (['all', 'wide', 'near', 'line'].includes(store.get('view'))) view = store.get('view');
 const DYES = ['#f2b705', '#ff5d5d', '#2fae8f', '#4a9be8', '#b07be0', '#f08a3c', '#d94f9b', '#7fb53a', '#3fc1c9', '#a86b4c', '#8d99ff', '#ffa0b4', '#c7d63e', '#5f7f9f', '#c25a2e', '#79d6a4', '#9c3f6d', '#e3c08a', '#4c6bd1', '#6e8f3c', '#d98bd9', '#b8433c', '#5bb0a0', '#91723b'], UNDYED = '#cfc3bb';
 // Strands that rise to a couple who are not on the chart get their own brighter colour, so they do not read as loose ends.
 const NOTOP = '#efe4da';
@@ -85,13 +87,13 @@ function sideBtns() {
   const el = $('sides'), ss = sideSets();
   el.innerHTML = ss.length === 2 ? ss.map(sd => `<button data-side="${esc(sd.id)}" aria-pressed="${!sideOff(sd.id)}" title="${sd.set.size} people">${esc(sd.name)}'s side</button>`).join('') : '';
 }
-function visible() {
+function visible(v = view) {
   const off = hiddenSide(), cut = o => off.size ? Object.fromEntries(Object.entries(o).filter(([i]) => !off.has(i))) : o;
-  if (view === 'all') return cut(P());
+  if (v === 'all') return cut(P());
   const keep = new Set([focus]), up = new Map([[focus, 0]]), q = [focus], add = i => P()[i] && keep.add(i);
   while (q.length) { const x = q.shift(); for (const y of Tree.parentsOf(P(), F(), x)) if (!up.has(y)) { up.set(y, up.get(x) + 1); q.push(y); } }
-  if (view === 'line') { up.forEach((_, i) => add(i)); if (P()[focus].parents) Tree.kidsOf(P(), P()[focus].parents).forEach(add); }
-  else { const down = i => { add(i); Tree.partnersOf(P(), F(), i).forEach(x => { add(x.id); Tree.kidsOf(P(), x.fid).forEach(down); }); }; up.forEach((g, i) => { if (g <= (view === 'wide' ? 5 : 3)) down(i); }); }
+  if (v === 'line') { up.forEach((_, i) => add(i)); if (P()[focus].parents) Tree.kidsOf(P(), P()[focus].parents).forEach(add); }
+  else { const down = i => { add(i); Tree.partnersOf(P(), F(), i).forEach(x => { add(x.id); Tree.kidsOf(P(), x.fid).forEach(down); }); }; up.forEach((g, i) => { if (g <= (v === 'wide' ? 5 : 3)) down(i); }); }
   Tree.partnersOf(P(), F(), focus).forEach(x => { add(x.id); Tree.kidsOf(P(), x.fid).forEach(add); });
   return cut(Object.fromEntries(Object.entries(P()).filter(([i]) => keep.has(i))));
 }
@@ -112,7 +114,8 @@ function gens() {
   const first = P()[focus].name.split(' ')[0];
   el.innerHTML = Array.from({ length: L.rows }, (_, i) => {
     const b = born[i].sort((m, n) => m - n), mid = b.length ? b[b.length >> 1] : 0;
-    return `<b data-y="${ROWY(i) + Tree.H / 2}">${esc(genName(here - i, first))}${mid ? `<i>born about ${Math.floor(mid / 10) * 10}s</i>` : ''}</b>`;
+    const k = Object.values(L.pos).filter(q => Math.round((q.y - Tree.PAD) / ROW()) === i).length;
+    return `<b data-y="${ROWY(i) + Tree.H / 2}"><em>${esc(genName(here - i, first))}</em><i>${k.toLocaleString()} ${k === 1 ? 'person' : 'people'}</i>${mid ? `<u>born about ${Math.floor(mid / 10) * 10}s</u>` : ''}</b>`;
   }).join('');
   placeGens();
 }
@@ -240,6 +243,8 @@ function lists() {
 
   const f = $('focus'); if (document.activeElement !== f) { f.innerHTML = [...ids].sort((a, b) => P()[a].name.localeCompare(P()[b].name)).map(i => `<option value="${esc(i)}">${esc(P()[i].name)}${ids.some(k => k !== i && P()[k].name === P()[i].name) ? ` (${esc(relText(i).toLowerCase())})` : ''}</option>`).join(''); f.value = focus; }
   $('everyone').innerHTML = ids.map(i => `<option value="${esc(P()[i].name)}">`).join('');
+  for (const o of $('view').options) { const k = Object.keys(visible(o.value)).length; o.textContent = `${o.dataset.t ??= o.textContent} (${k.toLocaleString()})`; }
+  $('view').value = view;
   $('names').innerHTML = Object.values(D.names).sort((a, b) => a.order - b.order).map(x => `<div><i style='background-image:${swatch({ [x.name]: 1 }, 10)}'></i><h3>${esc(x.name)}</h3><strong>${esc(x.means)}</strong><p>${esc(x.text)}${/^https:\/\//.test(x.link) ? ` <a href="${esc(x.link)}">Source</a>` : ''}</p></div>`).join('');
 }
 // The questions and the research log now live in the repository as QUESTIONS.md and RESEARCH-LOG.md.
@@ -312,7 +317,7 @@ document.addEventListener('click', e => {
   else if (d.do === 'focus') { focus = sel; store.set('focus', focus); draw(); } else if (d.do === 'copy') copyLink(); else if (t.id === 'shut') { sel = null; draw(); }
 });
 document.addEventListener('change', e => { const k = e.target.dataset?.q; if (k) save([['questions', k, { ...D.questions[k], done: e.target.checked }]], e.target.checked ? 'Marked as answered' : 'Marked as open'); });
-$('view').onchange = e => { view = e.target.value; if (!(sel in visible())) sel = null; e.target.blur(); draw(); fit(view !== 'all'); };
+$('view').onchange = e => { view = e.target.value; store.set('view', view); if (!(sel in visible())) sel = null; e.target.blur(); draw(); fit(view !== 'all'); };
 $('focus').onchange = e => { focus = e.target.value; store.set('focus', focus); e.target.blur(); draw(); center(focus); };
 $('find').oninput = e => { if (!P()) return; const q = e.target.value.trim().toLowerCase(), hits = q ? Object.keys(P()).filter(i => `${P()[i].name} ${P()[i].birthSurname || ''}`.toLowerCase().includes(q)) : []; if (hits.some(i => !(i in VP))) { view = 'all'; $('view').value = view; draw(); } document.querySelectorAll('.card').forEach(c => c.classList.toggle('hit', hits.includes(c.dataset.id))); if (hits.length) center(hits[0]); if (hits.length === 1 && P()[hits[0]].name.toLowerCase() === q) pick(hits[0], true); };
 $('find').onkeydown = e => { if (e.key === 'Enter') { const c = document.querySelector('.card.hit'); c ? pick(c.dataset.id, true) : toast('No one by that name in the tree.'); } };
