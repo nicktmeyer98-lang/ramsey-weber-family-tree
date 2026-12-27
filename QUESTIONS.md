@@ -107,11 +107,11 @@ Their parents' names would start two more branches.
 
 ## 26. Which John Ahern is in Katherine Ahern's marriage record?
 
-Nicholas found a John Ahern in the record of Katherine Ahern's marriage to John Leahy, 23 August 1868 at St Finbar's, County Cork. An Irish Catholic register of that date names the father of the bride, the father of the groom, and two witnesses. If this John Ahern is in the father column, he is Katherine's father and the Ahern line opens; if he is a witness, he is probably her brother and it does not. The entry needs reading column by column. Katherine is FamilySearch L5FN-SW7 and has no parents attached there.
+Nicholas found a John Ahern in the record of Katherine Ahern's marriage to John Leahy, 23 August 1868 at St Finbar's, County Cork. An Irish Catholic register of that date names the father of the bride, the father of the groom, and two witnesses. The December 2026 download settles half of it: the same 1868 entry is cited as 'Andrew Leahy in entry for John Leahy and Catherine Ahern', and Andrew is the groom's father, so that record does name fathers. A John Ahern in it is very likely Katherine's father. What is left is to read which column he sits in, since the register also names two witnesses. Katherine is FamilySearch L5FN-SW7 and has no parents attached there.
 
 ## 27. Was Katherine Ahern really married at fifteen?
 
-The tree has her born in 1853 and married on 23 August 1868, which makes her fifteen, and her son John Francis born in 1902, which makes her forty-nine. Both can be true and neither is comfortable. One of the three dates is probably wrong, and the marriage record that names John Ahern should also give her age or her townland, which would settle it.
+The tree has her born in 1853 and married on 23 August 1868, which makes her fifteen, and her son John Francis born in 1902, which makes her forty-nine. The December download makes the later half easier to believe: she had twelve children, from Paul Peter in 1871 to John Francis in 1902, so a long childbearing life is on the record. It is the marriage at fifteen that still wants checking, and the same entry should give her age.
 
 ## 28. Is the Ramsey line really the Ramsays of Dalhousie Castle?
 
