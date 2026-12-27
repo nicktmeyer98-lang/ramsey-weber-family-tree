@@ -4,6 +4,12 @@ Generated from the tree data on 27 December 2026. The tree itself is at https://
 
 ## What the research found so far
 
+### The Indiana marriage index, 1958 to 2022
+
+The Indiana State Library's free Indiana Legacy index covers every marriage licence issued in the state from 1958. It gave Lois Jean two marriages in Marion County: R. William Locke on 14 February 1962, and Wayne Weber on 19 February 1966, where her surname is recorded as Locke. Searches there want the surname first, then the forename.
+
+Record: https://digital.statelib.lib.in.us/legacy/
+
 ### The Weber family book, 1961
 
 Minnie E. Weber typed 200 pages on the descendants of the brothers David and Peter Weber. The key pages were read from the scans and four of them are on the cards.
