@@ -4,6 +4,10 @@ Generated from the tree data on 27 December 2026. The tree itself is at https://
 
 ## What the research found so far
 
+### Which sources refuse to be read by a program
+
+Worth knowing before anyone repeats the work. Find a Grave, Legacy.com and Ancestry's RootsWeb now answer 403 to any automated request, so the Harrington family pages on the Young, Hodge, Whitacre, Winland, Frank and Pfeiffer lines can no longer be fetched. WikiTree answers with an empty page. Shirley Brothers, which holds Wayne Weber's obituary, and Hoosier State Chronicles, Indiana's free newspaper archive, both sit behind a Cloudflare check placed there to keep programs out; they were left alone on purpose and are jobs for a person with a browser. The Irish census and civil records sites refuse connections from here too. None of this means the records are missing, only that a human has to open them.
+
 ### What is held in Franklin, and only in Franklin
 
 The Dan Mitchell Historical Room at the Johnson County Public Library's Franklin branch holds the indexes that would break both of Margaret's walls: Index to Marriage Records 1882-1920, the Marriage Cross Index 1830-1990, Index to Death Records in runs from 1882 to 1989, Greenlawn Before 1927 cemetery inscriptions, and will, estate and guardianship papers. None of it is online. Staff answer specific questions through the contact form, and Ancestry Library Edition is free inside the building. Franklin is about fifteen minutes from Greenwood.
