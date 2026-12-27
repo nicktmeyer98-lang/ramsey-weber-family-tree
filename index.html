@@ -117,14 +117,20 @@ ol{padding-left:22px;margin:18px 0 0}ol li{padding:6px 0 6px 4px}
   #sides button{max-width:none;flex:1 1 44%}
 }
 @media(max-width:380px){#gens{width:68px}#gens b{font-size:10px}}
+#found{font-weight:600;color:#ffd9ea}
+#hint{flex:1 1 100%;font-size:13px;color:#e9cfdf;margin:0;max-width:none}
+#hint kbd{font:inherit;border:1px solid #ffffff5c;border-radius:4px;padding:0 5px;margin:0 1px}
+@media(max-width:760px){#hint{display:none}}
+.warn{font-size:14px;color:var(--hot);margin:0 0 6px;font-weight:600}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style></head><body>
 <header><div class="wrap"><h1>Ramsey Weber family tree</h1><p id="count"></p><button id="opts" aria-expanded="false" aria-controls="tools">Search &amp; options</button></div></header>
 <div class="tools wrap" id="tools">
-<label>Find someone<input id="find" type="search" autocomplete="off" list="everyone" placeholder="Type a name"><datalist id="everyone"></datalist></label>
+<label>Find someone <span id="found"></span><input id="find" type="search" autocomplete="off" list="everyone" placeholder="Type a name"><datalist id="everyone"></datalist></label>
 <label>Show relations to<select id="focus"></select></label>
 <label>People on the chart<select id="view"><option value="all">Everyone</option><option value="line">Direct ancestors</option><option value="near">Closer family</option><option value="wide">Wider family</option></select></label>
 <div class="zoom"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="fit">Fit</button><button id="genbtn" aria-pressed="true">Generations</button><span id="sides"></span></div>
+<p id="hint">Tip: click anyone, then use <kbd>↑</kbd> for a parent, <kbd>↓</kbd> for a child, <kbd>←</kbd><kbd>→</kbd> for brothers and sisters, <kbd>Esc</kbd> to close.</p>
 </div>
 <main id="main" class="solo"><div id="chart"><div id="gens" aria-hidden="true"></div><div id="stage" tabindex="0" aria-label="Family tree chart, scroll or drag to move"><div id="size"><div id="world"></div></div><div id="note" role="status">Opening the tree…</div></div></div>
 <aside id="panel" hidden aria-label="Selected person"></aside></main>
@@ -134,5 +140,5 @@ ol{padding-left:22px;margin:18px 0 0}ol li{padding:6px 0 6px 4px}
 <section class="tint"><div class="wrap"><h2>Take the tree elsewhere</h2><p class="lead">GEDCOM is the format that genealogy sites import. Save the text into a file ending in .ged before you upload it.</p><div class="acts"><button id="copyged">Copy GEDCOM</button><button id="saveged" hidden>Save as text file</button></div></div></section>
 
 <div id="toast" role="status" hidden><span></span></div>
-<script src="tree-data.js?v=dd3ac9fb"></script><script src="offline.js?v=a4374c62"></script><script src="layout.js?v=f4170975"></script><script src="app.js?v=5d9e68ce"></script>
+<script src="tree-data.js?v=dd3ac9fb"></script><script src="offline.js?v=a4374c62"></script><script src="layout.js?v=f4170975"></script><script src="app.js?v=7072a285"></script>
 </body></html>

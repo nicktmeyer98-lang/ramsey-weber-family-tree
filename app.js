@@ -230,7 +230,7 @@ function panel() {
   ${pathHtml(path)}
   <div style="margin-top:12px">${facts ? `<p class="facts">${facts}</p>` : ''}${ps.length ? `<div class="kin"><small>Parents</small>${ps.map(link).join('')}</div>` : ''}
   ${pr.map(x => { const k = Tree.kidsOf(P(), x.fid), other = P()[x.id]; return `<div class="kin"><small>${other ? (x.f.status === 'divorced' ? 'Divorced from' : x.f.status === 'married' ? 'Married to' : 'Partner') : 'Children'}${x.f.date || x.f.place ? ` (married ${esc([x.f.date, x.f.place].filter(Boolean).join(', '))})` : ''}</small>${other ? link(x.id) : ''}${k.length ? `${other ? '<small>Children</small>' : ''}${k.map(link).join('')}` : ''}</div>`; }).join('')}
-  ${sib.length ? `<div class="kin"><small>Siblings</small>${sib.map(link).join('')}</div>` : ''}${p.sources ? `<div class="kin src"><small>Sources</small>${src}</div>` : ''}</div>
+  ${sib.length ? `<div class="kin"><small>Siblings</small>${sib.map(link).join('')}</div>` : ''}${p.sources ? `<div class="kin src"><small>Sources (${p.sources.split('\n').filter(x => x.trim()).length})</small>${/public tree|anyone may edit|treated as a lead/i.test(p.sources) ? '<p class="warn">Part of this rests on a public tree that anyone can edit, not on a record.</p>' : ''}${src}</div>` : ''}</div>
   <div class="acts">${sel !== focus ? '<button class="go" data-do="focus">Show relations from here</button>' : ''}<button data-do="copy">Copy link to this person</button></div>`;
 }
 const pc = v => v >= .9995 ? '100%' : (Math.round(v * 1000) / 10) + '%';
@@ -322,7 +322,46 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => { const k = e.target.dataset?.q; if (k) save([['questions', k, { ...D.questions[k], done: e.target.checked }]], e.target.checked ? 'Marked as answered' : 'Marked as open'); });
 $('view').onchange = e => { view = e.target.value; store.set('view', view); if (!(sel in visible())) sel = null; e.target.blur(); draw(); fit(view !== 'all'); };
 $('focus').onchange = e => { focus = e.target.value; store.set('focus', focus); e.target.blur(); draw(); center(focus); };
-$('find').oninput = e => { if (!P()) return; const q = e.target.value.trim().toLowerCase(), hits = q ? Object.keys(P()).filter(i => `${P()[i].name} ${P()[i].birthSurname || ''}`.toLowerCase().includes(q)) : []; if (hits.some(i => !(i in VP))) { view = 'all'; $('view').value = view; draw(); } document.querySelectorAll('.card').forEach(c => c.classList.toggle('hit', hits.includes(c.dataset.id))); if (hits.length) center(hits[0]); if (hits.length === 1 && P()[hits[0]].name.toLowerCase() === q) pick(hits[0], true); };
+// Searching only names wasted most of what is in here. A person carries places, years, work and
+// often a long research note, so the box now looks at all of it. Name matches still rank first,
+// so typing a name behaves exactly as before; typing "Wayne County" or "1869" now works too.
+function hay(i) { const p = P()[i]; return (p._h ??= [p.name, p.birthSurname, p.born, p.birthplace, p.died, p.deathplace, p.buried, p.work, p.notes].filter(Boolean).join(' ').toLowerCase()); }
+function nameOf(i) { const p = P()[i]; return `${p.name} ${p.birthSurname || ''}`.toLowerCase(); }
+function search(q) {
+  if (!q) return [];
+  const named = [], other = [];
+  for (const i of Object.keys(P())) { if (nameOf(i).includes(q)) named.push(i); else if (hay(i).includes(q)) other.push(i); }
+  return named.concat(other);
+}
+$('find').oninput = e => {
+  if (!P()) return;
+  const q = e.target.value.trim().toLowerCase(), hits = search(q);
+  const named = hits.filter(i => nameOf(i).includes(q)).length;
+  $('found').textContent = !q ? '' : !hits.length ? 'no matches' :
+    `${hits.length} match${hits.length === 1 ? '' : 'es'}${named && named < hits.length ? ` (${named} by name)` : ''}`;
+  if (hits.some(i => !(i in VP))) { view = 'all'; $('view').value = view; draw(); }
+  document.querySelectorAll('.card').forEach(c => c.classList.toggle('hit', hits.includes(c.dataset.id)));
+  if (hits.length) center(hits[0]);
+  if (named === 1 && P()[hits[0]].name.toLowerCase() === q) pick(hits[0], true);
+};
+// Walking the tree with the keyboard: up to a parent, down to a child, left and right along the
+// row of brothers and sisters. Only when the focus is not in a field, so typing is never hijacked.
+addEventListener('keydown', e => {
+  if (e.key === 'Escape' && sel) { sel = null; draw(); return; }
+  if (!P() || !sel || e.metaKey || e.ctrlKey || e.altKey) return;
+  const t = e.target, tag = t && t.tagName;
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || (t && t.isContentEditable)) return;
+  const p = P()[sel];
+  let go = null;
+  if (e.key === 'ArrowUp') go = Tree.parentsOf(P(), F(), sel)[0];
+  else if (e.key === 'ArrowDown') { const pr = Tree.partnersOf(P(), F(), sel); for (const x of pr) { const k = Tree.kidsOf(P(), x.fid); if (k.length) { go = k[0]; break; } } }
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    const row = p.parents ? Tree.kidsOf(P(), p.parents) : [];
+    if (row.length > 1) { const at = row.indexOf(sel); go = row[(at + (e.key === 'ArrowRight' ? 1 : row.length - 1)) % row.length]; }
+  } else return;
+  e.preventDefault();
+  if (go) pick(go, true); else toast(e.key === 'ArrowUp' ? 'No parents recorded for this person yet.' : e.key === 'ArrowDown' ? 'No children recorded for this person yet.' : 'No brothers or sisters recorded here.');
+});
 $('find').onkeydown = e => { if (e.key === 'Enter') { const c = document.querySelector('.card.hit'); c ? pick(c.dataset.id, true) : toast('No one by that name in the tree.'); } };
 $('in').onclick = () => { if (L) { lastFit = false; setZoom(zoom * 1.2); } }; $('out').onclick = () => { if (L) { lastFit = false; setZoom(zoom / 1.2); } }; $('fit').onclick = () => fit(true);
 $('sides').onclick = e => { const b = e.target.closest('[data-side]'); if (!b) return;
