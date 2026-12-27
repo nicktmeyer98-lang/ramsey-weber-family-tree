@@ -42,7 +42,14 @@ main{background:var(--plum)}
 .card.hit{outline:3px solid #fff;outline-offset:3px}
 #world em{position:absolute;font:500 13px Figtree,sans-serif;color:#fff;transform:translate(-50%,-100%);white-space:nowrap}
 #world em.joined{color:#efe4da;font:600 12px Figtree,sans-serif}
-#chart{display:flex;align-items:stretch;min-width:0}#chart #stage{flex:1 1 auto;min-width:0}#gens{position:relative;flex:0 0 112px;overflow:hidden;pointer-events:none;background:#2a1226}
+#chart{display:flex;align-items:stretch;min-width:0;position:relative}
+/* On a chart that runs to six hundred thousand pixels it is easy to scroll away from the person
+   you picked and have no idea which way they went. This appears only once they are off screen. */
+#back{position:absolute;top:10px;right:12px;z-index:4;display:flex;align-items:center;gap:6px;max-width:min(62vw,280px);padding:9px 14px;border:0;border-radius:999px;background:#fff;color:#2a1025;font:600 14px/1.2 inherit;box-shadow:0 6px 20px #0008;cursor:pointer}
+#back:hover{background:#ffe9f4}
+#back b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#back i{font-style:normal;opacity:.6;font-weight:400}
+@media(max-width:999px){#back{top:8px;right:8px;padding:10px 14px;font-size:14px}}#chart #stage{flex:1 1 auto;min-width:0}#gens{position:relative;flex:0 0 112px;overflow:hidden;pointer-events:none;background:#2a1226}
 #gens b{position:absolute;left:0;right:6px;transform:translateY(-50%);padding:4px 8px 4px 10px;border-radius:0 7px 7px 0;background:#1d0b19e6;color:#fff;font:600 12px Figtree,sans-serif;line-height:1.2;box-shadow:0 2px 0 #0003;overflow-wrap:break-word;hyphens:none}
 #gens b i{display:block;font:400 11px Figtree,sans-serif;opacity:.68;font-style:normal}
 #gens b em{display:block;font-style:normal}
@@ -73,7 +80,7 @@ dt{color:var(--soft)}dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}
 .mix{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;margin-top:12px}.mix span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);margin-right:6px;box-shadow:0 0 0 1px #0003;vertical-align:-1px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.acts button{font-size:15px;padding:5px 11px}
 @media(min-width:1000px){main{display:grid;grid-template-columns:minmax(0,1fr) 350px}aside{position:relative;height:clamp(420px,70vh,760px)}main.solo{grid-template-columns:1fr}}
-@media(max-width:999px){aside{position:fixed;z-index:5;inset:auto 0 0;max-height:48vh;box-shadow:0 -10px 30px #0006}}
+@media(max-width:999px){aside{position:fixed;z-index:7;inset:auto 0 0;max-height:48vh;box-shadow:0 -10px 30px #0006}}
 section{padding-block:clamp(36px,5vw,64px)}
 section.tint{background:var(--tint)}
 .lead{font-size:18px;color:var(--soft);margin-top:10px}
@@ -117,8 +124,17 @@ ol{padding-left:22px;margin:18px 0 0}ol li{padding:6px 0 6px 4px}
   #count{font-size:14px;flex:1 1 auto}
   #tools{padding-top:4px;padding-bottom:12px}
   .tools label,.pick{flex:1 1 100%;max-width:none}
-  #stage{height:calc(100dvh - 164px);min-height:380px}
-  body.showtools #stage{height:calc(100dvh - 210px)}
+  /* Opening a card scrolls the chart up to the top of the screen. The header went with it, and
+     on a phone it landed under the clock and the notch, half readable. Pin it instead. The chart
+     is then measured from under the pinned header, so it reaches the bottom of the screen and
+     the band of empty page that used to sit between it and the card is gone. */
+  header{position:sticky;top:0;z-index:6;padding-top:env(safe-area-inset-top,0px)}
+  /* A card opening over the lower half of the screen needs the chart to be able to scroll that
+     far, or the person chosen simply cannot be lifted clear of it. On a short chart -- those
+     nearby, one line -- the scroll ran out and the card sat half behind the panel. This is the
+     room to finish the move. */
+  #stage{height:calc(100dvh - 164px - env(safe-area-inset-top,0px));min-height:380px;padding-bottom:54dvh}
+  body.showtools #stage{height:calc(100dvh - 210px - env(safe-area-inset-top,0px))}
   /* The rail was taking a fifth of a 390px screen. Float it over the chart instead:
      the chips already carry their own dark background, so they stay readable. */
   #chart{position:relative}
@@ -164,8 +180,16 @@ ol{padding-left:22px;margin:18px 0 0}ol li{padding:6px 0 6px 4px}
 #gens b:hover em{text-decoration:underline}
 aside .grab{display:none}
 @media(max-width:999px){
-  aside{max-height:62dvh}
-  aside .grab{display:block;position:sticky;top:0;z-index:2;background:var(--bg);margin:-20px -20px 4px;padding:9px 0 5px;text-align:center}
+  /* A card over three fifths of the screen left one row of chart showing behind it. It opens
+     shorter now, and the handle at its top makes it tall again when there is more to read. */
+  /* no transition here on purpose: the card's height is measured the moment it opens, to put
+     the chosen person in the strip of chart still showing above it, and a height still sliding
+     into place measures wrong */
+  aside{max-height:52dvh}
+  /* a tall card stops under the pinned header rather than sliding beneath it, which left its
+     own handle unreachable */
+  aside.tall{max-height:calc(100dvh - 126px - env(safe-area-inset-top,0px))}
+  aside .grab{display:block;position:sticky;top:0;z-index:2;background:var(--bg);margin:-20px -20px 4px;padding:13px 0 9px;text-align:center;cursor:grab;touch-action:none}
   aside .grab::before{content:'';display:inline-block;width:42px;height:5px;border-radius:3px;background:var(--soft);opacity:.45}
 }
 /* Names in the panel are the usual way through the tree on a phone, so they get a finger's
@@ -199,7 +223,7 @@ aside .grab{display:none}
 .fameline em{display:block;margin:6px 0 0;font-style:normal;color:#8a6a2a;font-size:13px}
 .fameline.iffy{background:#f7f2e6;border-color:#ded0ad}
 </style></head><body>
-<header><div class="wrap"><h1>Ramsey Weber family tree</h1><p id="count"></p><button id="opts" aria-expanded="false" aria-controls="tools">Search &amp; options</button></div></header>
+<header id="top"><div class="wrap"><h1>Ramsey Weber family tree</h1><p id="count"></p><button id="opts" aria-expanded="false" aria-controls="tools">Search &amp; options</button></div></header>
 <div id="scrim" hidden></div>
 <div class="tools wrap" id="tools"><button id="toolshut" type="button" hidden>✕ Close</button>
 <div class="pick"><label for="find">Find someone <span id="found"></span></label><input id="find" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="findlist" aria-autocomplete="list" placeholder="Name, place or year"><ul id="findlist" class="opts" role="listbox" aria-label="Matches" hidden></ul></div>
@@ -208,7 +232,7 @@ aside .grab{display:none}
 <div class="zoom"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="fit">Fit</button><button id="genbtn" aria-pressed="true">Generations</button><span id="sides"></span></div>
 <p id="hint">Tip: click anyone, then use <kbd>↑</kbd> for a parent, <kbd>↓</kbd> for a child, <kbd>←</kbd><kbd>→</kbd> for brothers and sisters, <kbd>Esc</kbd> to close. A mark in the corner of a card means a photograph or a story.</p>
 </div>
-<main id="main" class="solo"><div id="chart"><div id="gens" aria-hidden="true"></div><div id="stage" tabindex="0" aria-label="Family tree chart, scroll or drag to move"><div id="size"><div id="world"></div></div><div id="note" role="status">Opening the tree…</div><div id="far" hidden aria-live="polite"></div></div></div>
+<main id="main" class="solo"><div id="chart"><button id="back" hidden></button><div id="gens" aria-hidden="true"></div><div id="stage" tabindex="0" aria-label="Family tree chart, scroll or drag to move"><div id="size"><div id="world"></div></div><div id="note" role="status">Opening the tree…</div><div id="far" hidden aria-live="polite"></div></div></div>
 <aside id="panel" hidden aria-label="Selected person"></aside></main>
 
 <section><div class="wrap"><h2>What the surnames mean</h2><p class="lead">A surname's origin says nothing certain about your own line. It only shows where the name began.</p><div class="names" id="names"></div></div></section>
@@ -216,5 +240,5 @@ aside .grab{display:none}
 <section class="tint"><div class="wrap"><h2>Take the tree elsewhere</h2><p class="lead">GEDCOM is the format that genealogy sites import. Save the text into a file ending in .ged before you upload it.</p><div class="acts"><button id="copyged">Copy GEDCOM</button><button id="saveged" hidden>Save as text file</button></div></div></section>
 
 <div id="toast" role="status" hidden><span></span></div>
-<script src="tree-data.js?v=70afebc4"></script><script src="offline.js?v=a4374c62"></script><script src="layout.js?v=3e1fdd24"></script><script src="app.js?v=2e126e27"></script>
+<script src="tree-data.js?v=70afebc4"></script><script src="offline.js?v=a4374c62"></script><script src="layout.js?v=ae056c1d"></script><script src="app.js?v=a40c1e10"></script>
 </body></html>

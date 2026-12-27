@@ -42,7 +42,14 @@ main{background:var(--plum)}
 .card.hit{outline:3px solid #fff;outline-offset:3px}
 #world em{position:absolute;font:500 13px Figtree,sans-serif;color:#fff;transform:translate(-50%,-100%);white-space:nowrap}
 #world em.joined{color:#efe4da;font:600 12px Figtree,sans-serif}
-#chart{display:flex;align-items:stretch;min-width:0}#chart #stage{flex:1 1 auto;min-width:0}#gens{position:relative;flex:0 0 112px;overflow:hidden;pointer-events:none;background:#2a1226}
+#chart{display:flex;align-items:stretch;min-width:0;position:relative}
+/* On a chart that runs to six hundred thousand pixels it is easy to scroll away from the person
+   you picked and have no idea which way they went. This appears only once they are off screen. */
+#back{position:absolute;top:10px;right:12px;z-index:4;display:flex;align-items:center;gap:6px;max-width:min(62vw,280px);padding:9px 14px;border:0;border-radius:999px;background:#fff;color:#2a1025;font:600 14px/1.2 inherit;box-shadow:0 6px 20px #0008;cursor:pointer}
+#back:hover{background:#ffe9f4}
+#back b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#back i{font-style:normal;opacity:.6;font-weight:400}
+@media(max-width:999px){#back{top:8px;right:8px;padding:10px 14px;font-size:14px}}#chart #stage{flex:1 1 auto;min-width:0}#gens{position:relative;flex:0 0 112px;overflow:hidden;pointer-events:none;background:#2a1226}
 #gens b{position:absolute;left:0;right:6px;transform:translateY(-50%);padding:4px 8px 4px 10px;border-radius:0 7px 7px 0;background:#1d0b19e6;color:#fff;font:600 12px Figtree,sans-serif;line-height:1.2;box-shadow:0 2px 0 #0003;overflow-wrap:break-word;hyphens:none}
 #gens b i{display:block;font:400 11px Figtree,sans-serif;opacity:.68;font-style:normal}
 #gens b em{display:block;font-style:normal}
@@ -73,7 +80,7 @@ dt{color:var(--soft)}dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}
 .mix{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;margin-top:12px}.mix span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);margin-right:6px;box-shadow:0 0 0 1px #0003;vertical-align:-1px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.acts button{font-size:15px;padding:5px 11px}
 @media(min-width:1000px){main{display:grid;grid-template-columns:minmax(0,1fr) 350px}aside{position:relative;height:clamp(420px,70vh,760px)}main.solo{grid-template-columns:1fr}}
-@media(max-width:999px){aside{position:fixed;z-index:5;inset:auto 0 0;max-height:48vh;box-shadow:0 -10px 30px #0006}}
+@media(max-width:999px){aside{position:fixed;z-index:7;inset:auto 0 0;max-height:48vh;box-shadow:0 -10px 30px #0006}}
 section{padding-block:clamp(36px,5vw,64px)}
 section.tint{background:var(--tint)}
 .lead{font-size:18px;color:var(--soft);margin-top:10px}
@@ -117,8 +124,17 @@ ol{padding-left:22px;margin:18px 0 0}ol li{padding:6px 0 6px 4px}
   #count{font-size:14px;flex:1 1 auto}
   #tools{padding-top:4px;padding-bottom:12px}
   .tools label,.pick{flex:1 1 100%;max-width:none}
-  #stage{height:calc(100dvh - 164px);min-height:380px}
-  body.showtools #stage{height:calc(100dvh - 210px)}
+  /* Opening a card scrolls the chart up to the top of the screen. The header went with it, and
+     on a phone it landed under the clock and the notch, half readable. Pin it instead. The chart
+     is then measured from under the pinned header, so it reaches the bottom of the screen and
+     the band of empty page that used to sit between it and the card is gone. */
+  header{position:sticky;top:0;z-index:6;padding-top:env(safe-area-inset-top,0px)}
+  /* A card opening over the lower half of the screen needs the chart to be able to scroll that
+     far, or the person chosen simply cannot be lifted clear of it. On a short chart -- those
+     nearby, one line -- the scroll ran out and the card sat half behind the panel. This is the
+     room to finish the move. */
+  #stage{height:calc(100dvh - 164px - env(safe-area-inset-top,0px));min-height:380px;padding-bottom:54dvh}
+  body.showtools #stage{height:calc(100dvh - 210px - env(safe-area-inset-top,0px))}
   /* The rail was taking a fifth of a 390px screen. Float it over the chart instead:
      the chips already carry their own dark background, so they stay readable. */
   #chart{position:relative}
@@ -164,8 +180,16 @@ ol{padding-left:22px;margin:18px 0 0}ol li{padding:6px 0 6px 4px}
 #gens b:hover em{text-decoration:underline}
 aside .grab{display:none}
 @media(max-width:999px){
-  aside{max-height:62dvh}
-  aside .grab{display:block;position:sticky;top:0;z-index:2;background:var(--bg);margin:-20px -20px 4px;padding:9px 0 5px;text-align:center}
+  /* A card over three fifths of the screen left one row of chart showing behind it. It opens
+     shorter now, and the handle at its top makes it tall again when there is more to read. */
+  /* no transition here on purpose: the card's height is measured the moment it opens, to put
+     the chosen person in the strip of chart still showing above it, and a height still sliding
+     into place measures wrong */
+  aside{max-height:52dvh}
+  /* a tall card stops under the pinned header rather than sliding beneath it, which left its
+     own handle unreachable */
+  aside.tall{max-height:calc(100dvh - 126px - env(safe-area-inset-top,0px))}
+  aside .grab{display:block;position:sticky;top:0;z-index:2;background:var(--bg);margin:-20px -20px 4px;padding:13px 0 9px;text-align:center;cursor:grab;touch-action:none}
   aside .grab::before{content:'';display:inline-block;width:42px;height:5px;border-radius:3px;background:var(--soft);opacity:.45}
 }
 /* Names in the panel are the usual way through the tree on a phone, so they get a finger's
@@ -199,7 +223,7 @@ aside .grab{display:none}
 .fameline em{display:block;margin:6px 0 0;font-style:normal;color:#8a6a2a;font-size:13px}
 .fameline.iffy{background:#f7f2e6;border-color:#ded0ad}
 </style></head><body>
-<header><div class="wrap"><h1>Ramsey Weber family tree</h1><p id="count"></p><button id="opts" aria-expanded="false" aria-controls="tools">Search &amp; options</button></div></header>
+<header id="top"><div class="wrap"><h1>Ramsey Weber family tree</h1><p id="count"></p><button id="opts" aria-expanded="false" aria-controls="tools">Search &amp; options</button></div></header>
 <div id="scrim" hidden></div>
 <div class="tools wrap" id="tools"><button id="toolshut" type="button" hidden>✕ Close</button>
 <div class="pick"><label for="find">Find someone <span id="found"></span></label><input id="find" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="findlist" aria-autocomplete="list" placeholder="Name, place or year"><ul id="findlist" class="opts" role="listbox" aria-label="Matches" hidden></ul></div>
@@ -208,7 +232,7 @@ aside .grab{display:none}
 <div class="zoom"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="fit">Fit</button><button id="genbtn" aria-pressed="true">Generations</button><span id="sides"></span></div>
 <p id="hint">Tip: click anyone, then use <kbd>↑</kbd> for a parent, <kbd>↓</kbd> for a child, <kbd>←</kbd><kbd>→</kbd> for brothers and sisters, <kbd>Esc</kbd> to close. A mark in the corner of a card means a photograph or a story.</p>
 </div>
-<main id="main" class="solo"><div id="chart"><div id="gens" aria-hidden="true"></div><div id="stage" tabindex="0" aria-label="Family tree chart, scroll or drag to move"><div id="size"><div id="world"></div></div><div id="note" role="status">Opening the tree…</div><div id="far" hidden aria-live="polite"></div></div></div>
+<main id="main" class="solo"><div id="chart"><button id="back" hidden></button><div id="gens" aria-hidden="true"></div><div id="stage" tabindex="0" aria-label="Family tree chart, scroll or drag to move"><div id="size"><div id="world"></div></div><div id="note" role="status">Opening the tree…</div><div id="far" hidden aria-live="polite"></div></div></div>
 <aside id="panel" hidden aria-label="Selected person"></aside></main>
 
 <section><div class="wrap"><h2>What the surnames mean</h2><p class="lead">A surname's origin says nothing certain about your own line. It only shows where the name began.</p><div class="names" id="names"></div></div></section>
@@ -311,12 +335,18 @@ const Tree = (() => {
 
   const W = 176, H = 124, CG = 84, SG = 30, RG = 112, PAD = 60;
   function layout(P, F, home) {
-    const ids = Object.keys(P).sort(byAge(P)), gen = {}, fams = Object.entries(F);
+    // Sorting by age read and parsed each birth date again on every comparison, which is some
+    // hundreds of thousands of regular expressions on a tree this size. Read each one once.
+    const yr = {}; for (const k in P) yr[k] = year(P[k].born) || 9999;
+    const ids = Object.keys(P).sort((x, y) => yr[x] - yr[y] || (P[x].order || 0) - (P[y].order || 0) || x.localeCompare(y));
+    const gen = {}, fams = Object.entries(F);
     const start = P[home] ? [home, ...ids] : ids;
     for (const s of start) {
       if (s in gen) continue; gen[s] = 0; const q = [s];
-      while (q.length) {
-        const x = q.shift(), put = (y, v) => { if (P[y] && !(y in gen)) { gen[y] = v; q.push(y); } };
+      // This walk can hold thousands of people at once, and taking one off the front of an array
+      // shifts every other along. Read with a moving mark instead and leave the array alone.
+      for (let h = 0; h < q.length; h++) {
+        const x = q[h], put = (y, v) => { if (P[y] && !(y in gen)) { gen[y] = v; q.push(y); } };
         if (P[x].parents && F[P[x].parents]) { parentsOf(P, F, x).forEach(p => put(p, gen[x] - 1)); kidsOf(P, P[x].parents).forEach(k => put(k, gen[x])); }
         for (const p of partnersOf(P, F, x)) { put(p.id, gen[x]); kidsOf(P, p.fid).forEach(k => put(k, gen[x] + 1)); }
       }
@@ -328,8 +358,8 @@ const Tree = (() => {
       if (unit[s]) continue; const u = { m: [s], x: 0, gen: gen[s] }; unit[s] = u;
       const nk = p => (kidsBy(P)[p.fid] || []).length;
       // every member is scanned once, so a partner added on the left still brings in their own partners
-      for (const q = [s]; q.length;) {
-        const cur = q.shift();
+      for (let h = 0, q = [s]; h < q.length; h++) {
+        const cur = q[h];
         for (const p of partnersOf(P, F, cur).sort((a, b) => nk(b) - nk(a))) if (P[p.id] && !unit[p.id] && gen[p.id] === u.gen) {
           unit[p.id] = u; const i = u.m.indexOf(cur);
           if (i === u.m.length - 1 || (i && i >= u.m.length / 2)) u.m.push(p.id); else u.m.unshift(p.id);
@@ -338,21 +368,47 @@ const Tree = (() => {
       }
       u.w = u.m.length * W + (u.m.length - 1) * CG; (rows[u.gen] ||= []).push(u);
     }
-    const px = id => { const u = unit[id]; return u.x - u.w / 2 + W / 2 + u.m.indexOf(id) * (W + CG); };
+    // Reading a member's place meant searching the unit's list for them. It is a short list, but
+    // px is called some millions of times in a sweep, so each unit keeps its own index instead.
+    const reindex = u => { const ix = Object.create(null); for (let i = 0; i < u.m.length; i++) ix[u.m[i]] = i; u.ix = ix; };
+    const px = id => { const u = unit[id]; return u.x - u.w / 2 + W / 2 + u.ix[id] * (W + CG); };
     const kids = Object.fromEntries(fams.map(([fid]) => [fid, kidsOf(P, fid)]));
     const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
-    const fx = fid => { const ps = [F[fid].a, F[fid].b].filter(x => P[x]); return ps.length ? mean(ps.map(px)) : kids[fid].length ? mean(kids[fid].map(px)) : 0; };
+    const fpar = {}; for (const [fid, f] of fams) fpar[fid] = [f.a, f.b].filter(x => P[x]);
+    const fx = fid => { const ps = fpar[fid];
+      if (ps.length === 2) return (px(ps[0]) + px(ps[1])) / 2;
+      if (ps.length === 1) return px(ps[0]);
+      const k = kids[fid]; if (!k.length) return 0; let q = 0; for (const c of k) q += px(c); return q / k.length; };
     const has = fid => F[fid] && (P[F[fid].a] || P[F[fid].b]);
     // with no parents recorded for a family, its children have nothing to sit under, so they pull together instead
     const loose = fid => F[fid] && !has(fid) && kids[fid].length > 1;
-    const wantUp = u => u.m.flatMap(m => { const fid = P[m].parents;
-      if (has(fid)) return [fx(fid) - (px(m) - u.x)];
-      if (loose(fid)) { const o = kids[fid].filter(k => k !== m); return o.length ? [mean(o.map(px)) - (px(m) - u.x)] : []; }
-      return []; });
+
     const by = famsBy(F), down = new Map(); for (const u of rows.flat()) down.set(u, [...new Map(u.m.flatMap(x => by[x] || [])).entries()].filter(([fid]) => kids[fid].length));
     const other = (fid, u) => { const f = F[fid], o = u.m.includes(f.a) ? f.b : f.a; return P[o] && unit[o] && unit[o] !== u ? o : null; };
-    const wantDown = u => down.get(u).filter(([fid]) => !other(fid, u)).map(([fid]) => mean(kids[fid].map(px)) - (fx(fid) - u.x));
-    const wantMate = u => u.m.flatMap(m => (by[m] || []).map(([fid]) => { const o = other(fid, u); return o == null ? null : px(o) - (px(m) - u.x); }).filter(v => v != null));
+    // Each sweep used to walk every unit's members again, look their families up, test which had
+    // parents on the chart, and build a throwaway array of wanted positions -- twenty times over,
+    // on 21,000 people. None of that changes once the units exist, so it is worked out once here
+    // and the sweeps add into a running total instead of allocating.
+    const allU = rows.flat(); allU.forEach(reindex);
+    for (const u of allU) {
+      const up = [];
+      for (const m of u.m) { const fid = P[m].parents;
+        if (has(fid)) up.push({ m, fid, o: null });
+        else if (loose(fid)) { const o = kids[fid].filter(k => k !== m); if (o.length) up.push({ m, fid: null, o }); } }
+      u.up = up;
+      u.dn = down.get(u).filter(([fid]) => !other(fid, u)).map(([fid]) => fid);
+      const mt = []; for (const m of u.m) for (const [fid] of by[m] || []) { const o = other(fid, u); if (o != null) mt.push({ m, o }); }
+      u.mt = mt;
+    }
+    let _s = 0, _n = 0;
+    const addUp = u => { for (const e of u.up) {
+      let t; if (e.fid != null) t = fx(e.fid); else { let q = 0; for (const c of e.o) q += px(c); t = q / e.o.length; }
+      _s += t - (px(e.m) - u.x); _n++; } };
+    const addDown = u => { for (const fid of u.dn) { const k = kids[fid]; let q = 0; for (const c of k) q += px(c); _s += q / k.length - (fx(fid) - u.x); _n++; } };
+    const addMate = u => { for (const e of u.mt) { _s += px(e.o) - (px(e.m) - u.x); _n++; } };
+    const addBelow = u => { addDown(u); addMate(u); };
+    const addAll = u => { addUp(u); addDown(u); addMate(u); };
+    const want = (u, f) => { _s = 0; _n = 0; f(u); return _n ? _s / _n : u.x; };
     // closest positions to the wanted ones that keep order and spacing (pool adjacent violators)
     const place = (row, want) => {
       let off = 0; const B = [];
@@ -360,7 +416,7 @@ const Tree = (() => {
       let i = 0; for (const b of B) for (let k = 0; k < b.n; k++, i++) row[i].x = b.s / b.n + row[i].off;
     };
     const flip = u => { if (u.m.length !== 2) return; const [a, b] = u.m, A = has(P[a].parents) ? fx(P[a].parents) : null, C = has(P[b].parents) ? fx(P[b].parents) : null;
-      if (A != null && C != null ? A > C : A != null ? A > u.x + 1 : C != null && C < u.x - 1) u.m.reverse(); };
+      if (A != null && C != null ? A > C : A != null ? A > u.x + 1 : C != null && C < u.x - 1) { u.m.reverse(); reindex(u); } };
     const links = () => fams.flatMap(([fid]) => has(fid) ? kids[fid].map(k => [fx(fid), px(k), gen[k]]) : []);
     const cost = () => { const G = {}; let c = 0; for (const l of links()) { c += Math.abs(l[0] - l[1]); for (const j of G[l[2]] ||= []) if ((j[0] - l[0]) * (j[1] - l[1]) < 0) c += 900; G[l[2]].push(l); } return c; };
     rows.forEach(r => place(r, r.map(() => 0)));
@@ -371,14 +427,14 @@ const Tree = (() => {
     // read a screen at a time, and no one is judging the shape of a 300-wide generation row.
     const big = ids.length > 1200, passes = big ? 5 : 24, settle = big ? 10 : 60;
     let best = null;
-    const sweep = (r, f) => { const w = new Map(r.map(u => { const v = f(u); return [u, v.length ? mean(v) : u.x]; })); r.sort((a, b) => w.get(a) - w.get(b)); place(r, r.map(u => w.get(u))); };
+    const sweep = (r, f) => { const w = new Map(r.map(u => [u, want(u, f)])); r.sort((a, b) => w.get(a) - w.get(b)); place(r, r.map(u => w.get(u))); };
     for (let it = 0; it < passes; it++) {
-      for (const r of rows) { sweep(r, wantUp); r.forEach(flip); }
+      for (const r of rows) { sweep(r, addUp); r.forEach(flip); }
       if (!big) { const c1 = cost(); if (!best || c1 < best.c) best = { c: c1, rows: rows.map(r => [...r]), m: new Map(rows.flat().map(u => [u, [...u.m]])), x: new Map(rows.flat().map(u => [u, u.x])) }; }
-      for (const r of [...rows].reverse()) sweep(r, u => [...wantDown(u), ...wantMate(u)]);
+      for (const r of [...rows].reverse()) sweep(r, addBelow);
     }
-    if (best) { best.rows.forEach((r, i) => rows[i] = r); for (const [u, m] of best.m) { u.m = m; u.x = best.x.get(u); } }
-    for (let it = 0; it < settle; it++) for (const r of it % 2 ? rows : [...rows].reverse()) place(r, r.map(u => { const v = [...wantUp(u), ...wantDown(u), ...wantMate(u)]; return v.length ? mean(v) : u.x; }));
+    if (best) { best.rows.forEach((r, i) => rows[i] = r); for (const [u, m] of best.m) { u.m = m; u.x = best.x.get(u); reindex(u); } }
+    for (let it = 0; it < settle; it++) for (const r of it % 2 ? rows : [...rows].reverse()) place(r, r.map(u => want(u, addAll)));
     const xs = rows.flat(), left = Math.min(...xs.map(u => u.x - u.w / 2)) - PAD; xs.forEach(u => u.x -= left);
     const pos = {}; ids.forEach(i => pos[i] = { x: px(i), y: PAD + gen[i] * (H + RG) });
     const join = {}; fams.forEach(([fid, f]) => { const p = P[f.a] ? f.a : P[f.b] ? f.b : null; if (p) join[fid] = { x: fx(fid), y: pos[p].y + (P[f.a] && P[f.b] ? H / 2 : H) }; else if (kids[fid].length) join[fid] = { x: fx(fid), y: pos[kids[fid][0]].y - 46 }; });
@@ -654,6 +710,8 @@ function placeGens() {
 // as plain coloured marks in the one SVG rather than as cards.
 let layoutSig = '', famBox = {}, painted = '', hits = new Set(), DETAIL = 0.34;
 
+// kept by signature, and thrown away whenever the people or families change under them
+const LAYOUTS = new Map(); let lastCard = null;
 function structSig() { return `${Object.keys(P()).length}|${view}|${focus}|${[...hiddenSide()].sort().join(',')}|${onlyLine ? 'only' + sel : ''}`; }
 const overlaps = (b, r) => b[0] < r[2] && b[2] > r[0] && b[1] < r[3] && b[3] > r[1];
 
@@ -822,16 +880,31 @@ function draw() {
   if (view !== 'all' && sel && !(sel in visible())) { view = 'all'; $('view').value = view; }
   if (!linkRead) linkRead = readLink();
 
+  // the records themselves are replaced wholesale whenever the store sends an update, so a kept
+  // layout is only good while the very same people and families are in hand
+  if (LAYOUTS.p !== P() || LAYOUTS.f !== F()) { LAYOUTS.clear(); LAYOUTS.p = P(); LAYOUTS.f = F(); }
   const sig = structSig();
   if (sig !== layoutSig || !L) {
-    layoutSig = sig; VP = visible();
-    if (onlyLine && sel && VP[sel]) {
-      // narrow the chart to this one line, so it can be read without scrolling past everyone else
-      const keep = lineage(sel).who; const cut = {};
-      for (const i of keep) if (VP[i]) cut[i] = VP[i];
-      if (Object.keys(cut).length > 1) VP = cut;
+    layoutSig = sig;
+    // Working out where everyone stands is the one slow thing the page does, and switching the
+    // view back to one already seen used to do all of it again. Hold the last few by their
+    // signature, so going from this line to everyone and back is instant.
+    const hit = LAYOUTS.get(sig);
+    if (hit) { ({ L, VP, famBox } = hit); }
+    else {
+      VP = visible();
+      if (onlyLine && sel && VP[sel]) {
+        // narrow the chart to this one line, so it can be read without scrolling past everyone else
+        const keep = lineage(sel).who; const cut = {};
+        for (const i of keep) if (VP[i]) cut[i] = VP[i];
+        if (Object.keys(cut).length > 1) VP = cut;
+      }
+      L = Tree.layout(VP, F(), focus); famBox = boxes();
+      LAYOUTS.set(sig, { L, VP, famBox });
+      // three is enough to cover this line, those nearby and everyone, and keeps the phone's
+      // memory in hand: each one holds a place for every person on the chart
+      for (const k of LAYOUTS.keys()) { if (LAYOUTS.size <= 3) break; LAYOUTS.delete(k); }
     }
-    L = Tree.layout(VP, F(), focus); famBox = boxes();
   }
   if (sel && !VP[sel]) sel = null;
 
@@ -857,10 +930,30 @@ function fit(all) {
   const floor = st.clientWidth < 560 ? .52 : .72;
   lastFit = true; fitAll = !!all; setZoom(all ? whole : Math.max(whole, floor)); if (!all) center(sel || focus);
 }
-function center(id) { const q = L?.pos[id], st = $('stage'); if (!q) return;
-  const sheet = sel && getComputedStyle($('panel')).position === 'fixed'; if (sheet) scrollTo(0, st.getBoundingClientRect().top + scrollY);
-  const h = sheet ? Math.min(st.clientHeight, innerHeight - $('panel').offsetHeight) : st.clientHeight;
-  st.scrollTo({ left: q.x * zoom - st.clientWidth / 2 + $('size').offsetLeft, top: (q.y + Tree.H / 2) * zoom - h * (sheet ? .5 : .62) + $('size').offsetTop, behavior: 'auto' }); }
+function center(id, again) { const q = L?.pos[id], st = $('stage'); if (!q) return;
+  const sheet = sel && getComputedStyle($('panel')).position === 'fixed';
+  // The page used to be scrolled until the chart met the top of the screen, which pushed the
+  // header off and, on a phone, left it sitting under the clock. The header stays put now, so
+  // go back to the top of the page instead.
+  if (sheet) scrollTo(0, 0);
+  const box = st.getBoundingClientRect();
+  // the strip of chart actually in view: under whatever of the header is pinned there, and above
+  // the card if one is open. Measuring it properly is what stops a person being centred behind
+  // the header or behind their own card.
+  const top = Math.max(box.top, $('top').getBoundingClientRect().bottom);
+  // Measuring the open card's box gives the wrong answer while the browser is still laying its
+  // contents out, which put the chosen person behind their own card. The height the card is
+  // allowed is known from the stylesheet, and a card is nearly always longer than that, so take
+  // the smaller of the two instead of whatever the box happens to say this instant.
+  let bot = box.bottom;
+  if (sheet) { const pn = $('panel'), mh = parseFloat(getComputedStyle(pn).maxHeight) || 0;
+    bot = Math.min(box.bottom, innerHeight - Math.min(pn.scrollHeight || mh, mh)); }
+  const h = Math.max(140, bot - top);
+  st.scrollTo({ left: q.x * zoom - st.clientWidth / 2 + $('size').offsetLeft,
+    top: (q.y + Tree.H / 2) * zoom - h * (sheet ? .5 : .62) - (top - box.top) + $('size').offsetTop, behavior: 'auto' });
+  // the card's height is only final once the browser has laid it out, and until then the strip
+  // of chart above it measures wrong, so take the measurement again on the next frame
+  if (sheet && !again) requestAnimationFrame(() => center(id, true)); }
 function pick(id, move) {
   sel = id;
   if (!VP[id]) { view = 'all'; $('view').value = view; }
@@ -903,6 +996,7 @@ function panel() {
   const mix = Object.entries(Tree.weave(P(), F(), sel)).sort((a, b) => b[1] - a[1]);
   const UNTRACED = 'Not traced yet';
   const land = Object.entries(Tree.heritage(P(), F(), sel)).sort((a, b) => (a[0] === UNTRACED) - (b[0] === UNTRACED) || b[1] - a[1]).filter(([, v]) => v >= .0005);
+  if (lastCard !== sel) { el.classList.remove('tall'); lastCard = sel; }
   el.innerHTML = `<div class="grab" aria-hidden="true"></div><div class="sw" style='background-image:${swatch(Tree.weave(P(), F(), sel), 5)}'></div><button id="shut" aria-label="Close">×</button>
   ${top ? `<img class="face" src="${top.src}" alt="${esc(p.name)}">` : ''}<h2>${esc(p.name)}</h2><p class="rel">${sel === focus ? 'Relations are shown from here' : esc(relPhrase(sel))}</p>
   <div class="mix">${mix.map(([n, v]) => `<span style="--c:${dye(n)}">${n ? esc(n) : 'Unknown surname'} ${frac(v)}</span>`).join('')}</div>
@@ -1042,6 +1136,38 @@ document.addEventListener('click', e => {
   else if (t.id === 'shut') { if (follow) { $('panel').hidden = true; $('main').classList.add('solo'); } else { sel = null; draw(); } }
 });
 document.addEventListener('change', e => { const k = e.target.dataset?.q; if (k) save([['questions', k, { ...D.questions[k], done: e.target.checked }]], e.target.checked ? 'Marked as answered' : 'Marked as open'); });
+// Who you picked can end up a long way off screen on a chart this wide, with nothing to say
+// which direction they lie in. This offers the way back, and only shows itself when it is needed.
+function backBtn() {
+  const b = $('back'), q = sel && L?.pos[sel];
+  if (!q || !P()[sel]) { b.hidden = true; return; }
+  const st = $('stage'), sz = $('size');
+  const x = (st.scrollLeft - sz.offsetLeft) / zoom, y = (st.scrollTop - sz.offsetTop) / zoom;
+  const w = st.clientWidth / zoom;
+  // the card covers the foot of the chart on a phone, so what is behind it does not count as seen
+  const pn = $('panel'), hid = getComputedStyle(pn).position === 'fixed' && !pn.hidden ? pn.getBoundingClientRect().height : 0;
+  const h = Math.max(80, (st.clientHeight - hid) / zoom);
+  const away = q.x + 95 < x || q.x - 95 > x + w || q.y + Tree.H < y || q.y > y + h;
+  b.hidden = !away;
+  if (!away) return;
+  const nm = P()[sel].name, side = q.x < x ? '\u2190' : q.x > x + w ? '\u2192' : q.y < y ? '\u2191' : '\u2193';
+  b.innerHTML = `${side} <b>${esc(nm)}</b><i>back</i>`;
+  b.setAttribute('aria-label', 'Go back to ' + nm);
+}
+$('back').onclick = () => { if (sel) { if (zoom < .6) setZoom(.8); center(sel); backBtn(); } };
+{ let t = 0; $('stage').addEventListener('scroll', () => { cancelAnimationFrame(t); t = requestAnimationFrame(backBtn); }, { passive: true }); }
+
+// The bar at the top of a card was only a picture of a handle. On a phone it works now: drag it
+// up, or tap it, to read the whole card, and drag it down to put the card away.
+(() => { const el = $('panel'); let sy = null, moved = false;
+  el.addEventListener('pointerdown', e => { if (!e.target.closest('.grab')) return; sy = e.clientY; moved = false; });
+  addEventListener('pointermove', e => { if (sy != null && Math.abs(e.clientY - sy) > 8) moved = true; });
+  addEventListener('pointerup', e => { if (sy == null) return; const d = e.clientY - sy; sy = null;
+    if (d > 60) { el.classList.remove('tall'); sel = null; draw(); }
+    else if (d < -40) el.classList.add('tall');
+    else if (!moved) el.classList.toggle('tall');
+    if (sel) requestAnimationFrame(() => center(sel)); });
+})();
 $('view').onchange = e => { view = e.target.value; store.set('view', view); if (!(sel in visible())) sel = null; e.target.blur(); draw(); fit(view !== 'all'); shutTools(); };
 // Searching only names wasted most of what is in here. A person carries places, years, work and
 // often a long research note, so the box now looks at all of it. Name matches still rank first,

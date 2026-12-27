@@ -225,6 +225,8 @@ function placeGens() {
 // as plain coloured marks in the one SVG rather than as cards.
 let layoutSig = '', famBox = {}, painted = '', hits = new Set(), DETAIL = 0.34;
 
+// kept by signature, and thrown away whenever the people or families change under them
+const LAYOUTS = new Map(); let lastCard = null;
 function structSig() { return `${Object.keys(P()).length}|${view}|${focus}|${[...hiddenSide()].sort().join(',')}|${onlyLine ? 'only' + sel : ''}`; }
 const overlaps = (b, r) => b[0] < r[2] && b[2] > r[0] && b[1] < r[3] && b[3] > r[1];
 
@@ -393,16 +395,31 @@ function draw() {
   if (view !== 'all' && sel && !(sel in visible())) { view = 'all'; $('view').value = view; }
   if (!linkRead) linkRead = readLink();
 
+  // the records themselves are replaced wholesale whenever the store sends an update, so a kept
+  // layout is only good while the very same people and families are in hand
+  if (LAYOUTS.p !== P() || LAYOUTS.f !== F()) { LAYOUTS.clear(); LAYOUTS.p = P(); LAYOUTS.f = F(); }
   const sig = structSig();
   if (sig !== layoutSig || !L) {
-    layoutSig = sig; VP = visible();
-    if (onlyLine && sel && VP[sel]) {
-      // narrow the chart to this one line, so it can be read without scrolling past everyone else
-      const keep = lineage(sel).who; const cut = {};
-      for (const i of keep) if (VP[i]) cut[i] = VP[i];
-      if (Object.keys(cut).length > 1) VP = cut;
+    layoutSig = sig;
+    // Working out where everyone stands is the one slow thing the page does, and switching the
+    // view back to one already seen used to do all of it again. Hold the last few by their
+    // signature, so going from this line to everyone and back is instant.
+    const hit = LAYOUTS.get(sig);
+    if (hit) { ({ L, VP, famBox } = hit); }
+    else {
+      VP = visible();
+      if (onlyLine && sel && VP[sel]) {
+        // narrow the chart to this one line, so it can be read without scrolling past everyone else
+        const keep = lineage(sel).who; const cut = {};
+        for (const i of keep) if (VP[i]) cut[i] = VP[i];
+        if (Object.keys(cut).length > 1) VP = cut;
+      }
+      L = Tree.layout(VP, F(), focus); famBox = boxes();
+      LAYOUTS.set(sig, { L, VP, famBox });
+      // three is enough to cover this line, those nearby and everyone, and keeps the phone's
+      // memory in hand: each one holds a place for every person on the chart
+      for (const k of LAYOUTS.keys()) { if (LAYOUTS.size <= 3) break; LAYOUTS.delete(k); }
     }
-    L = Tree.layout(VP, F(), focus); famBox = boxes();
   }
   if (sel && !VP[sel]) sel = null;
 
@@ -428,10 +445,30 @@ function fit(all) {
   const floor = st.clientWidth < 560 ? .52 : .72;
   lastFit = true; fitAll = !!all; setZoom(all ? whole : Math.max(whole, floor)); if (!all) center(sel || focus);
 }
-function center(id) { const q = L?.pos[id], st = $('stage'); if (!q) return;
-  const sheet = sel && getComputedStyle($('panel')).position === 'fixed'; if (sheet) scrollTo(0, st.getBoundingClientRect().top + scrollY);
-  const h = sheet ? Math.min(st.clientHeight, innerHeight - $('panel').offsetHeight) : st.clientHeight;
-  st.scrollTo({ left: q.x * zoom - st.clientWidth / 2 + $('size').offsetLeft, top: (q.y + Tree.H / 2) * zoom - h * (sheet ? .5 : .62) + $('size').offsetTop, behavior: 'auto' }); }
+function center(id, again) { const q = L?.pos[id], st = $('stage'); if (!q) return;
+  const sheet = sel && getComputedStyle($('panel')).position === 'fixed';
+  // The page used to be scrolled until the chart met the top of the screen, which pushed the
+  // header off and, on a phone, left it sitting under the clock. The header stays put now, so
+  // go back to the top of the page instead.
+  if (sheet) scrollTo(0, 0);
+  const box = st.getBoundingClientRect();
+  // the strip of chart actually in view: under whatever of the header is pinned there, and above
+  // the card if one is open. Measuring it properly is what stops a person being centred behind
+  // the header or behind their own card.
+  const top = Math.max(box.top, $('top').getBoundingClientRect().bottom);
+  // Measuring the open card's box gives the wrong answer while the browser is still laying its
+  // contents out, which put the chosen person behind their own card. The height the card is
+  // allowed is known from the stylesheet, and a card is nearly always longer than that, so take
+  // the smaller of the two instead of whatever the box happens to say this instant.
+  let bot = box.bottom;
+  if (sheet) { const pn = $('panel'), mh = parseFloat(getComputedStyle(pn).maxHeight) || 0;
+    bot = Math.min(box.bottom, innerHeight - Math.min(pn.scrollHeight || mh, mh)); }
+  const h = Math.max(140, bot - top);
+  st.scrollTo({ left: q.x * zoom - st.clientWidth / 2 + $('size').offsetLeft,
+    top: (q.y + Tree.H / 2) * zoom - h * (sheet ? .5 : .62) - (top - box.top) + $('size').offsetTop, behavior: 'auto' });
+  // the card's height is only final once the browser has laid it out, and until then the strip
+  // of chart above it measures wrong, so take the measurement again on the next frame
+  if (sheet && !again) requestAnimationFrame(() => center(id, true)); }
 function pick(id, move) {
   sel = id;
   if (!VP[id]) { view = 'all'; $('view').value = view; }
@@ -474,6 +511,7 @@ function panel() {
   const mix = Object.entries(Tree.weave(P(), F(), sel)).sort((a, b) => b[1] - a[1]);
   const UNTRACED = 'Not traced yet';
   const land = Object.entries(Tree.heritage(P(), F(), sel)).sort((a, b) => (a[0] === UNTRACED) - (b[0] === UNTRACED) || b[1] - a[1]).filter(([, v]) => v >= .0005);
+  if (lastCard !== sel) { el.classList.remove('tall'); lastCard = sel; }
   el.innerHTML = `<div class="grab" aria-hidden="true"></div><div class="sw" style='background-image:${swatch(Tree.weave(P(), F(), sel), 5)}'></div><button id="shut" aria-label="Close">×</button>
   ${top ? `<img class="face" src="${top.src}" alt="${esc(p.name)}">` : ''}<h2>${esc(p.name)}</h2><p class="rel">${sel === focus ? 'Relations are shown from here' : esc(relPhrase(sel))}</p>
   <div class="mix">${mix.map(([n, v]) => `<span style="--c:${dye(n)}">${n ? esc(n) : 'Unknown surname'} ${frac(v)}</span>`).join('')}</div>
@@ -613,6 +651,38 @@ document.addEventListener('click', e => {
   else if (t.id === 'shut') { if (follow) { $('panel').hidden = true; $('main').classList.add('solo'); } else { sel = null; draw(); } }
 });
 document.addEventListener('change', e => { const k = e.target.dataset?.q; if (k) save([['questions', k, { ...D.questions[k], done: e.target.checked }]], e.target.checked ? 'Marked as answered' : 'Marked as open'); });
+// Who you picked can end up a long way off screen on a chart this wide, with nothing to say
+// which direction they lie in. This offers the way back, and only shows itself when it is needed.
+function backBtn() {
+  const b = $('back'), q = sel && L?.pos[sel];
+  if (!q || !P()[sel]) { b.hidden = true; return; }
+  const st = $('stage'), sz = $('size');
+  const x = (st.scrollLeft - sz.offsetLeft) / zoom, y = (st.scrollTop - sz.offsetTop) / zoom;
+  const w = st.clientWidth / zoom;
+  // the card covers the foot of the chart on a phone, so what is behind it does not count as seen
+  const pn = $('panel'), hid = getComputedStyle(pn).position === 'fixed' && !pn.hidden ? pn.getBoundingClientRect().height : 0;
+  const h = Math.max(80, (st.clientHeight - hid) / zoom);
+  const away = q.x + 95 < x || q.x - 95 > x + w || q.y + Tree.H < y || q.y > y + h;
+  b.hidden = !away;
+  if (!away) return;
+  const nm = P()[sel].name, side = q.x < x ? '\u2190' : q.x > x + w ? '\u2192' : q.y < y ? '\u2191' : '\u2193';
+  b.innerHTML = `${side} <b>${esc(nm)}</b><i>back</i>`;
+  b.setAttribute('aria-label', 'Go back to ' + nm);
+}
+$('back').onclick = () => { if (sel) { if (zoom < .6) setZoom(.8); center(sel); backBtn(); } };
+{ let t = 0; $('stage').addEventListener('scroll', () => { cancelAnimationFrame(t); t = requestAnimationFrame(backBtn); }, { passive: true }); }
+
+// The bar at the top of a card was only a picture of a handle. On a phone it works now: drag it
+// up, or tap it, to read the whole card, and drag it down to put the card away.
+(() => { const el = $('panel'); let sy = null, moved = false;
+  el.addEventListener('pointerdown', e => { if (!e.target.closest('.grab')) return; sy = e.clientY; moved = false; });
+  addEventListener('pointermove', e => { if (sy != null && Math.abs(e.clientY - sy) > 8) moved = true; });
+  addEventListener('pointerup', e => { if (sy == null) return; const d = e.clientY - sy; sy = null;
+    if (d > 60) { el.classList.remove('tall'); sel = null; draw(); }
+    else if (d < -40) el.classList.add('tall');
+    else if (!moved) el.classList.toggle('tall');
+    if (sel) requestAnimationFrame(() => center(sel)); });
+})();
 $('view').onchange = e => { view = e.target.value; store.set('view', view); if (!(sel in visible())) sel = null; e.target.blur(); draw(); fit(view !== 'all'); shutTools(); };
 // Searching only names wasted most of what is in here. A person carries places, years, work and
 // often a long research note, so the box now looks at all of it. Name matches still rank first,

@@ -76,12 +76,18 @@ const Tree = (() => {
 
   const W = 176, H = 124, CG = 84, SG = 30, RG = 112, PAD = 60;
   function layout(P, F, home) {
-    const ids = Object.keys(P).sort(byAge(P)), gen = {}, fams = Object.entries(F);
+    // Sorting by age read and parsed each birth date again on every comparison, which is some
+    // hundreds of thousands of regular expressions on a tree this size. Read each one once.
+    const yr = {}; for (const k in P) yr[k] = year(P[k].born) || 9999;
+    const ids = Object.keys(P).sort((x, y) => yr[x] - yr[y] || (P[x].order || 0) - (P[y].order || 0) || x.localeCompare(y));
+    const gen = {}, fams = Object.entries(F);
     const start = P[home] ? [home, ...ids] : ids;
     for (const s of start) {
       if (s in gen) continue; gen[s] = 0; const q = [s];
-      while (q.length) {
-        const x = q.shift(), put = (y, v) => { if (P[y] && !(y in gen)) { gen[y] = v; q.push(y); } };
+      // This walk can hold thousands of people at once, and taking one off the front of an array
+      // shifts every other along. Read with a moving mark instead and leave the array alone.
+      for (let h = 0; h < q.length; h++) {
+        const x = q[h], put = (y, v) => { if (P[y] && !(y in gen)) { gen[y] = v; q.push(y); } };
         if (P[x].parents && F[P[x].parents]) { parentsOf(P, F, x).forEach(p => put(p, gen[x] - 1)); kidsOf(P, P[x].parents).forEach(k => put(k, gen[x])); }
         for (const p of partnersOf(P, F, x)) { put(p.id, gen[x]); kidsOf(P, p.fid).forEach(k => put(k, gen[x] + 1)); }
       }
@@ -93,8 +99,8 @@ const Tree = (() => {
       if (unit[s]) continue; const u = { m: [s], x: 0, gen: gen[s] }; unit[s] = u;
       const nk = p => (kidsBy(P)[p.fid] || []).length;
       // every member is scanned once, so a partner added on the left still brings in their own partners
-      for (const q = [s]; q.length;) {
-        const cur = q.shift();
+      for (let h = 0, q = [s]; h < q.length; h++) {
+        const cur = q[h];
         for (const p of partnersOf(P, F, cur).sort((a, b) => nk(b) - nk(a))) if (P[p.id] && !unit[p.id] && gen[p.id] === u.gen) {
           unit[p.id] = u; const i = u.m.indexOf(cur);
           if (i === u.m.length - 1 || (i && i >= u.m.length / 2)) u.m.push(p.id); else u.m.unshift(p.id);
@@ -103,21 +109,47 @@ const Tree = (() => {
       }
       u.w = u.m.length * W + (u.m.length - 1) * CG; (rows[u.gen] ||= []).push(u);
     }
-    const px = id => { const u = unit[id]; return u.x - u.w / 2 + W / 2 + u.m.indexOf(id) * (W + CG); };
+    // Reading a member's place meant searching the unit's list for them. It is a short list, but
+    // px is called some millions of times in a sweep, so each unit keeps its own index instead.
+    const reindex = u => { const ix = Object.create(null); for (let i = 0; i < u.m.length; i++) ix[u.m[i]] = i; u.ix = ix; };
+    const px = id => { const u = unit[id]; return u.x - u.w / 2 + W / 2 + u.ix[id] * (W + CG); };
     const kids = Object.fromEntries(fams.map(([fid]) => [fid, kidsOf(P, fid)]));
     const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
-    const fx = fid => { const ps = [F[fid].a, F[fid].b].filter(x => P[x]); return ps.length ? mean(ps.map(px)) : kids[fid].length ? mean(kids[fid].map(px)) : 0; };
+    const fpar = {}; for (const [fid, f] of fams) fpar[fid] = [f.a, f.b].filter(x => P[x]);
+    const fx = fid => { const ps = fpar[fid];
+      if (ps.length === 2) return (px(ps[0]) + px(ps[1])) / 2;
+      if (ps.length === 1) return px(ps[0]);
+      const k = kids[fid]; if (!k.length) return 0; let q = 0; for (const c of k) q += px(c); return q / k.length; };
     const has = fid => F[fid] && (P[F[fid].a] || P[F[fid].b]);
     // with no parents recorded for a family, its children have nothing to sit under, so they pull together instead
     const loose = fid => F[fid] && !has(fid) && kids[fid].length > 1;
-    const wantUp = u => u.m.flatMap(m => { const fid = P[m].parents;
-      if (has(fid)) return [fx(fid) - (px(m) - u.x)];
-      if (loose(fid)) { const o = kids[fid].filter(k => k !== m); return o.length ? [mean(o.map(px)) - (px(m) - u.x)] : []; }
-      return []; });
+
     const by = famsBy(F), down = new Map(); for (const u of rows.flat()) down.set(u, [...new Map(u.m.flatMap(x => by[x] || [])).entries()].filter(([fid]) => kids[fid].length));
     const other = (fid, u) => { const f = F[fid], o = u.m.includes(f.a) ? f.b : f.a; return P[o] && unit[o] && unit[o] !== u ? o : null; };
-    const wantDown = u => down.get(u).filter(([fid]) => !other(fid, u)).map(([fid]) => mean(kids[fid].map(px)) - (fx(fid) - u.x));
-    const wantMate = u => u.m.flatMap(m => (by[m] || []).map(([fid]) => { const o = other(fid, u); return o == null ? null : px(o) - (px(m) - u.x); }).filter(v => v != null));
+    // Each sweep used to walk every unit's members again, look their families up, test which had
+    // parents on the chart, and build a throwaway array of wanted positions -- twenty times over,
+    // on 21,000 people. None of that changes once the units exist, so it is worked out once here
+    // and the sweeps add into a running total instead of allocating.
+    const allU = rows.flat(); allU.forEach(reindex);
+    for (const u of allU) {
+      const up = [];
+      for (const m of u.m) { const fid = P[m].parents;
+        if (has(fid)) up.push({ m, fid, o: null });
+        else if (loose(fid)) { const o = kids[fid].filter(k => k !== m); if (o.length) up.push({ m, fid: null, o }); } }
+      u.up = up;
+      u.dn = down.get(u).filter(([fid]) => !other(fid, u)).map(([fid]) => fid);
+      const mt = []; for (const m of u.m) for (const [fid] of by[m] || []) { const o = other(fid, u); if (o != null) mt.push({ m, o }); }
+      u.mt = mt;
+    }
+    let _s = 0, _n = 0;
+    const addUp = u => { for (const e of u.up) {
+      let t; if (e.fid != null) t = fx(e.fid); else { let q = 0; for (const c of e.o) q += px(c); t = q / e.o.length; }
+      _s += t - (px(e.m) - u.x); _n++; } };
+    const addDown = u => { for (const fid of u.dn) { const k = kids[fid]; let q = 0; for (const c of k) q += px(c); _s += q / k.length - (fx(fid) - u.x); _n++; } };
+    const addMate = u => { for (const e of u.mt) { _s += px(e.o) - (px(e.m) - u.x); _n++; } };
+    const addBelow = u => { addDown(u); addMate(u); };
+    const addAll = u => { addUp(u); addDown(u); addMate(u); };
+    const want = (u, f) => { _s = 0; _n = 0; f(u); return _n ? _s / _n : u.x; };
     // closest positions to the wanted ones that keep order and spacing (pool adjacent violators)
     const place = (row, want) => {
       let off = 0; const B = [];
@@ -125,7 +157,7 @@ const Tree = (() => {
       let i = 0; for (const b of B) for (let k = 0; k < b.n; k++, i++) row[i].x = b.s / b.n + row[i].off;
     };
     const flip = u => { if (u.m.length !== 2) return; const [a, b] = u.m, A = has(P[a].parents) ? fx(P[a].parents) : null, C = has(P[b].parents) ? fx(P[b].parents) : null;
-      if (A != null && C != null ? A > C : A != null ? A > u.x + 1 : C != null && C < u.x - 1) u.m.reverse(); };
+      if (A != null && C != null ? A > C : A != null ? A > u.x + 1 : C != null && C < u.x - 1) { u.m.reverse(); reindex(u); } };
     const links = () => fams.flatMap(([fid]) => has(fid) ? kids[fid].map(k => [fx(fid), px(k), gen[k]]) : []);
     const cost = () => { const G = {}; let c = 0; for (const l of links()) { c += Math.abs(l[0] - l[1]); for (const j of G[l[2]] ||= []) if ((j[0] - l[0]) * (j[1] - l[1]) < 0) c += 900; G[l[2]].push(l); } return c; };
     rows.forEach(r => place(r, r.map(() => 0)));
@@ -136,14 +168,14 @@ const Tree = (() => {
     // read a screen at a time, and no one is judging the shape of a 300-wide generation row.
     const big = ids.length > 1200, passes = big ? 5 : 24, settle = big ? 10 : 60;
     let best = null;
-    const sweep = (r, f) => { const w = new Map(r.map(u => { const v = f(u); return [u, v.length ? mean(v) : u.x]; })); r.sort((a, b) => w.get(a) - w.get(b)); place(r, r.map(u => w.get(u))); };
+    const sweep = (r, f) => { const w = new Map(r.map(u => [u, want(u, f)])); r.sort((a, b) => w.get(a) - w.get(b)); place(r, r.map(u => w.get(u))); };
     for (let it = 0; it < passes; it++) {
-      for (const r of rows) { sweep(r, wantUp); r.forEach(flip); }
+      for (const r of rows) { sweep(r, addUp); r.forEach(flip); }
       if (!big) { const c1 = cost(); if (!best || c1 < best.c) best = { c: c1, rows: rows.map(r => [...r]), m: new Map(rows.flat().map(u => [u, [...u.m]])), x: new Map(rows.flat().map(u => [u, u.x])) }; }
-      for (const r of [...rows].reverse()) sweep(r, u => [...wantDown(u), ...wantMate(u)]);
+      for (const r of [...rows].reverse()) sweep(r, addBelow);
     }
-    if (best) { best.rows.forEach((r, i) => rows[i] = r); for (const [u, m] of best.m) { u.m = m; u.x = best.x.get(u); } }
-    for (let it = 0; it < settle; it++) for (const r of it % 2 ? rows : [...rows].reverse()) place(r, r.map(u => { const v = [...wantUp(u), ...wantDown(u), ...wantMate(u)]; return v.length ? mean(v) : u.x; }));
+    if (best) { best.rows.forEach((r, i) => rows[i] = r); for (const [u, m] of best.m) { u.m = m; u.x = best.x.get(u); reindex(u); } }
+    for (let it = 0; it < settle; it++) for (const r of it % 2 ? rows : [...rows].reverse()) place(r, r.map(u => want(u, addAll)));
     const xs = rows.flat(), left = Math.min(...xs.map(u => u.x - u.w / 2)) - PAD; xs.forEach(u => u.x -= left);
     const pos = {}; ids.forEach(i => pos[i] = { x: px(i), y: PAD + gen[i] * (H + RG) });
     const join = {}; fams.forEach(([fid, f]) => { const p = P[f.a] ? f.a : P[f.b] ? f.b : null; if (p) join[fid] = { x: fx(fid), y: pos[p].y + (P[f.a] && P[f.b] ? H / 2 : H) }; else if (kids[fid].length) join[fid] = { x: fx(fid), y: pos[kids[fid][0]].y - 46 }; });
