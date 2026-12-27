@@ -168,6 +168,14 @@ aside .grab{display:none}
   .path li button{min-height:44px}
   #gens b{min-height:40px;display:flex;flex-direction:column;justify-content:center}
 }
+/* What is known about a person, read straight off the chart: how many photographs, how many
+   sources, and a mark where there is a story to read. Taken from a mockup Nicholas sent. */
+.card .have{position:absolute;right:6px;bottom:6px;display:flex;gap:4px;align-items:center;font:700 10px Figtree,sans-serif;font-style:normal;color:#6b4c60;background:#2a10250f;border-radius:999px;padding:3px 7px;text-decoration:none}
+/* a small rectangle for a photograph; the pill is tinted where there is a story to read */
+.card .have s{display:block;width:9px;height:7px;border:1.5px solid currentColor;border-radius:1.5px;opacity:.75;text-decoration:none}
+.card .have s.only{width:3px;height:3px;border-radius:50%;border-width:0;background:currentColor;opacity:.9}
+.card .have[data-story]{color:#8a1b4e;background:#8a1b4e1a}
+.card.on .have,.card.hit .have{background:#2a102518}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style></head><body>
 <header><div class="wrap"><h1>Ramsey Weber family tree</h1><p id="count"></p><button id="opts" aria-expanded="false" aria-controls="tools">Search &amp; options</button></div></header>
@@ -176,7 +184,7 @@ aside .grab{display:none}
 <div class="pick"><label for="focusq">Show relations to</label><input id="focusq" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="focuslist" aria-autocomplete="list" placeholder="Anyone on the tree"><ul id="focuslist" class="opts" role="listbox" aria-label="People" hidden></ul></div>
 <label>People on the chart<select id="view"><option value="all">Everyone</option><option value="line">Direct ancestors</option><option value="near">Closer family</option><option value="wide">Wider family</option></select></label>
 <div class="zoom"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="fit">Fit</button><button id="genbtn" aria-pressed="true">Generations</button><span id="sides"></span></div>
-<p id="hint">Tip: click anyone, then use <kbd>↑</kbd> for a parent, <kbd>↓</kbd> for a child, <kbd>←</kbd><kbd>→</kbd> for brothers and sisters, <kbd>Esc</kbd> to close.</p>
+<p id="hint">Tip: click anyone, then use <kbd>↑</kbd> for a parent, <kbd>↓</kbd> for a child, <kbd>←</kbd><kbd>→</kbd> for brothers and sisters, <kbd>Esc</kbd> to close. A mark in the corner of a card means a photograph or a story.</p>
 </div>
 <main id="main" class="solo"><div id="chart"><div id="gens" aria-hidden="true"></div><div id="stage" tabindex="0" aria-label="Family tree chart, scroll or drag to move"><div id="size"><div id="world"></div></div><div id="note" role="status">Opening the tree…</div></div></div>
 <aside id="panel" hidden aria-label="Selected person"></aside></main>
@@ -186,5 +194,5 @@ aside .grab{display:none}
 <section class="tint"><div class="wrap"><h2>Take the tree elsewhere</h2><p class="lead">GEDCOM is the format that genealogy sites import. Save the text into a file ending in .ged before you upload it.</p><div class="acts"><button id="copyged">Copy GEDCOM</button><button id="saveged" hidden>Save as text file</button></div></div></section>
 
 <div id="toast" role="status" hidden><span></span></div>
-<script src="tree-data.js?v=c21ac283"></script><script src="offline.js?v=a4374c62"></script><script src="layout.js?v=3e1fdd24"></script><script src="app.js?v=39767411"></script>
+<script src="tree-data.js?v=c21ac283"></script><script src="offline.js?v=a4374c62"></script><script src="layout.js?v=3e1fdd24"></script><script src="app.js?v=c6e22ea8"></script>
 </body></html>

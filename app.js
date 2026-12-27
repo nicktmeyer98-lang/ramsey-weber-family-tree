@@ -237,7 +237,11 @@ function paint(force) {
       const q = L.pos[id]; if (q.x + 88 < r[0] || q.x - 88 > r[2] || q.y + Tree.H < r[1] || q.y > r[3]) continue;
       const p = P()[id]; if (!p) continue;
       const im = face(p); shown++;
-      cards += `<button class="card${okPic(im) ? ' pic' : ''}${id === sel ? ' on' : ''}${hits.has(id) ? ' hit' : ''}${dim && !lit.has(id) ? ' dim' : ''}" data-id="${esc(id)}" style="left:${q.x - 88}px;top:${q.y}px"><i style='background-image:${swatch(Tree.weave(P(), F(), id))}'></i>${okPic(im) ? `<img src="${im.src}" alt="">` : ''}<b>${esc(p.name)}</b><span>${esc(relText(id))}</span><span>${esc(dates(p))}</span><span>${p.birthplace ? esc(town(p.birthplace)) : ''}</span></button>`;
+      // How much is known about this person, so you can see from the chart which cards are
+      // worth opening. A tree this size is mostly thin records with a few rich ones in it.
+      const np = (p.pics || []).filter(okPic).length;
+      const mark = np || p.notes ? `<u class="have"${p.notes ? ' data-story="1"' : ''}>${np ? `<s></s>${np}` : '<s class="only"></s>'}</u>` : '';
+      cards += `<button class="card${okPic(im) ? ' pic' : ''}${id === sel ? ' on' : ''}${hits.has(id) ? ' hit' : ''}${dim && !lit.has(id) ? ' dim' : ''}" data-id="${esc(id)}" style="left:${q.x - 88}px;top:${q.y}px"><i style='background-image:${swatch(Tree.weave(P(), F(), id))}'></i>${okPic(im) ? `<img src="${im.src}" alt="">` : ''}${mark}<b>${esc(p.name)}</b><span>${esc(relText(id))}</span><span>${esc(dates(p))}</span><span>${p.birthplace ? esc(town(p.birthplace)) : ''}</span></button>`;
     }
   } else {
     // Too small to read. One cheap mark per person inside the SVG that is already being parsed,
