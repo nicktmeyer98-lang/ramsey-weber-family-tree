@@ -165,31 +165,42 @@ function gens() {
   const born = Array.from({ length: L.rows }, () => []);
   for (const id in L.pos) { const y = Tree.year(P()[id].born); if (y) born[rowOf(id)].push(y); }
   const first = P()[focus].name.split(' ')[0];
-  // A row holds everyone the same number of steps from the starting person, which is not the
-  // same as everyone being born around the same time. In the whole-tree view the row above
-  // Nicholas holds 137 people and most are 1800s cousins-by-marriage, so the middle year came
-  // out as the 1830s and read as a plain error. Where the years in a row are spread wide, the
-  // row is given its range instead of one decade it cannot honestly claim.
   const dec = y => Math.floor(y / 10) * 10;
   const count = Array.from({ length: L.rows }, () => 0);
-  for (const id in L.pos) count[Math.round((L.pos[id].y - Tree.PAD) / ROW())]++;
-  // A row is also only the starting person's parents' generation if the people standing in it
-  // were born around when their parents were. In the whole-tree view the row one step above
-  // Nicholas holds 137 people born mostly in the 1830s: they reach him through a long chain of
-  // marriages, not through his parents. A row that far out of step is named by its dates.
-  const mids = Array.from({ length: L.rows }, (_, i) => born[i].length ? born[i].sort((m, n) => m - n)[born[i].length >> 1] : 0);
-  const base = mids[here] || Tree.year(P()[focus].born) || 0;
+  for (const id in L.pos) count[rowOf(id)]++;
+
+  // A row holds everyone the same number of steps from the starting person, which is not at all
+  // the same as everyone in it being born around the same time. Wayne was born in 1930, yet the
+  // row he stands in held 467 people whose middle year was the 1910s, and the row of his own
+  // children read "born 1910s to 1970s", which no child of his could manage. The dates were
+  // describing whichever hundreds of people the bulk downloads had landed at that depth through
+  // long chains of marriage, while the name above them promised Wayne's parents or Wayne's
+  // children. So the dates now come from the starting person's own line -- their ancestors,
+  // their descendants and the partners along the way -- which is what the name refers to. Where
+  // that line has nobody dated at a given depth, the row is given no date at all rather than a
+  // wrong one, and the spread of everyone standing there is offered separately.
+  const ours = lineage(focus).who;
+  const mine = Array.from({ length: L.rows }, () => []);
+  for (const id of ours) if (L.pos[id]) { const y = Tree.year(P()[id].born); if (y) mine[rowOf(id)].push(y); }
+
   el.innerHTML = Array.from({ length: L.rows }, (_, i) => {
-    const b = born[i], k = count[i];
-    let when = '', name = genName(here - i, first), off = false;
-    if (b.length) {
-      const lo = b[Math.floor(b.length * .1)], hi = b[Math.floor(b.length * .9)], mid = mids[i];
-      when = hi - lo > 45 ? `born ${dec(lo)}s to ${dec(hi)}s` : `born about ${dec(mid)}s`;
-      if (base && Math.abs(mid - (base - 28 * (here - i))) > 45) {
-        off = true; name = hi - lo > 45 ? `Born ${dec(lo)}s to ${dec(hi)}s` : `Born about ${dec(mid)}s`; when = '';
+    const b = born[i].slice().sort((m, n) => m - n), k = count[i];
+    const m = mine[i].slice().sort((x, y) => x - y);
+    let when = '', also = '', name = genName(here - i, first), off = false;
+    if (m.length) {
+      const lo = m[0], hi = m[m.length - 1];
+      when = hi - lo > 25 ? `born ${dec(lo)}s to ${dec(hi)}s` : `born about ${dec(m[m.length >> 1])}s`;
+      if (b.length > m.length) {
+        const blo = b[Math.floor(b.length * .1)], bhi = b[Math.floor(b.length * .9)];
+        if (dec(blo) !== dec(lo) || dec(bhi) !== dec(hi)) also = `others here born ${dec(blo)}s to ${dec(bhi)}s`;
       }
+    } else if (b.length) {
+      // nobody of this line is dated at this depth, so the row can only speak for itself
+      off = true;
+      const lo = b[Math.floor(b.length * .1)], hi = b[Math.floor(b.length * .9)];
+      name = hi - lo > 45 ? `Born ${dec(lo)}s to ${dec(hi)}s` : `Born about ${dec(b[b.length >> 1])}s`;
     }
-    return `<b data-y="${ROWY(i) + Tree.H / 2}" role="button" tabindex="0" title="Go to this generation"><em>${esc(name)}</em><i>${k.toLocaleString()} ${k === 1 ? 'person' : 'people'}</i>${when ? `<u>${when}</u>` : ''}${off ? `<u class="aside">${esc(genName(here - i, first).replace(/'? generation$/, ''))} by the chart</u>` : ''}</b>`;
+    return `<b data-y="${ROWY(i) + Tree.H / 2}" role="button" tabindex="0" title="Go to this generation"><em>${esc(name)}</em><i>${k.toLocaleString()} ${k === 1 ? 'person' : 'people'}</i>${when ? `<u>${when}</u>` : ''}${also ? `<u class="aside">${esc(also)}</u>` : ''}${off ? `<u class="aside">${esc(genName(here - i, first).replace(/'? generation$/, ''))} by the chart</u>` : ''}</b>`;
   }).join('');
   placeGens();
 }
@@ -299,8 +310,23 @@ function paint(force) {
     const on = !dim || litFam.has(fid);
     if (a && b) {
       const [l, rt] = [L.pos[f.a], L.pos[f.b]].sort((m, n) => m.x - n.x), y = l.y + Tree.H / 2, o = on ? 1 : .3;
-      s += f.status === 'divorced' ? `<g opacity="${o}" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M${l.x + 88} ${y}H${j.x - 9}M${j.x + 9} ${y}H${rt.x - 88}"/></g>` : `<path opacity="${o}" d="M${l.x + 88} ${y}H${rt.x - 88}" stroke="#fff" stroke-width="3"/>`;
-      if (detail && (f.status === 'divorced' || f.status === 'married')) labels += `<em style="left:${j.x}px;top:${y - 7}px">${f.status}</em>`;
+      // Husband and wife are not always the same number of generations from the starting
+      // person, so 95 marriages joined two people standing in different rows. The line was
+      // drawn flat at the left one's height and simply stopped in mid-air beside the other --
+      // Janet Rachel Reich's marriage ran 7,799 pixels across the chart to nothing. A marriage
+      // between rows is now drawn as an elbow that lands on both cards.
+      const y2 = rt.y + Tree.H / 2, step = Math.abs(y2 - y) > 1;
+      if (step) {
+        const mx = (l.x + rt.x) / 2, mid = (y + y2) / 2;
+        const d = `M${l.x + 88} ${y}H${mx}V${y2}H${rt.x - 88}`;
+        s += f.status === 'divorced'
+          ? `<path opacity="${o}" d="${d}" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="13 9" stroke-linecap="round"/>`
+          : `<path opacity="${o}" d="${d}" fill="none" stroke="#fff" stroke-width="3"/>`;
+        if (detail && (f.status === 'divorced' || f.status === 'married')) labels += `<em style="left:${mx}px;top:${mid - 7}px">${f.status}</em>`;
+      } else {
+        s += f.status === 'divorced' ? `<g opacity="${o}" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M${l.x + 88} ${y}H${j.x - 9}M${j.x + 9} ${y}H${rt.x - 88}"/></g>` : `<path opacity="${o}" d="M${l.x + 88} ${y}H${rt.x - 88}" stroke="#fff" stroke-width="3"/>`;
+        if (detail && (f.status === 'divorced' || f.status === 'married')) labels += `<em style="left:${j.x}px;top:${y - 7}px">${f.status}</em>`;
+      }
     }
     const noTop = !a && !b, kids = L.kids[fid] || [];
     for (const k of kids) {
@@ -433,7 +459,6 @@ function pathHtml(path) {
 }
 
 // ---------- panel
-window.__gap=(a,b)=>L.pos[a]&&L.pos[b]?Math.round(Math.abs(L.pos[a].x-L.pos[b].x)):null;
 function panel() {
   const el = $('panel'), p = P()[sel]; el.hidden = !p; $('main').classList.toggle('solo', !p); if (!p) return;
   const link = id => `<button data-go="${esc(id)}">${esc(P()[id].name)}</button>`;
