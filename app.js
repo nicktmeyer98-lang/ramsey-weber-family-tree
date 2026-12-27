@@ -182,7 +182,10 @@ function setZoom(z, cx, cy) {
 }
 function fit(all) {
   if (!L) return; const st = $('stage'), whole = Math.min(st.clientWidth / L.w, st.clientHeight / L.h, 1.15);
-  lastFit = true; setZoom(all ? whole : Math.max(whole, .72)); if (!all) center(sel || focus);
+  // A .72 floor keeps cards readable on a desktop, but on a phone the stage is ~300px wide,
+  // so .72 shows barely two cards and the chart reads as fragments. Drop the floor on narrow screens.
+  const floor = st.clientWidth < 560 ? .52 : .72;
+  lastFit = true; setZoom(all ? whole : Math.max(whole, floor)); if (!all) center(sel || focus);
 }
 function center(id) { const q = L?.pos[id], st = $('stage'); if (!q) return;
   const sheet = sel && getComputedStyle($('panel')).position === 'fixed'; if (sheet) scrollTo(0, st.getBoundingClientRect().top + scrollY);
@@ -324,6 +327,7 @@ $('find').onkeydown = e => { if (e.key === 'Enter') { const c = document.querySe
 $('in').onclick = () => { if (L) { lastFit = false; setZoom(zoom * 1.2); } }; $('out').onclick = () => { if (L) { lastFit = false; setZoom(zoom / 1.2); } }; $('fit').onclick = () => fit(true);
 $('sides').onclick = e => { const b = e.target.closest('[data-side]'); if (!b) return;
   const k = 'side:' + b.dataset.side; store.set(k, store.get(k) === 'off' ? 'on' : 'off'); lastFit = true; draw(); fit(true); };
+$('opts').onclick = e => { const b = e.currentTarget, open = b.getAttribute('aria-expanded') === 'true'; b.setAttribute('aria-expanded', String(!open)); document.body.classList.toggle('showtools', !open); if (L && lastFit) setTimeout(fit, 0); };
 $('genbtn').onclick = e => { const off = store.get('gens') !== 'off'; store.set('gens', off ? 'off' : 'on'); e.currentTarget.setAttribute('aria-pressed', String(!off)); placeGens(); };
 const st = $('stage'); let grab = null, moved = false, pinch = null;
 st.onpointerdown = e => { moved = false; if (e.pointerType === 'mouse' && !e.button) grab = [e.clientX, e.clientY, st.scrollLeft, st.scrollTop]; };
