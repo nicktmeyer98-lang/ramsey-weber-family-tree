@@ -239,15 +239,27 @@ const frac = v => ({ 1: 'only', .5: '½', .25: '¼', .75: '¾', .125: '⅛', .37
 
 // ---------- lists under the tree
 function missing(p) { return [!p.born && 'birth year', !p.birthplace && 'birthplace', !p.birthSurname && 'birth surname', !Tree.parentsOf(P(), F(), Object.keys(P()).find(k => P()[k] === p)).length && 'parents'].filter(Boolean); }
+let listSig = '';
 function lists() {
   const ids = Object.keys(P()), n = ids.length;
   const names = new Set(ids.map(i => P()[i].birthSurname).filter(Boolean));
   const old = Math.min(...ids.map(i => Tree.year(P()[i].born) || 9999)), on = Object.keys(VP).length;
   $('count').textContent = `${n} ${n === 1 ? 'person' : 'people'}${on < n ? `, ${on} shown` : ` across ${L.rows} generation${L.rows === 1 ? '' : 's'}`}${old < 9999 ? `, back to ${old}` : ''}`;
 
-  const f = $('focus'); if (document.activeElement !== f) { f.innerHTML = [...ids].sort((a, b) => P()[a].name.localeCompare(P()[b].name)).map(i => `<option value="${esc(i)}">${esc(P()[i].name)}${ids.some(k => k !== i && P()[k].name === P()[i].name) ? ` (${esc(relText(i).toLowerCase())})` : ''}</option>`).join(''); f.value = focus; }
-  $('everyone').innerHTML = ids.map(i => `<option value="${esc(P()[i].name)}">`).join('');
-  for (const o of $('view').options) { const k = Object.keys(visible(o.value)).length; o.textContent = `${o.dataset.t ??= o.textContent} (${k.toLocaleString()})`; }
+  // These three rebuild a list the length of the whole tree, so they run only when that list
+  // could have changed, not on every draw. The old code also asked, for each person, whether any
+  // OTHER person shared their name -- that is n-squared, and at 8,800 people it was 77 million
+  // comparisons and about 2.7 seconds a draw. The duplicate names are counted once instead.
+  const f = $('focus'), sig = `${n}|${focus}|${hiddenSide().size}`;
+  if (listSig !== sig && document.activeElement !== f) {
+    listSig = sig;
+    const seen = new Map();
+    for (const i of ids) { const nm = P()[i].name; seen.set(nm, (seen.get(nm) || 0) + 1); }
+    f.innerHTML = [...ids].sort((a, b) => P()[a].name.localeCompare(P()[b].name)).map(i => `<option value="${esc(i)}">${esc(P()[i].name)}${seen.get(P()[i].name) > 1 ? ` (${esc(relText(i).toLowerCase())})` : ''}</option>`).join('');
+    $('everyone').innerHTML = [...new Set(ids.map(i => P()[i].name))].map(nm => `<option value="${esc(nm)}">`).join('');
+    for (const o of $('view').options) { const k = Object.keys(visible(o.value)).length; o.textContent = `${o.dataset.t ??= o.textContent} (${k.toLocaleString()})`; }
+  }
+  f.value = focus;
   $('view').value = view;
   $('names').innerHTML = Object.values(D.names).sort((a, b) => a.order - b.order).map(x => `<div><i style='background-image:${swatch({ [x.name]: 1 }, 10)}'></i><h3>${esc(x.name)}</h3><strong>${esc(x.means)}</strong><p>${esc(x.text)}${/^https:\/\//.test(x.link) ? ` <a href="${esc(x.link)}">Source</a>` : ''}</p></div>`).join('');
 }
