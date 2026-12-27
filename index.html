@@ -53,7 +53,10 @@ main{background:var(--plum)}
 #genbtn[aria-pressed=false],#sides button[aria-pressed=false]{opacity:.62;background:#ffffff14}
 #sides button::before,#genbtn::before{content:'\2713\a0';font-weight:700}
 #sides button[aria-pressed=false]::before,#genbtn[aria-pressed=false]::before{content:'\a0\a0\a0';}
-#gens.tight{display:none}
+/* this once hid the whole rail. tightRail() adds .tight whenever the rows are short on
+   screen, which on a phone is always, so the generation labels never appeared there at
+   all. The rule that belongs with .tight is further down: it drops the detail lines and
+   keeps the names. */
 #note{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;color:#fff;padding:24px;font-size:18px}
 aside{background:var(--bg);color:var(--ink);padding:20px;overflow:auto}
 aside .lands{margin:0 0 14px}aside .lands p{display:flex;flex-wrap:wrap;gap:4px 12px;margin:4px 0 0}aside .lands b{font-weight:600}aside .aside{display:block;margin-top:6px;opacity:.75}
@@ -188,6 +191,13 @@ aside .grab{display:none}
 #gens.tight b u,#gens.tight b s{display:none}
 #gens.tight b{font-size:11px;line-height:1.15}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+/* the colour bar runs across the top of the card, so the star sits on top of it */
+.card .fame{position:absolute;top:1px;left:5px;z-index:3;font-size:13px;line-height:1;color:#ffd978;text-shadow:0 0 3px #2a1025,0 1px 2px #2a1025;font-style:normal}
+.card .fame.iffy{color:#ffc93c99}
+.fameline{margin:12px 0 0;padding:11px 13px;border-radius:9px;background:#fff6dc;border:1px solid #f0d58a;font-size:14px;line-height:1.45;color:#4a3410}
+.fameline b{display:block;margin:0 0 4px;color:#7a5410}
+.fameline em{display:block;margin:6px 0 0;font-style:normal;color:#8a6a2a;font-size:13px}
+.fameline.iffy{background:#f7f2e6;border-color:#ded0ad}
 </style></head><body>
 <header><div class="wrap"><h1>Ramsey Weber family tree</h1><p id="count"></p><button id="opts" aria-expanded="false" aria-controls="tools">Search &amp; options</button></div></header>
 <div id="scrim" hidden></div>
@@ -206,5 +216,5 @@ aside .grab{display:none}
 <section class="tint"><div class="wrap"><h2>Take the tree elsewhere</h2><p class="lead">GEDCOM is the format that genealogy sites import. Save the text into a file ending in .ged before you upload it.</p><div class="acts"><button id="copyged">Copy GEDCOM</button><button id="saveged" hidden>Save as text file</button></div></div></section>
 
 <div id="toast" role="status" hidden><span></span></div>
-<script src="tree-data.js?v=cb264ca9"></script><script src="offline.js?v=a4374c62"></script><script src="layout.js?v=3e1fdd24"></script><script src="app.js?v=8dd32faf"></script>
+<script src="tree-data.js?v=77a527b9"></script><script src="offline.js?v=a4374c62"></script><script src="layout.js?v=3e1fdd24"></script><script src="app.js?v=2e126e27"></script>
 </body></html>
