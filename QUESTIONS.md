@@ -11,7 +11,7 @@ Margaret Jane Wright was born in Franklin on 8 September 1920, so her parents ma
 
 ## 2. Is Gladys (Kellams) Gibbs, 1904 to 1992, the same Gladys?
 
-A VINE cemetery record gives Gladys (Kellams) Gibbs, headstone 1904 to 1992, buried at Danville South Cemetery in Hendricks County. The maiden name matches, and a later marriage to a Gibbs would explain the surname. But 1904 would make her fifteen or sixteen when Margaret was born in 1920, and Hendricks County is some forty miles from Franklin, so this is a candidate and nothing more. It is not on her card. A death record naming her parents or her children would settle it.
+Probably not, on what is known now. A VINE cemetery record gives Gladys (Kellams) Gibbs, headstone 1904 to 1992, buried at Danville South Cemetery in Hendricks County, and the maiden name matches. Her age is no objection: she would have been fifteen or sixteen when Margaret was born in 1920, and Margaret herself married at fourteen, so young mothers run in this family. What tells against her is the source of her death notice. The Indiana Biography Index records her death on 2 November 1992 and cites DePauw Magazine, volume 57, Spring 1993, page 53, which is the alumni magazine of DePauw University at Greencastle. A DePauw graduate of about the class of 1926, living and buried forty miles from Franklin, does not sit easily with a daughter who married at fourteen in rural Kentucky in 1935. She is kept here as a named possibility, not on anyone's card. The Johnson County marriage index for 1882 to 1920 would settle it outright by naming Gladys Kellams' own parents.
 
 ## 3. Where were Ralph and Margaret living in April 1950?
 
