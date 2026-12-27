@@ -67,7 +67,8 @@ function sideSets() {
   }
   sideCache = { k: key, v: out }; return out;
 }
-function sideOff(id) { return store.get('side:' + id) === 'off'; }
+// A side named as 'quiet' in meta/tree starts hidden, so each parent's relatives see their own branch first.
+function sideOff(id) { const v = store.get('side:' + id); return v ? v === 'off' : id === D.meta.tree?.quiet; }
 function hiddenSide() {
   const off = new Set();
   for (const sd of sideSets()) if (sideOff(sd.id)) sd.set.forEach(x => off.add(x));
@@ -128,6 +129,7 @@ function draw() {
   if (!P()[focus]) focus = [store.get('focus'), D.meta.tree?.home, ids[0]].find(x => P()[x]);
   if (sel && !P()[sel]) sel = null;
   if (view !== 'all' && sel && !(sel in visible())) { view = 'all'; $('view').value = view; }
+  if (!linkRead) linkRead = readLink();
   VP = visible(); if (sel && !VP[sel]) sel = null;
   const shown = Object.keys(VP);
   L = Tree.layout(VP, F(), focus);
@@ -153,8 +155,8 @@ function draw() {
   $('world').innerHTML = `<svg width="${L.w}" height="${L.h}" aria-hidden="true">${s}</svg>${labels}${cards}`;
   if (had) card(had)?.focus({ preventScroll: true });
   setZoom(zoom);
-  if (!opened) { opened = true; if (matchMedia('(min-width:1000px)').matches) sel = focus; fit(); if (sel) { draw(); return; } }
-  gens(); sideBtns(); $('genbtn').setAttribute('aria-pressed', String(store.get('gens') !== 'off')); panel(); lists();
+  if (!opened) { opened = true; if (!sel && matchMedia('(min-width:1000px)').matches) sel = focus; fit(); if (sel) { draw(); return; } }
+  writeLink(); gens(); sideBtns(); $('genbtn').setAttribute('aria-pressed', String(store.get('gens') !== 'off')); panel(); lists();
 }
 const card = id => [...document.querySelectorAll('.card')].find(c => c.dataset.id === id);
 function setZoom(z, cx, cy) {
@@ -174,6 +176,22 @@ function center(id) { const q = L?.pos[id], st = $('stage'); if (!q) return;
   st.scrollTo({ left: q.x * zoom - st.clientWidth / 2 + $('size').offsetLeft, top: (q.y + Tree.H / 2) * zoom - h * (sheet ? .5 : .62) + $('size').offsetTop, behavior: 'auto' }); }
 function pick(id, move) { sel = id; if (!(id in visible())) { view = 'all'; $('view').value = view; } draw(); $('panel').scrollTop = 0; if (move) { if (zoom < .6) setZoom(.8); center(id); } }
 
+// ---------- how two people next to each other on a path are related
+function stepName(a, b) {
+  const pa = P()[a], pb = P()[b];
+  if (Tree.parentsOf(P(), F(), a).includes(b)) return pb.sex === 'f' ? 'mother' : pb.sex === 'm' ? 'father' : 'parent';
+  if (Tree.parentsOf(P(), F(), b).includes(a)) return pb.sex === 'f' ? 'daughter' : pb.sex === 'm' ? 'son' : 'child';
+  const mate = Tree.partnersOf(P(), F(), a).find(x => x.id === b);
+  if (mate) return mate.f.status === 'divorced' ? 'former spouse' : pb.sex === 'f' ? 'wife' : pb.sex === 'm' ? 'husband' : 'partner';
+  if (pa.parents && pa.parents === pb.parents) return pb.sex === 'f' ? 'sister' : pb.sex === 'm' ? 'brother' : 'sibling';
+  return 'relative';
+}
+function pathHtml(path) {
+  if (path.length < 3) return '';
+  const steps = path.slice(1).map((id, i) => `<li><small>${esc(stepName(path[i], id))}</small><button data-go="${esc(id)}">${esc(P()[id].name)}</button></li>`).join('');
+  return `<div class="path"><small>How you are connected, step by step</small><ol><li><button data-go="${esc(path[0])}">${esc(P()[path[0]].name)}</button></li>${steps}</ol></div>`;
+}
+
 // ---------- panel
 function panel() {
   const el = $('panel'), p = P()[sel]; el.hidden = !p; $('main').classList.toggle('solo', !p); if (!p) return;
@@ -192,11 +210,11 @@ function panel() {
   <div class="mix">${mix.map(([n, v]) => `<span style="--c:${dye(n)}">${n ? esc(n) : 'Unknown surname'} ${frac(v)}</span>`).join('')}</div>
   <div class="lands"><small>Where the lines go back to</small><p>${land.map(([n, v]) => `<span>${esc(n)} <b>${pc(v)}</b></span>`).join('')}</p>${land.some(([n]) => n === 'Alsace (France)') ? '<small class="aside">The Alsace villages are on the German border and their families were German-speaking.</small>' : ''}</div>
   <dl>${row('Birth surname', p.birthSurname)}${row('Born', [p.born, p.birthplace].filter(Boolean).join('\n'))}${p.died || p.deathplace ? row('Died', [p.died + (age(p.born, p.died) !== null ? ` (aged ${age(p.born, p.died)})` : ''), p.deathplace].filter(Boolean).join('\n')) : ''}${p.buried ? row('Buried', p.buried) : ''}${p.work ? row('Work', p.work) : ''}</dl>${p.notes ? `<div class="story">${esc(p.notes)}</div>` : ''}${pics.map(x => `<figure><img src="${x.src}" alt="${esc(x.cap || p.name)}" loading="lazy"><figcaption>${esc(x.cap || '')}</figcaption></figure>`).join('')}
-  ${path.length > 2 ? `<p class="path">${path.map(x => esc(P()[x].name)).join(' → ')}</p>` : ''}
+  ${pathHtml(path)}
   <div style="margin-top:12px">${facts ? `<p class="facts">${facts}</p>` : ''}${ps.length ? `<div class="kin"><small>Parents</small>${ps.map(link).join('')}</div>` : ''}
   ${pr.map(x => { const k = Tree.kidsOf(P(), x.fid), other = P()[x.id]; return `<div class="kin"><small>${other ? (x.f.status === 'divorced' ? 'Divorced from' : x.f.status === 'married' ? 'Married to' : 'Partner') : 'Children'}${x.f.date || x.f.place ? ` (married ${esc([x.f.date, x.f.place].filter(Boolean).join(', '))})` : ''}</small>${other ? link(x.id) : ''}${k.length ? `${other ? '<small>Children</small>' : ''}${k.map(link).join('')}` : ''}</div>`; }).join('')}
   ${sib.length ? `<div class="kin"><small>Siblings</small>${sib.map(link).join('')}</div>` : ''}${p.sources ? `<div class="kin src"><small>Sources</small>${src}</div>` : ''}</div>
-  ${sel !== focus ? '<div class="acts"><button class="go" data-do="focus">Show relations from here</button></div>' : ''}`;
+  <div class="acts">${sel !== focus ? '<button class="go" data-do="focus">Show relations from here</button>' : ''}<button data-do="copy">Copy link to this person</button></div>`;
 }
 const pc = v => v >= .9995 ? '100%' : (Math.round(v * 1000) / 10) + '%';
 const frac = v => ({ 1: 'only', .5: '½', .25: '¼', .75: '¾', .125: '⅛', .375: '⅜', .625: '⅝', .875: '⅞' })[v] || Math.round(v * 1000) / 10 + '%';
@@ -219,6 +237,41 @@ function lists() {
 function side() {
   $('qs').innerHTML = Object.entries(D.questions).sort((a, b) => a[1].order - b[1].order).map(([k, q]) => `<li><label class="${q.done ? 'did' : ''}"><input type="checkbox" id="q-${esc(k)}" data-q="${esc(k)}"${q.done ? ' checked' : ''}><span><b>${esc(q.ask)}</b>${esc(q.why)}</span></label></li>`).join('') || '<li>No open questions.</li>';
   $('log').innerHTML = Object.values(D.log).sort((a, b) => a.order - b.order).map(x => `<div><b>${esc(x.title)}</b>${esc(x.detail)}${/^https:\/\//.test(x.link) ? ` <a href="${esc(x.link)}">Record</a>` : ''}</div>`).join('');
+}
+
+// ---------- shareable links
+// The address carries who is selected, whose relations are shown, the view and which sides are open,
+// so a link opens the page exactly as the sender left it.
+let linkRead = false;
+// Records arrive in several documents, so a person named in the link may not be loaded on the first draw.
+// Returns true once there is nothing left to wait for.
+function readLink() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (![...h].length) return true;
+  const f = h.get('f'), p = h.get('p'), v = h.get('v');
+  if (P()[f]) focus = f;
+  if (P()[p]) sel = p;
+  if (['all', 'wide', 'near', 'line'].includes(v)) view = v;
+  if (h.has('off')) {
+    const off = new Set(h.get('off').split(',').filter(Boolean));
+    for (const sd of sideSets()) store.set('side:' + sd.id, off.has(sd.id) ? 'off' : 'on');
+  }
+  return (!p || !!P()[p]) && (!f || !!P()[f]);
+}
+function linkFor(id) {
+  const h = new URLSearchParams();
+  if (id) h.set('p', id);
+  if (focus) h.set('f', focus);
+  if (view !== 'all') h.set('v', view);
+  const off = sideSets().filter(sd => sideOff(sd.id)).map(sd => sd.id);
+  if (sideSets().length === 2) h.set('off', off.join(''));
+  return location.origin + location.pathname + '#' + h;
+}
+function writeLink() { if (!linkRead) return; try { history.replaceState(null, '', linkFor(sel)); } catch {} }
+async function copyLink() {
+  const u = linkFor(sel);
+  try { await navigator.clipboard.writeText(u); toast('Link copied. It opens on this person.'); }
+  catch { toast(u); }
 }
 
 // ---------- messages
@@ -250,7 +303,7 @@ $('copyged').onclick = async () => { if (!P()) return; try { await navigator.cli
 document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
   if (d.id && !moved) pick(d.id, matchMedia('(max-width:999px)').matches); else if (d.go) pick(d.go, true);
-  else if (d.do === 'focus') { focus = sel; store.set('focus', focus); draw(); } else if (t.id === 'shut') { sel = null; draw(); }
+  else if (d.do === 'focus') { focus = sel; store.set('focus', focus); draw(); } else if (d.do === 'copy') copyLink(); else if (t.id === 'shut') { sel = null; draw(); }
 });
 document.addEventListener('change', e => { const k = e.target.dataset?.q; if (k) save([['questions', k, { ...D.questions[k], done: e.target.checked }]], e.target.checked ? 'Marked as answered' : 'Marked as open'); });
 $('view').onchange = e => { view = e.target.value; if (!(sel in visible())) sel = null; e.target.blur(); draw(); fit(view !== 'all'); };
