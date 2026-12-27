@@ -37,7 +37,8 @@ const relText = id => id === focus ? 'Starting person' : rel(id).t;
 const yr = s => { const y = Tree.year(s); return y ? (/\b(bef|before)\b/i.test(s) ? 'before ' : /\b(aft|after)\b/i.test(s) ? 'after ' : /\b(abt|about|c|circa|probably|or)\b/i.test(s) ? 'c. ' : '') + y : ''; };
 const dates = p => { const b = yr(p.born), d = yr(p.died); return b && d ? `${b} – ${d}` : b ? `Born ${b}` : d ? `Died ${d}` : p.died ? 'Died, date not known' : 'No dates yet'; };
 const town = s => { const a = String(s || '').split(',').map(x => x.trim()).filter(Boolean), b = a.filter((x, i) => !i && a.length < 3 || !/county|township/i.test(x)); return b.slice(0, 2).join(', ') || String(s || ''); };
-const face = p => (p.pics || []).find(x => x.face);
+const PICRANK = { face: 0, photo: 1, grave: 2, doc: 3, shot: 4 };
+const face = p => (p.pics || []).find(x => x.face || x.kind === 'face');
 const okPic = x => /^photos\/[\w.-]+$/.test(x?.src || '');
 // Whole days between two full dates, as a finished number of years, or null.
 function age(b, d) { const f = s => { const t = Date.parse(s); return /\b[A-Z][a-z]+\.? \d{1,2}, \d{4}\b/.test(s || '') && !/\bor\b|about/i.test(s) && !isNaN(t) ? new Date(t) : null; }; const x = f(b), y = f(d); if (!x || !y) return null; let n = y.getFullYear() - x.getFullYear(); if (y.getMonth() < x.getMonth() || (y.getMonth() === x.getMonth() && y.getDate() < x.getDate())) n--; return n >= 0 ? n : null; }
@@ -216,7 +217,7 @@ function panel() {
   const ps = Tree.parentsOf(P(), F(), sel), pr = Tree.partnersOf(P(), F(), sel), sib = p.parents ? Tree.kidsOf(P(), p.parents).filter(x => x !== sel) : [];
   const row = (k, v) => `<dt>${k}</dt><dd>${v ? esc(v) : '<span class="blank">not known yet</span>'}</dd>`;
   const src = esc(p.sources).replace(/https:\/\/[^\s<&]+/g, u => `<a href="${u}">${u}</a>`);
-  const path = sel !== focus ? rel(sel).path : [], pics = (p.pics || []).filter(okPic).sort((a, b) => !!b.face - !!a.face), top = pics.find(x => x.face); if (top) pics.shift();
+  const path = sel !== focus ? rel(sel).path : [], pics = (p.pics || []).filter(okPic).sort((a, b) => (PICRANK[a.kind] ?? 1) - (PICRANK[b.kind] ?? 1) || !!b.face - !!a.face), top = pics.find(x => x.face || x.kind === 'face'); if (top) pics.shift();
   const nk = pr.reduce((n, x) => n + Tree.kidsOf(P(), x.fid).length, 0), pos = p.parents ? Tree.kidsOf(P(), p.parents) : [], born = pos.every(x => Tree.year(P()[x].born));
   const facts = [pos.length > 1 && (born ? `Child ${pos.indexOf(sel) + 1} of ${pos.length} in this tree` : `One of ${pos.length} children in this tree`), nk && `${nk} ${nk === 1 ? 'child' : 'children'}`].filter(Boolean).join(' · ');
   const mix = Object.entries(Tree.weave(P(), F(), sel)).sort((a, b) => b[1] - a[1]);
@@ -226,7 +227,7 @@ function panel() {
   ${top ? `<img class="face" src="${top.src}" alt="${esc(p.name)}">` : ''}<h2>${esc(p.name)}</h2><p class="rel">${sel === focus ? 'Relations are shown from here' : esc(rel(sel).t) + ' of ' + esc(P()[focus].name)}</p>
   <div class="mix">${mix.map(([n, v]) => `<span style="--c:${dye(n)}">${n ? esc(n) : 'Unknown surname'} ${frac(v)}</span>`).join('')}</div>
   <div class="lands"><small>Where the lines go back to</small><p>${land.map(([n, v]) => `<span>${esc(n)} <b>${pc(v)}</b></span>`).join('')}</p>${land.some(([n]) => n === 'Alsace (France)') ? '<small class="aside">The Alsace villages are on the German border and their families were German-speaking.</small>' : ''}</div>
-  <dl>${row('Birth surname', p.birthSurname)}${row('Born', [p.born, p.birthplace].filter(Boolean).join('\n'))}${p.died || p.deathplace ? row('Died', [p.died + (age(p.born, p.died) !== null ? ` (aged ${age(p.born, p.died)})` : ''), p.deathplace].filter(Boolean).join('\n')) : ''}${p.buried ? row('Buried', p.buried) : ''}${p.work ? row('Work', p.work) : ''}</dl>${p.notes ? `<div class="story">${esc(p.notes)}</div>` : ''}${pics.map(x => `<figure><img src="${x.src}" alt="${esc(x.cap || p.name)}" loading="lazy"><figcaption>${esc(x.cap || '')}</figcaption></figure>`).join('')}
+  <dl>${row('Birth surname', p.birthSurname)}${row('Born', [p.born, p.birthplace].filter(Boolean).join('\n'))}${p.died || p.deathplace ? row('Died', [p.died + (age(p.born, p.died) !== null ? ` (aged ${age(p.born, p.died)})` : ''), p.deathplace].filter(Boolean).join('\n')) : ''}${p.buried ? row('Buried', p.buried) : ''}${p.work ? row('Work', p.work) : ''}</dl>${p.notes ? `<div class="story">${esc(p.notes)}</div>` : ''}${pics.map(x => `<figure class="k-${esc(x.kind || '')}"><img src="${x.src}" alt="${esc(x.cap || p.name)}" loading="lazy"><figcaption>${esc(x.cap || '')}</figcaption></figure>`).join('')}
   ${pathHtml(path)}
   <div style="margin-top:12px">${facts ? `<p class="facts">${facts}</p>` : ''}${ps.length ? `<div class="kin"><small>Parents</small>${ps.map(link).join('')}</div>` : ''}
   ${pr.map(x => { const k = Tree.kidsOf(P(), x.fid), other = P()[x.id]; return `<div class="kin"><small>${other ? (x.f.status === 'divorced' ? 'Divorced from' : x.f.status === 'married' ? 'Married to' : 'Partner') : 'Children'}${x.f.date || x.f.place ? ` (married ${esc([x.f.date, x.f.place].filter(Boolean).join(', '))})` : ''}</small>${other ? link(x.id) : ''}${k.length ? `${other ? '<small>Children</small>' : ''}${k.map(link).join('')}` : ''}</div>`; }).join('')}
