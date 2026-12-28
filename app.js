@@ -767,7 +767,7 @@ function panel() {
   el.innerHTML = `<div class="grab" aria-hidden="true"></div><div class="sw" style="background:${band(sel)}"></div><button id="shut" aria-label="Close" data-name="${esc(p.name)}">×</button>
   ${top ? `<button class="open" data-pic="0"><img class="face" src="${top.src}" alt="${esc(top.cap || p.name)}"></button>` : ''}<h2>${esc(p.name)}</h2><p class="rel">${sel === focus ? 'Relations are shown from here' : esc(relPhrase(sel))}</p>
   ${lineBox(p)}
-  <dl>${row('Birth surname', p.birthSurname)}${row('Born', [p.born, p.bpq && p.birthplace ? 'probably ' + p.birthplace : p.birthplace].filter(Boolean).join('\n'))}${p.died || p.deathplace ? row('Died', [p.died + (age(p.born, p.died) !== null ? ` (aged ${age(p.born, p.died)})` : ''), p.deathplace].filter(Boolean).join('\n')) : ''}${p.buried ? row('Buried', p.buried) : ''}${p.work ? row('Work', p.work) : ''}</dl>
+  <dl>${row('Birth surname', p.birthSurname)}${row('Born', [p.born, p.bpq && p.birthplace ? 'probably ' + p.birthplace : p.birthplace].filter(Boolean).join('\n'))}${p.died || p.deathplace ? row('Died', [p.died + (age(p.born, p.died) !== null ? ` (aged ${age(p.born, p.died)})` : ''), p.deathplace].filter(Boolean).join('\n')) : ''}${p.buried ? row('Buried', p.buried).replace('</dd>', yardOf(p) ? `<button class="tomap" data-grave="${esc(sel)}">See it on the map</button></dd>` : '</dd>') : ''}${p.work ? row('Work', p.work) : ''}</dl>
   <div style="margin-top:12px">${facts ? `<p class="facts">${facts}</p>` : ''}${ps.length ? `<div class="kin"><small>Parents</small>${ps.map(link).join('')}</div>` : ''}
   ${pr.map(x => { const k = Tree.kidsOf(P(), x.fid), other = P()[x.id]; return `<div class="kin"><small>${other ? (x.f.status === 'divorced' ? 'Divorced from' : x.f.status === 'married' ? 'Married to' : x.f.status === 'apart' ? 'Separated from' : 'Partner') : 'Children'}${x.f.date || x.f.place ? ` (married ${esc([x.f.date, x.f.place].filter(Boolean).join(', '))})` : ''}</small>${other ? link(x.id) : ''}${k.length ? `${other ? '<small>Children</small>' : ''}${k.map(link).join('')}` : ''}</div>`; }).join('')}
   ${sib.length ? `<div class="kin"><small>Siblings</small>${sib.map(link).join('')}</div>` : ''}</div>
@@ -1452,7 +1452,7 @@ $('totree').onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
 // ---------- Explore: things to do with the tree besides the chart
 // One section under the chart with a row of tabs. Only the open tab is ever worked out, and every
 // tab answers for whoever "Show relations to" names, the same person the side buttons answer for.
-const TABS = { album: 'Photo album', map: 'Where they lived', story: 'Stories', kin: 'How are we related?', fame: 'Famous names', sea: 'Who crossed the ocean', day: 'On this day', best: 'Family records', sheet: 'Share a picture' };
+const TABS = { album: 'Photo album', map: 'Where they lived', graves: 'Where they\u2019re buried', story: 'Stories', kin: 'How are we related?', fame: 'Famous names', sea: 'Who crossed the ocean', day: 'On this day', best: 'Family records', sheet: 'Share a picture' };
 const X = { tab: 'album', a: null, b: null, day: null, kind: 'people', all: false, who: null, key: '', blob: null };
 const first = i => P()[i].call || P()[i].name.replace(/^(sir|lady|lord|dr\.?|rev\.?)\s+/i, '').split(' ')[0];
 const whose = i => `${first(i)}'s`;
@@ -1553,6 +1553,14 @@ const T = {
     <div id="maplist"></div>
     <p class="fine">Drawn from births, weddings, children\u2019s births, censuses and deaths. Between two records a person stays where they were last found. Ancestors whose link is not proven are left out, and so are places known only to a state or a country.</p>`;
   },
+  graves() {
+    return `<p id="mapsay" class="mapsay" aria-live="polite">Loading the map\u2026</p>
+    <div class="chips">${xBtn('gwho-anc', 'Direct ancestors', !X.gall)}${xBtn('gwho-all', 'Whole family', !!X.gall)}</div>
+    <div class="mapbox" id="mapbox"><svg id="mapsvg" role="img" aria-label="Map of where ${esc(whose(focus))} family is buried"><g id="mapland"></g><g id="mapway"></g><g id="mapdots"></g></svg><div class="mapzoom"><button data-x="mapin" aria-label="Zoom in">+</button><button data-x="mapout" aria-label="Zoom out">\u2212</button></div></div>
+    <div class="chips" id="mapgo"></div>
+    <div id="maplist"></div>
+    <p class="fine">A solid dot is the cemetery itself. A ring means the exact spot isn\u2019t known, so it sits in the middle of the town or county. Graves known only to a state or a country are left out, and so are ancestors whose link is not proven. Cemetery positions come from the US Geological Survey.</p>`;
+  },
   sea() {
     const list = [...ancestorsOf(focus)].filter(([i]) => { const p = P()[i], b = p.birthplace || '', e = p.deathplace || '', y = Tree.year(p.died) || Tree.year(p.born) + 40; return OLDW.test(b) && !NEWW.test(b) && NEWW.test(e) && y > 1600; }).sort((x, y) => x[1] - y[1]);
     if (!list.length) return `<p>No ancestor of ${esc(first(focus))} is recorded as born in Europe and buried in America yet.</p>`;
@@ -1570,7 +1578,7 @@ const T = {
     const names = ({ who: w }) => esc(P()[w[0]].name) + (w.length === 2 ? ' and ' + esc(P()[w[1]].name) : w.length > 2 ? ` and ${w.length - 1} others` : '');
     const of = k => all.filter(e => KIND[k](e.x)), list = of(X.kind).sort((a, b) => near(a.i) - near(b.i)), n = X.all ? list.length : 12;
     return `<div class="chips">${[['people', 'People and places'], ['marriage', 'Marriages'], ['obituary', 'Obituaries'], ['grave', 'Graves'], ['doc', 'Other records']].filter(([k]) => k === X.kind || of(k).length).map(([k, t]) => xBtn('kind-' + k, `${t} (${of(k).length})`, X.kind === k)).join('')}</div>
-    ${list.length ? `<div class="album">${(X.list = list).slice(0, n).map((e, k) => [e, e.i, e.x, k]).map(([e, i, x, k]) => `<button data-look="${k}"${/^(doc|shot)$/.test(x.kind) ? ' class="paper"' : ''}><img src="${x.src}" alt="${esc(x.cap || P()[i].name)}" loading="lazy">${isPaper(x) ? `<strong>${esc(docName(x))}</strong>` : ''}<b>${names(e)}</b><small>${esc(relText(i))}</small>${x.kind === 'grave' && yardOf(P()[i]) ? `<small>${esc(yardOf(P()[i]))}</small>` : ''}</button>`).join('')}</div>${list.length > n ? `<div class="acts">${xBtn('more', `Show all ${list.length}`)}</div>` : ''}` : `<p>No pictures of this kind in ${esc(whose(focus))} family yet.</p>`}`;
+    ${list.length ? `<div class="album">${(X.list = list).slice(0, n).map((e, k) => [e, e.i, e.x, k]).map(([e, i, x, k]) => `<button data-look="${k}"${/^(doc|shot)$/.test(x.kind) || x.whole ? ' class="paper"' : ''}><img src="${x.src}" alt="${esc(x.cap || P()[i].name)}" loading="lazy">${isPaper(x) ? `<strong>${esc(docName(x))}</strong>` : ''}<b>${names(e)}</b><small>${esc(relText(i))}</small>${x.kind === 'grave' && yardOf(P()[i]) ? `<small>${esc(yardOf(P()[i]))}</small>` : ''}</button>`).join('')}</div>${list.length > n ? `<div class="acts">${xBtn('more', `Show all ${list.length}`)}</div>` : ''}` : `<p>No pictures of this kind in ${esc(whose(focus))} family yet.</p>`}`;
   },
   story() {
     // direct ancestors only, and only the ones with a real story to tell
@@ -1614,16 +1622,17 @@ let geo = null, geoFile = null, mapWho = null, mapTimer = 0, mapPlace = -1;
 window.MAPDATA = o => { geo = o; };
 const REGION = { all: ['Whole map', 230, 311.1, 1230, 420], us: ['America', 300, 511.1, 265, 200], uk: ['Britain and Ireland', 1205, 281.1, 150, 165], de: ['German villages', 1409.6, 450.8, 7, 5.4] };
 function mapFit(k) { // a region, widened to the shape of the box it is shown in
-  const b = $('mapbox').getBoundingClientRect(), [, x, y, w, h] = REGION[k], r = b.width / b.height, W = Math.max(w, h * r), H = W / r;
+  const b = $('mapbox').getBoundingClientRect(), [, x, y, w, h] = REGION[k] || X.regs[k], r = b.width / b.height, W = Math.max(w, h * r), H = W / r;
   X.vb = [x + w / 2 - W / 2, y + h / 2 - H / 2, W, H]; X.region = k; mapView();
 }
 function mapView() {
-  const v = X.vb; if (!v || !$('mapsvg')) return; $('mapsvg').setAttribute('viewBox', v.map(n => n.toFixed(2)).join(' '));
-  for (const b of $('mapgo').children) b.setAttribute('aria-pressed', b.dataset.x === 'map-' + X.region); mapDots();
+  const v = X.vb; if (!v || X.tab !== 'map' && X.tab !== 'graves' || !$('mapsvg')) return; $('mapsvg').setAttribute('viewBox', v.map(n => n.toFixed(2)).join(' '));
+  for (const b of $('mapgo').children) b.setAttribute('aria-pressed', b.dataset.x === 'map-' + X.region);
+  $('mapsvg').classList.toggle('close', v[2] < 45); X.tab === 'graves' ? graveDots() : mapDots();
 }
 function mapZoom(by, cx, cy) {
-  const v = X.vb, b = $('mapbox').getBoundingClientRect(), fx = cx === undefined ? .5 : (cx - b.left) / b.width, fy = cy === undefined ? .5 : (cy - b.top) / b.height, w = Math.min(1500, Math.max(6, v[2] * by)), h = w * b.height / b.width;
-  X.vb = [v[0] + (v[2] - w) * fx, v[1] + (v[3] - h) * fy, w, h]; X.region = ''; mapView();
+  const v = X.vb, b = $('mapbox').getBoundingClientRect(), fx = cx === undefined ? .5 : (cx - b.left) / b.width, fy = cy === undefined ? .5 : (cy - b.top) / b.height, w = Math.min(1500, Math.max(X.tab === 'graves' ? .8 : 6, v[2] * by)), h = w * b.height / b.width;
+  X.vb = [v[0] + (v[2] - w) * fx, v[1] + (v[3] - h) * fy, w, h]; X.region = ''; mapSoon();
 }
 function mapPeople() { // ancestors whose place on the tree is not in doubt, with the years they lived
   const key = focus + '|' + Object.keys(P()).length; if (mapWho?.key === key) return mapWho.v;
@@ -1633,28 +1642,82 @@ function mapPeople() { // ancestors whose place on the tree is not in doubt, wit
   mapWho = { key, v }; return v;
 }
 const spot = (e, y) => { if (!e.t) return -1; let k = -1; for (let n = 0; n < e.t.length && e.t[n] <= y; n += 2) k = n; return k; };
+// Dots for either map. at: place number -> the people there. Places too close together to tell apart share one dot.
+function paintDots(at, pts, px, soft = () => false, call = c => pts[c[0]][2].split(',')[0]) {
+  const l = [], size = n => Math.min(26, 2.6 * Math.sqrt(n));
+  for (const [n, es] of [...at].sort((a, b) => b[1].length - a[1].length)) { const [x, yy] = pts[n], hit = l.find(c => Math.hypot(pts[c[0]][0] - x, pts[c[0]][1] - yy) < px * (17 + size(c[1].length))); if (hit) { hit[1].push(...es); hit[2]++; hit[3].push(n); } else l.push([n, [...es], 1, [n]]); }
+  l.sort((a, b) => b[1].length - a[1].length); X.maps = l; if (mapPlace >= 0 && !l.some(c => c[0] === mapPlace)) mapPlace = -1;
+  // a name goes beside its dot, on whichever side has room, and is left off if it would cover another dot or name
+  const vb = X.vb, seen = l.filter(([n]) => pts[n][0] > vb[0] && pts[n][0] < vb[0] + vb[2] && pts[n][1] > vb[1] && pts[n][1] < vb[1] + vb[3]), box = new Map(l.map(([n, es]) => { const [x, yy] = pts[n], r = (6 + size(es.length)) * px; return [n, [x - r, yy - r, x + r, yy + r]]; })), taken = [...box.values()], names = new Map();
+  for (const c of [...l.filter(c => c[0] === mapPlace), ...seen.slice(0, vb[2] < 60 ? 14 : 8)]) { const [n, es] = c; if (names.has(n)) continue; const [x, yy] = pts[n], r = (10 + size(es.length)) * px, w = call(c).length * 7 * px;
+    for (const side of [1, -1]) { const a = side > 0 ? x + r : x - r - w, b = [a, yy - 8 * px, a + w, yy + 8 * px]; if (a < vb[0] || a + w > vb[0] + vb[2] || taken.some(t => t !== box.get(n) && t[0] < b[2] && t[2] > b[0] && t[1] < b[3] && t[3] > b[1])) continue; taken.push(b); names.set(n, side); break; } }
+  $('mapdots').innerHTML = l.map(c0 => { const [n, es, , all] = c0, [x, yy] = pts[n], c = {}, side = names.get(n); es.forEach(e => c[e.c] = (c[e.c] || 0) + 1); const h = Object.entries(c).sort((a, b) => b[1] - a[1])[0][0], r = (4.5 + size(es.length)) * px;
+    return `<g data-spot="${n}" class="${n === mapPlace ? 'on' : ''}${all.every(soft) ? ' ring' : ''}"><circle cx="${x}" cy="${yy}" r="${Math.max(r, 15 * px).toFixed(3)}" fill="transparent"/><circle class="dot" cx="${x}" cy="${yy}" r="${r.toFixed(3)}" style="--c:${h}" stroke-width="${(1.5 * px).toFixed(3)}"/>${es.length > 2 ? `<text x="${x}" y="${yy}" font-size="${(11 * px).toFixed(3)}" dy=".35em">${es.length}</text>` : ''}${side ? `<text class="where" x="${(x + side * (r + 4 * px)).toFixed(3)}"${side < 0 ? ' style="text-anchor:end"' : ''} y="${yy}" font-size="${(12.5 * px).toFixed(3)}" stroke-width="${(3 * px).toFixed(3)}" dy=".35em">${esc(call(c0))}</text>` : ''}</g>`; }).join('');
+  return l;
+}
 function mapDots() {
   if (!geo || !$('mapdots')) return;
   const y = X.y, at = new Map(), px = X.vb[2] / $('mapbox').getBoundingClientRect().width, live = mapPeople().filter(e => e.from <= y && e.to >= y); let lost = 0, ways = '';
   for (const e of live) { const k = spot(e, y); if (k < 0) { lost++; continue; } const n = e.t[k + 1]; (at.get(n) || at.set(n, []).get(n)).push(e);
     if (k && y - e.t[k] < 12) { const a = geo.p[e.t[k - 1]], b = geo.p[n], dx = b[0] - a[0], dy = b[1] - a[1]; if (Math.hypot(dx, dy) > px * 14) ways += `<path d="M${a[0]} ${a[1]}Q${a[0] + dx / 2 + dy * .16} ${a[1] + dy / 2 - Math.abs(dx) * .16} ${b[0]} ${b[1]}" stroke="${e.c}" stroke-width="${(2 * px).toFixed(2)}"/>`; } }
-  const l = []; for (const [n, es] of [...at].sort((a, b) => b[1].length - a[1].length)) { const [x, yy] = geo.p[n], hit = l.find(c => Math.hypot(geo.p[c[0]][0] - x, geo.p[c[0]][1] - yy) < px * (17 + 2.6 * Math.sqrt(c[1].length))); if (hit) { hit[1].push(...es); hit[2]++; } else l.push([n, [...es], 1]); }
-  l.sort((a, b) => b[1].length - a[1].length); X.maps = l; if (mapPlace >= 0 && !l.some(c => c[0] === mapPlace)) mapPlace = -1;
-  // a name goes beside its dot, on whichever side has room, and is left off if it would cover another dot or name
-  const vb = X.vb, taken = l.map(([n, es]) => { const [x, yy] = geo.p[n], r = (6 + 2.6 * Math.sqrt(es.length)) * px; return [x - r, yy - r, x + r, yy + r]; }), names = new Map();
-  for (const [n, es] of [...l.filter(c => c[0] === mapPlace), ...l.slice(0, vb[2] < 60 ? 14 : 8)]) { if (names.has(n)) continue; const [x, yy] = geo.p[n], r = (10 + 2.6 * Math.sqrt(es.length)) * px, w = geo.p[n][2].split(',')[0].length * 7 * px, own = taken[l.findIndex(c => c[0] === n)];
-    for (const side of [1, -1]) { const a = side > 0 ? x + r : x - r - w, box = [a, yy - 8 * px, a + w, yy + 8 * px]; if (a < vb[0] || a + w > vb[0] + vb[2] || taken.some(t => t !== own && t[0] < box[2] && t[2] > box[0] && t[1] < box[3] && t[3] > box[1])) continue; taken.push(box); names.set(n, side); break; } }
-  $('mapway').innerHTML = ways;
-  $('mapdots').innerHTML = l.map(([n, es]) => { const [x, yy] = geo.p[n], c = {}, side = names.get(n); es.forEach(e => c[e.c] = (c[e.c] || 0) + 1); const h = Object.entries(c).sort((a, b) => b[1] - a[1])[0][0], r = (4.5 + 2.6 * Math.sqrt(es.length)) * px;
-    return `<g data-spot="${n}"${n === mapPlace ? ' class="on"' : ''}><circle cx="${x}" cy="${yy}" r="${Math.max(r, 15 * px).toFixed(2)}" fill="transparent"/><circle class="dot" cx="${x}" cy="${yy}" r="${r.toFixed(2)}" fill="${h}" stroke-width="${(1.5 * px).toFixed(2)}"/>${es.length > 2 ? `<text x="${x}" y="${yy}" font-size="${(11 * px).toFixed(2)}" dy=".35em">${es.length}</text>` : ''}${side ? `<text class="where" x="${(x + side * (r + 4 * px)).toFixed(2)}"${side < 0 ? ' style="text-anchor:end"' : ''} y="${yy}" font-size="${(12.5 * px).toFixed(2)}" stroke-width="${(3 * px).toFixed(2)}" dy=".35em">${esc(geo.p[n][2].split(',')[0])}</text>` : ''}</g>`; }).join('');
+  const l = paintDots(at, geo.p, px); $('mapway').innerHTML = ways;
   $('mapn').textContent = y; $('mapy').value = y;
   $('mapsay').innerHTML = live.length ? `In <b>${y}</b>, ${live.length} of ${esc(whose(focus))} known ancestors were alive${live.length - lost ? `, in ${at.size} place${at.size === 1 ? '' : 's'}` : ''}.${lost ? ` For ${lost} of them nobody recorded where.` : ''}` : `No ancestor of ${esc(first(focus))} is known from ${y}.`;
   mapList();
 }
+// ---------- the burial map
+// geo.g holds one entry for each burial ground: x, y, name, how exact it is (2 the ground itself, 1 a named ground
+// somewhere near, 0 only a town or county), place, county, latitude and longitude, and who lies there.
+let graveWho = null, listTimer = 0, graveBusy = false, viewDue = 0;
+const mapSoon = () => { viewDue ||= requestAnimationFrame(() => { viewDue = 0; graveBusy = true; mapView(); graveBusy = false; }); }; // while dragging: once a frame
+function graveSets() {
+  const key = `${focus}|${!!X.gall}|${Object.keys(P()).length}`; if (graveWho?.key === key) return graveWho;
+  const kin = X.gall ? kinSet() : null, anc = X.gall ? null : new Set([...ancestorsOf(focus).keys()].filter(i => i !== focus && !shaky(rel(i).path))), v = [];
+  geo.g.forEach((g, n) => { const who = g[7].filter(i => P()[i] && i !== focus && (anc ? anc.has(i) : !kin || kin.has(i))).sort((a, b) => near(a) - near(b)); if (who.length) v.push({ n, who }); });
+  // the counties with the most graves become the shortcuts under the map
+  const co = {}; v.forEach(e => { const c = geo.g[e.n][5]; if (c) (co[c] ||= []).push(e); }); X.regs = {};
+  const many = e => e.reduce((t, x) => t + x.who.length, 0);
+  Object.entries(co).sort((a, b) => many(b[1]) - many(a[1])).slice(0, 5).forEach(([c, es], k) => { const xs = es.map(e => geo.g[e.n][0]), ys = es.map(e => geo.g[e.n][1]), x = Math.min(...xs) - .7, y = Math.min(...ys) - .7; X.regs['c' + k] = [c, x, y, Math.max(...xs) + .7 - x, Math.max(...ys) + .7 - y]; });
+  return graveWho = { key, v, at: new Map(v.map(e => [e.n, e.who.map(i => ({ i, c: hues(i).c[0] }))])) };
+}
+function graveDots() {
+  if (!geo || !$('mapdots')) return;
+  const { v, at } = graveSets(), px = X.vb[2] / $('mapbox').getBoundingClientRect().width;
+  // only what can be seen, and a little round it: the whole family has nearly two thousand burial places
+  const vb = X.vb, m = vb[2] * .15, here = new Map([...at].filter(([n]) => { const g = geo.g[n]; return g[0] > vb[0] - m && g[0] < vb[0] + vb[2] + m && g[1] > vb[1] - m && g[1] < vb[1] + vb[3] + m; }));
+  // several places under one dot go by their county, not by whichever happens to be the biggest
+  paintDots(here, geo.g, px, n => geo.g[n][3] < 2, ([n, , k, all]) => { const c = {}; if (k > 1) all.forEach(x => { const t = geo.g[x][5]; if (t) c[t] = (c[t] || 0) + at.get(x).length; }); const t = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; return (t && k > 1 && new Set(all.map(x => geo.g[x][2])).size > 1 ? t[0] : geo.g[n][2]).split(',')[0]; }); clearTimeout(listTimer); graveBusy ? listTimer = setTimeout(graveList, 160) : graveList();
+}
+function graveSay() {
+  const { v } = graveSets(), t = v.reduce((a, e) => a + e.who.length, 0), yards = v.filter(e => geo.g[e.n][3] === 2), k = yards.reduce((a, e) => a + e.who.length, 0);
+  $('mapsay').innerHTML = t ? `<b>${t.toLocaleString()}</b> of ${esc(whose(focus))} ${X.gall ? 'family' : 'direct ancestors'} ${t === 1 ? 'is' : 'are'} on this map.${k ? ` ${k.toLocaleString()} of them ${k === 1 ? 'is' : 'are'} shown at the cemetery itself.` : ''} Tap a dot to see who is buried there.` : `No burial place is known yet for ${esc(whose(focus))} ${X.gall ? 'family' : 'direct ancestors'}.`;
+}
+function graveList() {
+  if (X.tab !== 'graves' || !$('maplist')) return;
+  const { v, at } = graveSets(), vb = X.vb, on = (X.maps || []).find(c => c[0] === mapPlace), inView = v.filter(({ n }) => { const g = geo.g[n]; return g[0] > vb[0] && g[0] < vb[0] + vb[2] && g[1] > vb[1] && g[1] < vb[1] + vb[3]; });
+  const l = (on ? v.filter(e => on[3].includes(e.n)) : inView).sort((a, b) => (b.n === X.ground) - (a.n === X.ground) || near(a.who[0]) - near(b.who[0])), top = X.all ? l.length : 6;
+  X.list = [];
+  const person = i => { const p = P()[i], pic = (p.pics || []).find(x => x.kind === 'grave' && okPic(x)), fg = /findagrave\.com\/memorial\/(\d+)/.exec(p.sources || ''); if (pic) X.list.push({ i, x: pic });
+    return `<li${pic ? ' class="stone"' : ''}>${pic ? `<button data-look="${X.list.length - 1}"><img src="${pic.src}" alt="Grave of ${esc(p.name)}" loading="lazy"></button>` : ''}<div>${go(i)}<small>${esc(relText(i))}. ${esc(dates(p))}</small>${fg ? `<a href="https://www.findagrave.com/memorial/${fg[1]}" target="_blank" rel="noopener">Find a Grave</a>` : ''}</div></li>`; };
+  $('maplist').innerHTML = l.length ? `<h3 class="here">${on ? 'Buried here' : 'Burial places in view'}</h3><ul class="spots">${l.slice(0, top).map(({ n, who }) => { const g = geo.g[n], named = g[3] > 0, open = n === X.ground, m = X.gmore ? who.length : 12, map = g[3] === 2 ? g[6] : named ? `${g[2]}, ${g[4]}` : '';
+    return `<li><button data-ground="${n}" aria-expanded="${open}"><i${g[3] < 2 ? ' class="ring"' : ''} style="--c:${at.get(n)[0].c}"></i><span>${esc(g[2])}<small>${named ? esc(g[4]) + (g[3] === 1 ? '. Exact spot not known' : '') : 'Cemetery not recorded'}</small></span><b>${who.length}</b></button>${open ? `${map ? `<p class="way"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(map)}" target="_blank" rel="noopener">${g[3] === 2 ? 'Directions' : 'Look for it on Google Maps'}</a></p>` : ''}<ul>${who.slice(0, m).map(person).join('')}</ul>${who.length > m ? `<div class="acts">${xBtn('gmore', `Show all ${who.length} people`)}</div>` : ''}` : ''}</li>`; }).join('')}</ul>${l.length > top || on ? `<div class="acts">${l.length > top ? xBtn('gravemore', `Show all ${l.length} places`) : ''}${on ? xBtn('graveback', 'Back to every place in view') : ''}</div>` : ''}` : '<p>No graves in this part of the map.</p>';
+}
+function graveOpen(id) { // from the button on a card: straight to that person's grave
+  const n = geo.g.findIndex(g => g[7].includes(id)); X.gfor = null; if (n < 0) { mapFit('us'); $('mapsay').textContent = `The place where ${first(id)} is buried isn\u2019t known well enough to put on the map.`; return; }
+  if (!graveSets().at.has(n) || !graveSets().v.find(e => e.n === n).who.includes(id)) { X.gall = true; document.querySelectorAll('[data-x^=gwho-]').forEach(b => b.setAttribute('aria-pressed', b.dataset.x === 'gwho-all')); graveChips(); graveSay(); }
+  const b = $('mapbox').getBoundingClientRect(), w = 5, h = w * b.height / b.width, g = geo.g[n]; X.ground = n; X.gmore = true; X.vb = [g[0] - w / 2, g[1] - h / 2, w, h]; X.region = ''; mapPlace = -1; mapView();
+  const dot = X.maps.find(c => c[3].includes(n)); if (dot) { mapPlace = dot[0]; mapView(); }
+}
+const graveChips = () => { graveSets(); $('mapgo').innerHTML = [...Object.entries(X.regs), ...Object.entries(REGION).filter(([k]) => k !== 'all')].map(([k, r]) => xBtn('map-' + k, r[0])).join(''); };
 function mapList() {
   const l = X.maps || [], open = l.find(([n]) => n === mapPlace), n = X.all ? l.length : 6;
   if (mapTimer) { $('maplist').innerHTML = ''; return; }
   $('maplist').innerHTML = l.length ? `<ul class="spots">${(open ? [open, ...l.filter(x => x !== open)] : l).slice(0, n).map(([k, es, m]) => `<li><button data-spot="${k}" aria-expanded="${k === mapPlace}"><i style="background:${es[0].c}"></i><span>${esc(geo.p[k][2])}${m > 1 ? `<small>and ${m - 1} place${m > 2 ? 's' : ''} close by</small>` : ''}</span><b>${es.length}</b></button>${k === mapPlace ? `<ul>${es.sort((a, b) => near(a.i) - near(b.i)).map(e => `<li>${go(e.i)}<small>${esc(relText(e.i))}${Tree.year(P()[e.i].born) ? `, ${X.y - Tree.year(P()[e.i].born) ? 'about ' + (X.y - Tree.year(P()[e.i].born)) + ' years old' : 'born that year'}` : ''}${m > 1 ? `. ${esc(geo.p[e.t[spot(e, X.y) + 1]][2])}` : ''}</small></li>`).join('')}</ul>` : ''}</li>`).join('')}</ul>${l.length > n ? `<div class="acts">${xBtn('mapmore', `Show all ${l.length}`)}</div>` : ''}` : '';
+}
+function placeTap(n) {
+  mapPlace = mapPlace === n ? -1 : n;
+  if (X.tab !== 'graves') return mapDots();
+  const c = mapPlace >= 0 && X.maps.find(c => c[0] === n); X.ground = c && c[3].length === 1 ? n : -1; X.all = X.gmore = false; graveDots();
 }
 function mapStop() { clearInterval(mapTimer); mapTimer = 0; const b = document.querySelector('[data-x=mapplay]'); if (b) { b.textContent = 'Play'; b.setAttribute('aria-pressed', 'false'); mapList(); } }
 function mapPlay() {
@@ -1665,22 +1728,30 @@ function mapPlay() {
   mapTimer = setInterval(() => { if (X.tab !== 'map' || !$('mapy')) { clearInterval(mapTimer); mapTimer = 0; return; } X.y += 5; if (X.y >= 2020) { X.y = 2020; mapStop(); } mapDots(); }, 260); mapDots();
 }
 async function mapStart() {
+  const tab = X.tab;
   if (!geo) await (geoFile ||= new Promise(done => { const t = document.createElement('script'); t.src = 'map.js'; t.onload = t.onerror = done; document.head.append(t); }));
-  if (X.tab !== 'map' || !$('mapsvg')) return; if (!geo) { geoFile = null; $('mapsay').textContent = 'The map did not load. Check the connection and open this tab again.'; return; }
+  if (X.tab !== tab || !$('mapsvg')) return; if (!geo) { geoFile = null; $('mapsay').textContent = 'The map did not load. Check the connection and open this tab again.'; return; }
+  const lived = tab === 'map';
+  if (lived) {
   // open on a year with something to show: 1830 if anyone is known from then, otherwise the fullest year
   const placed = y => mapPeople().filter(e => e.from <= y && e.to >= y && spot(e, y) >= 0).length;
   if (!placed(X.y)) { let best = 0; for (let y = 1650; y <= 2020; y += 5) { const n = placed(y); if (n > best) { best = n; X.y = y; } } if (!best) { $('mapsay').textContent = `Nobody has recorded where ${first(focus)}\u2019s family lived.`; for (const k of ['mapbox', 'mapgo']) $(k).hidden = true; document.querySelector('.mapbar').hidden = true; return; } }
-  $('mapland').innerHTML = `<path class="land" d="${geo.land}"/><path class="edge" d="${geo.bord}"/><path class="edge" d="${geo.states}"/>`;
-  X.vb && X.region === '' ? mapView() : mapFit(X.region || (onPhone() ? 'us' : 'all'));
-  $('mapy').addEventListener('input', e => { if (mapTimer) mapStop(); X.y = +e.target.value; mapPlace = -1; X.all = false; mapDots(); });
+  }
+  $('mapland').innerHTML = `<path class="land" d="${geo.land}"/><path class="edge" d="${geo.bord}"/><path class="edge cty" d="${geo.cty}"/><path class="edge" d="${geo.states}"/>`;
+  if (!lived) { graveChips(); graveSay(); }
+  const known = X.region && (lived || X.region !== 'all') && (REGION[X.region] || !lived && X.regs[X.region]);
+  if (!lived && X.gfor) graveOpen(X.gfor);
+  else if (X.vb && X.region === '' && (!lived || X.vb[2] >= 6)) mapView();
+  else mapFit(known ? X.region : !lived ? (geo.g.some((g, n) => graveSets().at.has(n) && g[5]) ? 'us' : 'uk') : onPhone() ? 'us' : 'all');
+  if (lived) $('mapy').addEventListener('input', e => { if (mapTimer) mapStop(); X.y = +e.target.value; mapPlace = -1; X.all = false; mapDots(); });
   const box = $('mapbox'), on = new Map(); let moved = 0;
   box.addEventListener('pointerdown', e => { if (e.target.closest('.mapzoom')) return; on.set(e.pointerId, e); if (on.size === 1) moved = 0; });
   box.addEventListener('pointermove', e => { const was = on.get(e.pointerId); if (!was) return; const px = X.vb[2] / box.getBoundingClientRect().width, o = [...on.values()].find(x => x.pointerId !== e.pointerId);
     if (o) { const d = z => Math.hypot(z.clientX - o.clientX, z.clientY - o.clientY); if (d(was) > 8 && d(e) > 8) mapZoom(d(was) / d(e), (e.clientX + o.clientX) / 2, (e.clientY + o.clientY) / 2); moved = 99; }
-    else { const dx = e.clientX - was.clientX, dy = e.clientY - was.clientY; moved += Math.hypot(dx, dy); if (moved > 5) { if (!box.hasPointerCapture(e.pointerId)) box.setPointerCapture(e.pointerId); X.vb[0] -= dx * px; X.vb[1] -= dy * px; X.region = ''; mapView(); } }
+    else { const dx = e.clientX - was.clientX, dy = e.clientY - was.clientY; moved += Math.hypot(dx, dy); if (moved > 5) { if (!box.hasPointerCapture(e.pointerId)) box.setPointerCapture(e.pointerId); X.vb[0] -= dx * px; X.vb[1] -= dy * px; X.region = ''; mapSoon(); } }
     on.set(e.pointerId, e); });
   for (const t of ['pointerup', 'pointercancel']) box.addEventListener(t, e => on.delete(e.pointerId));
-  box.addEventListener('click', e => { const g = e.target.closest('[data-spot]'); if (moved > 5 || !g) return; if (mapTimer) mapStop(); mapPlace = +g.dataset.spot; mapDots(); });
+  box.addEventListener('click', e => { const g = e.target.closest('[data-spot]'); if (moved > 5 || !g) return; if (mapTimer) mapStop(); placeTap(+g.dataset.spot); });
 }
 // Five generations, drawn left to right. Drawn on a canvas so it leaves the page as one picture.
 async function drawSheet(who) {
@@ -1725,7 +1796,7 @@ async function sendSheet() {
 
 function explore(force) {
   if (!P() || !P()[focus] || !X.seen) return;
-  const key = `${X.tab}|${focus}|${Object.keys(P()).length}|${X.all}|${X.kind}|${X.a}|${X.b}|${X.day && X.day.toDateString()}|${X.tab === 'sheet' ? X.who || sel : ''}`;
+  const key = `${X.tab}|${focus}|${Object.keys(P()).length}|${X.all}|${X.gall}|${X.kind}|${X.a}|${X.b}|${X.day && X.day.toDateString()}|${X.tab === 'sheet' ? X.who || sel : ''}`;
   if (!force && key === X.key) return; X.key = key; nearWalk();
   $('xwho').innerHTML = `Showing <b>${esc(P()[focus].name)}'s</b> family. ${xBtn('who', 'Change person')}`;
   $('xtabs').innerHTML = Object.entries(TABS).map(([k, t]) => `<button role="tab" id="xt-${k}" aria-controls="xbody" aria-selected="${k === X.tab}" data-tab="${k}">${t}</button>`).join('');
@@ -1734,12 +1805,12 @@ function explore(force) {
     el.addEventListener('focus', () => el.select());
     el.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { const q = el.value.trim().toLowerCase(); if (!q) return pk.close(); const r = search(q, 200); pk.open(r.named.concat(r.other)); }, 140); }); };
   if (X.tab === 'kin') { wire('kina', 'kinal', i => { X.a = i; explore(); }); wire('kinb', 'kinbl', i => { X.b = i; explore(); }); }
-  if (X.tab === 'map') mapStart();
+  if (X.tab === 'map' || X.tab === 'graves') mapStart();
   if (X.tab === 'sheet') { X.blob = null; wire('whoq', 'whol', i => { X.who = i; explore(); }); fillSheet(); }
 }
 const toChart = () => $('top').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 function setFocus(id) { dropLine(); opens.clear(); focus = id; store.set('focus', id); hits = new Set(); X.a = null; X.all = false; draw(); center(id); }
-function openTab(t) { if (mapTimer) mapStop(); mapPlace = -1; X.tab = t; X.all = false; X.seen = true; explore(); }
+function openTab(t) { if (mapTimer) mapStop(); mapPlace = X.ground = -1; X.tab = t; X.all = false; X.seen = true; explore(); }
 $('explore').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !P()) return; const d = b.dataset;
   if (d.tab) openTab(d.tab);
@@ -1750,7 +1821,12 @@ $('explore').addEventListener('click', e => {
   else if (d.x === 'mapin' || d.x === 'mapout') { if (geo) mapZoom(d.x === 'mapin' ? .6 : 1.6); }
   else if (d.x === 'mapmore') { X.all = true; mapList(); }
   else if (d.x?.startsWith('map-')) { if (geo) mapFit(d.x.slice(4)); }
-  else if (d.spot) { mapPlace = mapPlace === +d.spot ? -1 : +d.spot; mapDots(); }
+  else if (d.spot) placeTap(+d.spot);
+  else if (d.ground) { X.ground = X.ground === +d.ground ? -1 : +d.ground; X.gmore = false; graveList(); $('maplist').querySelector(`[data-ground="${d.ground}"]`)?.focus({ preventScroll: true }); }
+  else if (d.x === 'gmore') { X.gmore = true; graveList(); }
+  else if (d.x === 'gravemore') { X.all = true; graveList(); }
+  else if (d.x === 'graveback') { mapPlace = X.ground = -1; X.all = false; graveDots(); }
+  else if (d.x?.startsWith('gwho-')) { X.gall = d.x === 'gwho-all'; mapPlace = X.ground = -1; X.all = false; explore(); }
   else if (d.x === 'more') { X.all = true; explore(); }
   else if (d.x?.startsWith('kind-')) { X.kind = d.x.slice(5); X.all = false; explore(); }
   else if (d.x === 'dayback' || d.x === 'dayon') { const by = d.x === 'dayon' ? 1 : -1, v = days(), t = new Date(X.day); let n = 0;
@@ -1797,6 +1873,7 @@ $('viewer').addEventListener('click', e => {
 });
 $('viewer').addEventListener('keydown', e => { e.stopPropagation(); if (V.list.length > 1 && !$('vstage').classList.contains('big')) { if (e.key === 'ArrowRight') stepPic(1); if (e.key === 'ArrowLeft') stepPic(-1); } });
 $('viewer').addEventListener('close', () => { $('vimg').removeAttribute('src'); if (V.back?.isConnected) V.back.focus({ preventScroll: true }); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-grave]'); if (b) { X.gfor = b.dataset.grave; X.key = ''; openTab('graves'); ($('mapsay') || $('explore')).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); } });
 document.addEventListener('click', e => { if (e.target.closest('[data-recs]')) records(sel, true); if (e.target.closest('[data-life]')) life(sel, true); const rest = e.target.closest('[data-rest]'); if (rest) rest.parentNode.outerHTML = storyHtml(P()[sel].notes, true); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-pic]'); if (b && P()[sel]) lookAt(cardPics(P()[sel]).map(x => ({ i: sel, x })), +b.dataset.pic); });
 
