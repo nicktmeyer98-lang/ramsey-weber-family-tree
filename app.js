@@ -1,42 +1,53 @@
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const D = { people: null, families: null, names: {}, questions: {}, log: {}, meta: {} }, A = {}, O = {}; const dyed = {};
+const D = { people: null, families: null, names: {}, questions: {}, log: {}, meta: {} }, A = {}, O = {};
 let view = 'near', VP = {}; let db = null, sel = null, zoom = 1, L = null, focus = null, opened = false, lastFit = true;
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 // the page opens on the closest family, unless the reader last chose otherwise
 if (['all', 'wide', 'near', 'line'].includes(store.get('view'))) view = store.get('view');
-const DYES = ['#f2b705', '#ff5d5d', '#2fae8f', '#4a9be8', '#b07be0', '#f08a3c', '#d94f9b', '#7fb53a', '#3fc1c9', '#a86b4c', '#8d99ff', '#ffa0b4', '#c7d63e', '#5f7f9f', '#c25a2e', '#79d6a4', '#9c3f6d', '#e3c08a', '#4c6bd1', '#6e8f3c', '#d98bd9', '#b8433c', '#5bb0a0', '#91723b'], UNDYED = '#cfc3bb';
-// Strands that rise to a couple who are not on the chart get their own brighter colour, so they do not read as loose ends.
-const NOTOP = '#efe4da';
-
-// ---------- colours and woven swatches
-function dye(n) {
-  if (!n) return UNDYED;
-  const known = Object.values(D.names).find(x => x.name === n); if (known && known.thread >= 0) return DYES[known.thread % DYES.length];
-  if (dyed.p !== D.people || dyed.n !== D.names) { const on = new Set(Object.values(D.names).map(k => k.name)); Object.assign(dyed, { p: D.people, n: D.names, at: Object.fromEntries([...new Set(Object.values(D.people).map(p => p.birthSurname).filter(x => x && !on.has(x)))].sort().map((x, i) => [x, i])) });
-    // surnames close to home are dealt the unused colours first, so no two of them match
-    const free = DYES.map((_, i) => i).filter(i => !Object.values(D.names).some(k => k.thread === i)), first = dyed.first = {};
-    let gen = [(D.meta.tree || {}).home].filter(i => D.people[i]);
-    for (let step = 0; step < 7 && free.length; step++) {
-      for (const i of gen) { const b = D.people[i].birthSurname; if (b && !on.has(b) && !(b in first) && free.length) first[b] = free.shift(); }
-      gen = gen.flatMap(i => Tree.parentsOf(D.people, D.families, i));
-    }
-  }
-  if (dyed.first && n in dyed.first) return DYES[dyed.first[n]];
-  return DYES[(Object.keys(D.names).length + (dyed.at[n] ?? 0)) % DYES.length];
+// ---------- colours
+// Every surname used to have a colour of its own. With hundreds of surnames and two dozen colours
+// that came to mean nothing. There are four colours now, one for the family of each grandparent of
+// whoever relations are shown from: the father's side cool, the mother's side warm. Somebody
+// descended from more than one of the four carries each of their colours. Somebody who only married
+// in has a pale tint of the family they joined.
+const HUES = ['#4f9df0', '#35bf8e', '#f28c38', '#f0609e'], PLAIN = '#b9a5b3', MIXED = '#eadbe4';
+const pale = (c, on = '#fbf4f8', k = .3) => '#' + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * k + parseInt(on.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('');
+let kinCache = null;
+function kinds() {
+  if (kinCache && kinCache.p === P() && kinCache.f === F() && kinCache.who === focus) return kinCache;
+  const par = i => Tree.parentsOf(P(), F(), i), dad = (a, b) => /^m/i.test(P()[b].sex) - /^m/i.test(P()[a].sex);
+  const top = par(focus).sort(dad), lines = [];
+  // a parent with no parents of their own on the tree stands for the whole of that side
+  top.forEach((x, n) => { const g = par(x).sort(dad); (g.length ? g : [x]).forEach((id, m) => lines.push({ id, hue: HUES[(top.length === 1 ? 0 : n * 2) + m] })); });
+  if (!lines.length) lines.push({ id: focus, hue: HUES[0] });
+  const of = new Map(), near = new Map(), sur = {};
+  lines.forEach((l, n) => {
+    const up = new Set([l.id]); for (const x of up) par(x).forEach(y => up.add(y));
+    const all = new Set(up); for (const x of all) for (const pr of Tree.partnersOf(P(), F(), x)) Tree.kidsOf(P(), pr.fid).forEach(k => all.add(k));
+    for (const x of all) of.has(x) ? of.get(x).push(n) : of.set(x, [n]);
+    const p = P()[l.id]; l.name = p.birthSurname || p.name.split(' ').at(-1);
+    for (const n2 in Tree.weave(P(), F(), l.id, 2)) if (n2) sur[n2] ??= l.hue;
+  });
+  lines.forEach(l => { if (lines.some(o => o !== l && o.name === l.name)) l.name = P()[l.id].name; });
+  // those who married in, and their own people, take after the family they are nearest to
+  const q = [...of.keys()]; q.forEach(x => near.set(x, of.get(x).length === 1 ? of.get(x)[0] : -1));
+  for (let i = 0; i < q.length; i++) { const x = q[i], o = [...par(x)];
+    if (P()[x].parents) o.push(...Tree.kidsOf(P(), P()[x].parents));
+    for (const pr of Tree.partnersOf(P(), F(), x)) { if (P()[pr.id]) o.push(pr.id); o.push(...Tree.kidsOf(P(), pr.fid)); }
+    for (const y of o) if (!near.has(y)) { near.set(y, near.get(x)); q.push(y); } }
+  return kinCache = { p: P(), f: F(), who: focus, lines, of, near, sur };
 }
-const cloth = {};
-function swatch(mix, rows = 3) {
-  const list = Object.entries(mix).sort((a, b) => b[1] - a[1]), ends = [];
-  list.forEach(([n, v]) => { for (let i = 0; i < Math.max(1, Math.round(v * 14)); i++) ends.push(dye(n)); });
-  const key = ends.join() + rows; if (cloth[key]) return cloth[key];
-  const c = document.createElement('canvas'); c.width = 28; c.height = rows; const x = c.getContext('2d');
-  for (let i = 0; i < 28; i++) for (let j = 0; j < rows; j++) {
-    const over = (i + j) % 2; x.fillStyle = over ? ends[i % ends.length] : ends[(j * 3) % ends.length]; x.fillRect(i, j, 1, 1);
-    if (!over) { x.fillStyle = '#2a102530'; x.fillRect(i, j, 1, 1); }
-  }
-  return cloth[key] = `url(${c.toDataURL()})`;
+// the colours somebody carries, and whether they were born to them or married in
+function hues(id) { const k = kinds(), o = k.of.get(id); if (o) return { c: o.map(n => k.lines[n].hue), born: true }; const n = k.near.get(id); return { c: [n >= 0 ? k.lines[n].hue : PLAIN], born: false }; }
+const bands = (c, to = 'right') => c.length === 1 ? c[0] : `linear-gradient(to ${to},${c.map((x, i) => `${x} ${i / c.length * 100}% ${(i + 1) / c.length * 100}%`).join(',')})`;
+const band = id => { const h = hues(id); return bands(h.born ? h.c : h.c.map(x => pale(x))); };
+const surHue = n => kinds().sur[n] || PLAIN;
+function keyBar() {
+  const el = $('key'), k = kinds(), on = k.lines.filter(l => L.pos[l.id]);
+  el.hidden = on.length < 2; $('chart').classList.toggle('keyed', !el.hidden); if (el.hidden) return;
+  el.innerHTML = on.map(l => `<button data-go="${esc(l.id)}" style="--c:${l.hue}" title="${esc(P()[l.id].name)}'s family. Tap to go there.">${esc(l.name)}</button>`).join('') + '<span>paler = married in</span>';
 }
 
 // ---------- tree
@@ -280,7 +291,7 @@ function boxes() {
     const j = L.join[fid], f = F()[fid]; if (!j || !f) continue;
     let x0 = j.x, y0 = j.y, x1 = j.x, y1 = j.y;
     const eat = id => { const q = L.pos[id]; if (!q) return; if (q.x - 88 < x0) x0 = q.x - 88; if (q.x + 88 > x1) x1 = q.x + 88; if (q.y < y0) y0 = q.y; if (q.y + Tree.H > y1) y1 = q.y + Tree.H; };
-    eat(f.a); eat(f.b); for (const k of (L.kids[fid] || [])) eat(k);
+    eat(f.a); eat(f.b); for (const k of (L.kids[fid] || [])) if (!L.cut.has(k)) eat(k);
     b[fid] = [x0, y0, x1, y1];
   }
   return b;
@@ -406,42 +417,53 @@ function paint(force) {
   let s = Array.from({ length: L.rows }, (_, i) => i % 2 ? `<rect x="0" y="${ROWY(i) - Tree.RG / 2}" width="${L.w}" height="${ROW()}" fill="#ffffff0d"/>` : '').join('');
   let labels = '';
 
+  // One line to a family. A stem comes down from the couple, a bar runs across, and each child has
+  // a drop from it. It used to be two lines to every child, one for each parent.
+  const hop = (to, t, x, y, cls = '') => `<button class="hop ${cls}" data-go="${esc(to)}" style="left:${x}px;top:${y}px" title="Go to ${esc(P()[to].name)}">${esc(t)}</button>`;
+  const short = id => { const w = P()[id].name.replace(/["“(].*?["”)]\s*/g, '').split(' '); return w.length > 1 ? `${w[0]} ${w.at(-1)}` : w[0]; };
   for (const fid in famBox) {
-    if (!overlaps(famBox[fid], r)) continue;
-    const f = F()[fid], j = L.join[fid], a = VP[f.a], b = VP[f.b];
-    const on = !dim || litFam.has(fid);
+    if (!overlaps(famBox[fid], r) && !(dim && litFam.has(fid))) continue;
+    const f = F()[fid], j = L.join[fid], a = VP[f.a], b = VP[f.b], noTop = !a && !b, kids = L.kids[fid] || [];
+    const on = !dim || litFam.has(fid); let y0 = j.y;
     if (a && b) {
-      const [l, rt] = [L.pos[f.a], L.pos[f.b]].sort((m, n) => m.x - n.x), y = l.y + Tree.H / 2, o = on ? 1 : .3;
-      // Husband and wife are not always the same number of generations from the starting
-      // person, so 95 marriages joined two people standing in different rows. The line was
-      // drawn flat at the left one's height and simply stopped in mid-air beside the other --
-      // Janet Rachel Reich's marriage ran 7,799 pixels across the chart to nothing. A marriage
-      // between rows is now drawn as an elbow that lands on both cards.
-      const y2 = rt.y + Tree.H / 2, step = Math.abs(y2 - y) > 1;
-      if (step) {
-        const mx = (l.x + rt.x) / 2, mid = (y + y2) / 2;
-        const d = `M${l.x + 88} ${y}H${mx}V${y2}H${rt.x - 88}`;
-        s += f.status === 'divorced'
-          ? `<path opacity="${o}" d="${d}" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="13 9" stroke-linecap="round"/>`
-          : `<path opacity="${o}" d="${d}" fill="none" stroke="#fff" stroke-width="3"/>`;
-        if (detail && (f.status === 'divorced' || f.status === 'married')) labels += `<em style="left:${mx}px;top:${mid - 7}px">${f.status}</em>`;
+      const [l, rt] = [L.pos[f.a], L.pos[f.b]].sort((m, n) => m.x - n.x), o = on ? 1 : .3, step = Math.abs(rt.y - l.y) > 1;
+      let y = l.y + Tree.H / 2; const y2 = rt.y + Tree.H / 2, gone = f.status === 'divorced', word = gone || f.status === 'married' ? f.status : '';
+      const wed = d => `<path opacity="${o}" d="${d}" fill="none" stroke="#fff" stroke-width="3"${gone ? ' stroke-dasharray="11 8"' : ''}/>`;
+      if (step && Math.abs(rt.x - l.x) > 1500) {
+        // the two stand in different generations and far apart: a tab on each instead of a line across everybody
+        s += wed(`M${l.x + 88} ${y}h22`) + wed(`M${rt.x - 88} ${y2}h-22`);
+        const [li, ri] = L.pos[f.a] === l ? [f.a, f.b] : [f.b, f.a];
+        if (detail) labels += hop(ri, `${gone ? 'Once married to' : 'Married'} ${short(ri)}`, l.x + 112, y, 'side') + hop(li, `${gone ? 'Once married to' : 'Married'} ${short(li)}`, rt.x - 112, y2, 'side left');
+      } else if (step) {
+        // Husband and wife are not always the same number of generations from the starting person,
+        // so some marriages join two rows with an elbow that lands on both cards.
+        const mx = (l.x + rt.x) / 2; s += wed(`M${l.x + 88} ${y}H${mx}V${y2}H${rt.x - 88}`);
+        if (detail && word) labels += `<em style="left:${mx}px;top:${(y + y2) / 2 - 7}px">${word}</em>`;
       } else {
-        s += f.status === 'divorced' ? `<g opacity="${o}" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M${l.x + 88} ${y}H${j.x - 9}M${j.x + 9} ${y}H${rt.x - 88}"/></g>` : `<path opacity="${o}" d="M${l.x + 88} ${y}H${rt.x - 88}" stroke="#fff" stroke-width="3"/>`;
-        if (detail && (f.status === 'divorced' || f.status === 'married')) labels += `<em style="left:${j.x}px;top:${y - 7}px">${f.status}</em>`;
+        // a third husband or wife stands beyond the second, so that line runs lower, behind the card between
+        if (rt.x - l.x > 300) y = y0 = y + 26;
+        s += wed(`M${l.x + 88} ${y}H${rt.x - 88}`);
+        if (detail && word) labels += `<em style="left:${j.x}px;top:${y - 7}px">${word}</em>`;
       }
     }
-    const noTop = !a && !b, kids = L.kids[fid] || [];
+    if (!kids.length || noTop && kids.length < 2) continue;
+    const one = noTop ? null : hues(kids[0]), col = noTop ? MIXED : one.c.length > 1 ? MIXED : one.born ? one.c[0] : pale(one.c[0], '#4a1c40', .62);
+    const away = [], ds = { on: '', off: '' };
     for (const k of kids) {
       const c = L.pos[k]; if (!c) continue;
-      const alight = !dim || (lit.has(k) && litFam.has(fid)), t = c.y, x0 = j.x, y0 = j.y;
-      const m = (t + (a || b ? L.pos[a ? f.a : f.b].y + Tree.H : y0)) / 2;
-      const strand = (dx, col) => `<path d="M${x0 + dx} ${y0}V${m - 40}C${x0 + dx} ${m + 14} ${c.x + dx} ${m - 14} ${c.x + dx} ${t - 14}V${t}" fill="none" stroke="${col}" stroke-width="${noTop ? 7 : 5}" opacity="${alight ? 1 : .25}"/>`;
-      s += noTop ? strand(-3, NOTOP) + strand(3, NOTOP) : strand(-3, dye((a || b)?.birthSurname)) + strand(3, dye((b || a)?.birthSurname));
+      const alight = !dim || (lit.has(k) && litFam.has(fid));
+      if (L.cut.has(k)) { away.push(k); if (!dim || !alight) continue; }
+      const dx = c.x - j.x, t = c.y, yb = noTop ? j.y : t - 76 + (L.lane[fid]?.[L.gen[k]] ?? .5) * 44, q = Math.min(10, Math.abs(dx) / 2) * Math.sign(dx);
+      ds[alight ? 'on' : 'off'] += Math.abs(dx) < 2 ? `M${j.x} ${y0}V${t}` : `M${j.x} ${y0}V${yb - Math.abs(q)}Q${j.x} ${yb} ${j.x + q} ${yb}H${c.x - q}Q${c.x} ${yb} ${c.x} ${yb + Math.abs(q)}V${t}`;
     }
+    for (const w of ['off', 'on']) if (ds[w]) s += `<path d="${ds[w]}" fill="none" stroke="${col}" stroke-width="${dim && w === 'on' ? 6 : 4}" opacity="${w === 'on' ? 1 : .25}"/>`;
+    // children who stand with a husband's or wife's family elsewhere on the chart
+    if (detail && away.length && !(dim && away.every(k => lit.has(k)))) { const all = away.length === kids.length;
+      labels += hop(away[0], `\u2193 ${short(away[0])}${away.length > 1 ? ` and ${away.length - 1} more` : ''}`, j.x + (all ? 0 : 12), L.pos[a ? f.a : b ? f.b : kids[0]].y + Tree.H + 5, all ? 'under' : 'under beside'); }
     if (noTop && kids.length > 1) {
       const on2 = !dim || kids.some(k => lit.has(k) && litFam.has(fid));
-      s += `<circle cx="${j.x}" cy="${j.y}" r="9" fill="${NOTOP}" opacity="${on2 ? 1 : .25}"/>`;
-      if (detail) labels += `<em class="joined" style="left:${j.x}px;top:${j.y - 19}px">parents not known yet</em>`;
+      s += `<circle cx="${j.x}" cy="${j.y}" r="7" fill="${MIXED}" opacity="${on2 ? 1 : .25}"/>`;
+      if (detail) labels += `<em class="joined" style="left:${j.x}px;top:${j.y - 12}px">parents not known yet</em>`;
     }
   }
 
@@ -453,6 +475,8 @@ function paint(force) {
       const im = face(p); shown++;
       // How much is known about this person, so you can see from the chart which cards are
       // worth opening. A tree this size is mostly thin records with a few rich ones in it.
+      if (L.cut.has(id) && !(dim && lit.has(id))) { const u = Tree.parentsOf(P(), F(), id).filter(x => VP[x]);
+        if (u.length) { labels += hop(u[0], `\u2191 ${u.map(short).join(' and ')}`, q.x, q.y - 11, 'over'); s += `<path d="M${q.x} ${q.y - 12}V${q.y}" stroke="${MIXED}" stroke-width="3"/>`; } }
       const np = (p.pics || []).filter(okPic).length;
       const mark = np || p.notes ? `<u class="have"${p.notes ? ' data-story="1"' : ''}>${np ? `<s></s>${np}` : '<s class="only"></s>'}</u>` : '';
       // Nicholas asked for the famous ones to be starred. A hollow star means the record is
@@ -462,7 +486,7 @@ function paint(force) {
       const flag = p.doubt ? `<u class="flag" title="${esc(p.doubt.slice(0, 140))}">!</u>`
         : p.unproven ? `<u class="flag" title="${esc(p.unproven.slice(0, 140))}">?</u>`
         : p.maybesame ? `<u class="flag" title="${esc(p.maybesame.slice(0, 140))}">?</u>` : '';
-      cards += `<button class="card${okPic(im) ? ' pic' : ''}${id === sel ? ' on' : ''}${hits.has(id) ? ' hit' : ''}${dim && !lit.has(id) ? ' dim' : ''}" data-id="${esc(id)}" style="left:${q.x - 88}px;top:${q.y}px"><i style='background-image:${swatch(Tree.weave(P(), F(), id))}'></i>${okPic(im) ? `<img src="${im.src}" alt="">` : ''}${mark}${star}${flag}<b>${esc(p.name)}</b><span>${esc(relText(id))}</span><span>${esc(dates(p))}</span><span>${p.birthplace ? esc(town(p.birthplace)) : ''}</span></button>`;
+      cards += `<button class="card${okPic(im) ? ' pic' : ''}${id === sel ? ' on' : ''}${hits.has(id) ? ' hit' : ''}${dim && !lit.has(id) ? ' dim' : ''}" data-id="${esc(id)}" style="left:${q.x - 88}px;top:${q.y}px"><i style="background:${band(id)}"></i>${okPic(im) ? `<img src="${im.src}" alt="">` : ''}${mark}${star}${flag}<b>${esc(p.name)}</b><span>${esc(relText(id))}</span><span>${esc(dates(p))}</span><span>${p.birthplace ? esc(town(p.birthplace)) : ''}</span></button>`;
     }
   } else {
     // Too small to read. One cheap mark per person inside the SVG that is already being parsed,
@@ -471,7 +495,8 @@ function paint(force) {
       const q = L.pos[id]; if (q.x + 88 < r[0] || q.x - 88 > r[2] || q.y + Tree.H < r[1] || q.y > r[3]) continue;
       const p = P()[id]; if (!p) continue; shown++;
       const o = hits.has(id) ? 1 : dim && !lit.has(id) ? .3 : .92;
-      s += `<rect class="mark" data-id="${esc(id)}" x="${q.x - 88}" y="${q.y}" width="176" height="${Tree.H}" rx="5" fill="${hits.has(id) ? '#ffc93c' : dye(p.birthSurname)}" opacity="${o}"/>`;
+      const h = hues(id), n = h.c.length, w = 176 / n, hit = hits.has(id);
+      h.c.forEach((c, i) => s += `<rect class="mark${hit ? ' hit' : ''}" data-id="${esc(id)}" x="${q.x - 88 + i * w}" y="${q.y}" width="${w}" height="${Tree.H}" fill="${hit ? '#fff' : h.born ? c : pale(c, '#4a1c40', .42)}" opacity="${o}"/>`);
     }
     if (sel && L.pos[sel]) s += `<rect x="${L.pos[sel].x - 92}" y="${L.pos[sel].y - 4}" width="184" height="${Tree.H + 8}" rx="7" fill="none" stroke="#ffc93c" stroke-width="5"/>`;
   }
@@ -532,7 +557,7 @@ function draw() {
   setZoom(zoom);
   if (!opened) { opened = true; if (!sel && matchMedia('(min-width:1000px)').matches) sel = focus; fit(); }
   paint(true);
-  writeLink(); lineBar(); gens(); miniPaint(); tightRail(); headline(); sideBtns();
+  writeLink(); lineBar(); gens(); miniPaint(); tightRail(); headline(); sideBtns(); keyBar();
   $('genbtn').setAttribute('aria-pressed', String(store.get('gens') !== 'off'));
   panel(); lists();
 }
@@ -625,10 +650,10 @@ function panel() {
   const UNTRACED = 'Not traced yet';
   const land = Object.entries(Tree.heritage(P(), F(), sel)).sort((a, b) => (a[0] === UNTRACED) - (b[0] === UNTRACED) || b[1] - a[1]).filter(([, v]) => v >= .0005);
   if (lastCard !== sel) { el.classList.remove('tall'); lastCard = sel; }
-  el.innerHTML = `<div class="grab" aria-hidden="true"></div><div class="sw" style='background-image:${swatch(Tree.weave(P(), F(), sel), 5)}'></div><button id="shut" aria-label="Close">×</button>
+  el.innerHTML = `<div class="grab" aria-hidden="true"></div><div class="sw" style="background:${band(sel)}"></div><button id="shut" aria-label="Close">×</button>
   ${top ? `<button class="open" data-pic="0"><img class="face" src="${top.src}" alt="${esc(top.cap || p.name)}"></button>` : ''}<h2>${esc(p.name)}</h2><p class="rel">${sel === focus ? 'Relations are shown from here' : esc(relPhrase(sel))}</p>
   <div class="lines" role="group" aria-label="Who the chart shows">${[['all', 'Everyone'], ['lit', 'Highlight this line'], ['only', 'Only this line'], ['up', 'Only ancestors']].map(([m, t]) => `<button data-line="${m}" aria-pressed="${m === (lineMode() === 'all' || lineOf === sel ? lineMode() : '')}">${t}</button>`).join('')}</div>
-  <div class="mix">${mix.map(([n, v]) => `<span style="--c:${dye(n)}">${n ? esc(n) : 'Unknown surname'} ${frac(v)}</span>`).join('')}</div>
+  <div class="mix">${mix.map(([n, v]) => `<span style="--c:${surHue(n)}">${n ? esc(n) : 'Unknown surname'} ${frac(v)}</span>`).join('')}</div>
   <div class="lands"><small>Where the lines go back to</small><p>${land.map(([n, v]) => `<span>${esc(n)} <b>${pc(v)}</b></span>`).join('')}</p>${land.some(([n]) => n === 'Alsace (France)') ? '<small class="aside">The Alsace villages are on the German border and their families were German-speaking.</small>' : ''}</div>
   <dl>${row('Birth surname', p.birthSurname)}${row('Born', [p.born, p.birthplace].filter(Boolean).join('\n'))}${p.died || p.deathplace ? row('Died', [p.died + (age(p.born, p.died) !== null ? ` (aged ${age(p.born, p.died)})` : ''), p.deathplace].filter(Boolean).join('\n')) : ''}${p.buried ? row('Buried', p.buried) : ''}${p.work ? row('Work', p.work) : ''}</dl>${p.doubt ? `<div class="doubtline"><b>These dates do not add up</b>${esc(p.doubt)}</div>` : ''}
 ${p.unproven ? `<div class="doubtline"><b>This link is not proven</b>${esc(p.unproven)}</div>` : ''}
@@ -663,7 +688,7 @@ function lists() {
   }
   $('view').value = view;
   explore();
-  if (!$('names').firstChild) $('names').innerHTML = Object.values(D.names).sort((a, b) => a.order - b.order).map(x => `<div><i style='background-image:${swatch({ [x.name]: 1 }, 10)}'></i><h3>${esc(x.name)}</h3><strong>${esc(x.means)}</strong><p>${esc(x.text)}${/^https:\/\//.test(x.link) ? ` <a href="${esc(x.link)}">Source</a>` : ''}</p></div>`).join('');
+  if (!$('names').firstChild) $('names').innerHTML = Object.values(D.names).sort((a, b) => a.order - b.order).map(x => `<div><i style="background:${surHue(x.name)}"></i><h3>${esc(x.name)}</h3><strong>${esc(x.means)}</strong><p>${esc(x.text)}${/^https:\/\//.test(x.link) ? ` <a href="${esc(x.link)}">Source</a>` : ''}</p></div>`).join('');
 }
 function side() {}
 
@@ -769,11 +794,13 @@ let miniShot = null, miniFor = '';
 function miniBuild() {
   const cv = $('mini'); if (!L || !cv.clientWidth) return;
   const w = cv.clientWidth | 0, dpr = Math.min(2, devicePixelRatio || 1), h = cv.clientHeight | 0;
-  const key = `${layoutSig}|${w}|${h}`; if (key === miniFor && miniShot) return;
+  const key = `${layoutSig}|${focus}|${w}|${h}`; if (key === miniFor && miniShot) return;
   miniFor = key;
   cv.width = w * dpr; cv.height = h * dpr;
-  const bins = new Float64Array(w);
-  for (const id in L.pos) { const k = L.pos[id].x / L.w * w | 0; if (k >= 0 && k < w) bins[k]++; }
+  // each column is coloured by the families standing in it, so the strip shows where each one is
+  const bins = new Float64Array(w), who = {};
+  for (const id in L.pos) { const k = L.pos[id].x / L.w * w | 0; if (k < 0 || k >= w) continue; bins[k]++;
+    const u = hues(id), c = u.c.length > 1 ? MIXED : u.c[0], m = who[k] ||= {}; m[c] = (m[c] || 0) + (u.born ? 1 : .5); }
   let top = 0; for (let i = 0; i < w; i++) if (bins[i] > top) top = bins[i];
   const off = document.createElement('canvas'); off.width = w * dpr; off.height = h * dpr;
   const g = off.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -781,9 +808,8 @@ function miniBuild() {
   for (let i = 0; i < w; i++) {
     if (!bins[i]) continue;
     // a column with one person in it still has to be visible, so the scale is a square root
-    const v = Math.sqrt(bins[i] / top), bh = Math.max(2, v * (h - 4));
-    g.fillStyle = `rgba(255,201,60,${(.35 + v * .65).toFixed(3)})`;
-    g.fillRect(i, h - 2 - bh, 1, bh);
+    const v = Math.sqrt(bins[i] / top); let y = h - 2; const bh = Math.max(3, v * (h - 4)), t = Object.values(who[i]).reduce((a, b) => a + b, 0);
+    for (const c in who[i]) { const q = bh * who[i][c] / t; g.fillStyle = c; g.fillRect(i, y - q, 1, q); y -= q; }
   }
   miniShot = off;
 }
@@ -797,9 +823,9 @@ function miniPaint() {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const at = x => Math.max(0, Math.min(w, x / L.w * w));
   // the people of the line being followed, so you can see where it runs
-  if (follow && !onlyLine && P()[lineOf]) { g.fillStyle = '#4ad6a8';
+  if (follow && !onlyLine && P()[lineOf]) { g.fillStyle = '#ffffff';
     for (const id of lineage(lineOf).who) if (L.pos[id]) g.fillRect(at(L.pos[id].x) - .5, 0, 1.5, h); }
-  if (sel && L.pos[sel]) { g.fillStyle = '#ff5d8f'; g.fillRect(at(L.pos[sel].x) - 1.5, 0, 3, h); }
+  if (sel && L.pos[sel]) { g.fillStyle = '#ffc93c'; g.fillRect(at(L.pos[sel].x) - 1.5, 0, 3, h); }
   const x0 = at((st.scrollLeft - sz.offsetLeft) / zoom), x1 = at((st.scrollLeft - sz.offsetLeft + st.clientWidth) / zoom);
   g.fillStyle = '#ffffff26'; g.fillRect(x0, 0, Math.max(2, x1 - x0), h);
   g.strokeStyle = '#fff'; g.lineWidth = 1.5;
@@ -1142,13 +1168,15 @@ async function drawSheet(who) {
   for (let n = 1; n < 5; n++) rows.push(rows[n - 1].flatMap(i => { const f = i && F()[P()[i].parents]; return [f && P()[f.a] ? f.a : null, f && P()[f.b] ? f.b : null]; }));
   const y = (n, k) => top + span * (k + .5) / 2 ** n, bh = n => n === 4 ? 70 : 104;
   g.lineWidth = 4;
-  rows.forEach((r, n) => { if (n) r.forEach((i, k) => { const x1 = X0 + (n - 1) * step + bw, x2 = X0 + n * step, m = (x1 + x2) / 2; g.strokeStyle = i ? dye(P()[i].birthSurname || '') : '#ffffff30';
+  // the same four colours as the chart: one for each grandparent's family
+  const tone = (n, k) => n < 2 ? MIXED : HUES[k >> n - 2];
+  rows.forEach((r, n) => { if (n) r.forEach((i, k) => { const x1 = X0 + (n - 1) * step + bw, x2 = X0 + n * step, m = (x1 + x2) / 2; g.strokeStyle = i ? tone(n, k) : '#ffffff30';
     g.beginPath(); g.moveTo(x1, y(n - 1, k >> 1)); g.lineTo(m, y(n - 1, k >> 1)); g.lineTo(m, y(n, k)); g.lineTo(x2, y(n, k)); g.stroke(); }); });
   rows.forEach((r, n) => r.forEach((i, k) => {
     const x = X0 + n * step, h = bh(n), t = y(n, k) - h / 2, p = i && P()[i];
     g.beginPath(); g.roundRect(x, t, bw, h, 8);
     if (!p) { g.fillStyle = '#ffffff12'; g.fill(); g.fillStyle = '#e4c9da'; g.font = '500 22px Figtree,sans-serif'; g.fillText('Not known yet', x + 22, t + h / 2 + 8); return; }
-    g.fillStyle = '#fff'; g.fill(); g.fillStyle = dye(p.birthSurname || ''); g.beginPath(); g.roundRect(x, t, 10, h, [8, 0, 0, 8]); g.fill();
+    g.fillStyle = '#fff'; g.fill(); g.fillStyle = tone(n, k); g.beginPath(); g.roundRect(x, t, 10, h, [8, 0, 0, 8]); g.fill();
     const when = dates(p), d = when === 'No dates yet' ? '' : when, at = p.birthplace ? town(p.birthplace) : '';
     g.fillStyle = '#2a1025'; let px = n === 4 ? 23 : 26; do g.font = `600 ${px}px Figtree,sans-serif`; while (g.measureText(p.name).width > bw - 36 && --px > 17);
     g.fillText(cut(p.name, bw - 36), x + 24, t + (!d && !at ? h / 2 + 9 : n === 4 ? 30 : 38));
@@ -1252,7 +1280,9 @@ async function start() {
   const slow = setTimeout(() => fail('The tree is taking a while to open. Check your connection, and that you are signed in to Claude.'), 10000);
   db = await window.claude?.use?.('db') ?? null;
   if (!db) { clearTimeout(slow); fail('The tree could not be opened here. Sign in to Claude to see it.'); return; }
-  let q = 0; const redraw = () => { cancelAnimationFrame(q); q = requestAnimationFrame(draw); };
+  let q = 0; // Who the tree starts from is kept with the settings. Drawn before those arrived, the chart
+  // fell back to the first name in the alphabet and stayed there, so wait for them.
+  const redraw = () => { if (!ready.has('meta')) return; cancelAnimationFrame(q); q = requestAnimationFrame(draw); };
   // Researched records come in a few large 'archive' documents. Edits made here are saved one per record and win over them.
   const ready = new Set(), listen = (c, take) => db.collection(c).limit(1000).onSnapshot(s => {
     if (s.metadata.fromCache && s.empty && !ready.has(c)) return;

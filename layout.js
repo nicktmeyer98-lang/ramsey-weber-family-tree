@@ -114,79 +114,189 @@ const Tree = (() => {
     const reindex = u => { const ix = Object.create(null); for (let i = 0; i < u.m.length; i++) ix[u.m[i]] = i; u.ix = ix; };
     const px = id => { const u = unit[id]; return u.x - u.w / 2 + W / 2 + u.ix[id] * (W + CG); };
     const kids = Object.fromEntries(fams.map(([fid]) => [fid, kidsOf(P, fid)]));
-    const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
     const fpar = {}; for (const [fid, f] of fams) fpar[fid] = [f.a, f.b].filter(x => P[x]);
+    // Where a family's children hang from: between the couple. When somebody married more than
+    // twice, the later partners stand beyond the earlier ones, and the middle of that couple falls
+    // on top of another wife. Their children hang beside the outer partner instead.
     const fx = fid => { const ps = fpar[fid];
-      if (ps.length === 2) return (px(ps[0]) + px(ps[1])) / 2;
+      if (ps.length === 2) {
+        const p = px(ps[0]), q = px(ps[1]), u = unit[ps[0]];
+        if (u === unit[ps[1]] && Math.abs(u.ix[ps[0]] - u.ix[ps[1]]) > 1) {
+          const mid = (u.m.length - 1) / 2, out = Math.abs(u.ix[ps[0]] - mid) >= Math.abs(u.ix[ps[1]] - mid) ? 0 : 1;
+          return (out ? q : p) + Math.sign(out ? p - q : q - p) * (W + CG) / 2;
+        }
+        return (p + q) / 2;
+      }
       if (ps.length === 1) return px(ps[0]);
       const k = kids[fid]; if (!k.length) return 0; let q = 0; for (const c of k) q += px(c); return q / k.length; };
     const has = fid => F[fid] && (P[F[fid].a] || P[F[fid].b]);
     // with no parents recorded for a family, its children have nothing to sit under, so they pull together instead
     const loose = fid => F[fid] && !has(fid) && kids[fid].length > 1;
+    const by = famsBy(F), allU = rows.flat(); allU.forEach(reindex);
 
-    const by = famsBy(F), down = new Map(); for (const u of rows.flat()) down.set(u, [...new Map(u.m.flatMap(x => by[x] || [])).entries()].filter(([fid]) => kids[fid].length));
-    const other = (fid, u) => { const f = F[fid], o = u.m.includes(f.a) ? f.b : f.a; return P[o] && unit[o] && unit[o] !== u ? o : null; };
-    // Each sweep used to walk every unit's members again, look their families up, test which had
-    // parents on the chart, and build a throwaway array of wanted positions -- twenty times over,
-    // on 21,000 people. None of that changes once the units exist, so it is worked out once here
-    // and the sweeps add into a running total instead of allocating.
-    const allU = rows.flat(); allU.forEach(reindex);
-    for (const u of allU) {
-      const up = [];
-      for (const m of u.m) { const fid = P[m].parents;
-        if (has(fid)) up.push({ m, fid, o: null });
-        else if (loose(fid)) { const o = kids[fid].filter(k => k !== m); if (o.length) up.push({ m, fid: null, o }); } }
-      u.up = up;
-      u.dn = down.get(u).filter(([fid]) => !other(fid, u)).map(([fid]) => fid);
-      const mt = []; for (const m of u.m) for (const [fid] of by[m] || []) { const o = other(fid, u); if (o != null) mt.push({ m, o }); }
-      u.mt = mt;
+    // ---- who stands next to whom
+    // This used to be settled by shuffling every row until people stood near the average of their
+    // relatives. That knows nothing of families: on the whole chart one grandparent's relatives
+    // were broken into by another's 602 times. Now the order is built from the families themselves,
+    // working outwards from the starting person:
+    //   1. the parents, with all their children and grandchildren, stand in the middle;
+    //   2. the father's people go to one side and the mother's to the other;
+    //   3. each ancestor's family is finished, brothers, sisters, cousins and all, before the next
+    //      one begins, so no two families are ever mixed;
+    //   4. children stand together in order of age, straight under their own parents.
+    const seen = new Set(), placed = [], out = { '-1': [], 0: [], 1: [] };
+    const roots = [], put = (u, d, top) => { seen.add(u); placed.push(u); (out[d][u.gen] ||= []).push(u); u.ch = []; u.d = d; u.top = top || null; if (top) top.ch.push(u); else roots.push(u); };
+    const turn = u => { u.m.reverse(); reindex(u); };
+    const famAt = (u, fid) => { const q = fpar[fid].filter(x => unit[x] === u).map(x => u.ix[x]); return q.reduce((s, v) => s + v, 0) / q.length; };
+    // a couple (or a person and everyone they married), then everyone who comes down from them
+    const emit = (u, d, first, top) => {
+      if (seen.has(u)) return; put(u, d, top);
+      const fs = [...new Map(u.m.flatMap(x => by[x] || [])).keys()].filter(fid => kids[fid].length)
+        .sort((p, q) => (q === first) - (p === first) || (famAt(u, p) - famAt(u, q)) * (d < 0 ? -1 : 1));
+      for (const fid of fs) brood(fid, d, u);
+    };
+    const brood = (fid, d, top) => { const k = d < 0 ? [...kids[fid]].reverse() : kids[fid];
+      for (const c of k) { const u = unit[c]; if (seen.has(u)) continue; if (u.m.length > 1 && (u.ix[c] > (u.m.length - 1) / 2) === d >= 0) turn(u); emit(u, d, null, top); } };
+    const sibs = id => { const f = P[id].parents; return f && F[f] ? kids[f].length : 0; };
+    // the family somebody was born into, and everything beyond it, on one side of what is already there
+    const born = (id, d) => {
+      const fid = P[id].parents; if (!F[fid]) return;
+      const from = placed.length, pu = [...new Set(fpar[fid].map(x => unit[x]))].filter(u => !seen.has(u));
+      for (const u of pu) {
+        // the partner with fewer brothers and sisters stands nearer the middle, so that only one
+        // short line has to pass the other's family
+        const mid = (u.m.length - 1) / 2, pr = fpar[fid].filter(x => unit[x] === u), n0 = sibs(pr[0]), n1 = pr[1] ? sibs(pr[1]) : n0;
+        // earlier and later marriages make the chain longer, and the same rule has to hold there:
+        // Wayne stood between Lois and her brothers until it did
+        const near = pr.length === 2 && (n0 !== n1 || u.m.length === 2) ? pr[+(n0 > n1)] : null;
+        if (near ? (u.ix[near] < u.ix[pr[+(pr[0] === near)]]) !== d > 0 : (famAt(u, fid) - mid) * d > 0) turn(u);
+        emit(u, d, fid);
+      }
+      brood(fid, d);
+      for (const u of pu) for (const m of d > 0 ? [...u.m] : [...u.m].reverse()) born(m, d);
+      beyond(from, d);
+    };
+    // the families of the people who married in, once the family they married into is complete
+    const beyond = (from, d) => { for (let i = from; i < placed.length; i++) { const u = placed[i];
+      if (u.ok) continue; u.ok = true; // looked at once is enough: people only ever get added
+      for (const m of [...u.m]) {
+        for (const p of partnersOf(P, F, m)) if (P[p.id] && !seen.has(unit[p.id])) emit(unit[p.id], d);
+        const f = P[m].parents; if (F[f] && (fpar[f].some(x => !seen.has(unit[x])) || kids[f].some(x => !seen.has(unit[x])))) born(m, d);
+      } } };
+    if (P[home]) {
+      // The couple in the middle is the nearest one with families on both sides: usually the
+      // starting person's parents. If only the mother has relatives on the chart, it is her
+      // parents, so that her father's family goes to the left and her mother's to the right.
+      const up = i => has(P[i].parents) ? fpar[P[i].parents] : [];
+      let fid = P[home].parents, c = home;
+      if (!has(fid)) { c = null; if (!loose(fid)) fid = null; }
+      else for (let n = 0; n < 40; n++) { const k = fpar[fid].filter(x => up(x).length); if (k.length !== 1 || up(k[0]).length < 1) break; c = k[0]; fid = P[c].parents; }
+      const f = fid && fpar[fid], u = unit[f && f[0] || home], pair = f && f.length === 2 && unit[f[1]] === u;
+      const man = i => /^m/i.test(P[i].sex);
+      if (pair && (u.ix[f[0]] < u.ix[f[1]]) !== (man(f[0]) || !man(f[1]))) turn(u);
+      const mid = pair ? famAt(u, fid) : f && f[0] ? u.ix[f[0]] - .5 : -.5;
+      emit(u, 0); if (fid) brood(fid, 0); emit(unit[home], 0);
+      const ms = [...u.m];
+      ms.filter((_, i) => i < mid).reverse().forEach(m => born(m, -1));
+      ms.filter((_, i) => i > mid).forEach(m => born(m, 1));
+      beyond(0, 1);
     }
-    // Each unit is put where its relatives want it. That used to be their average, and an
-    // average is pulled about by one relative standing a long way off -- a wife whose own family
-    // sits sixty thousand pixels away drags her husband out into empty chart. The middle value
-    // ignores the outlier and follows the crowd, which closed the worst gap on the tree from
-    // 126,688 pixels to 107,186 and crossed fewer lines.
-    const _V = [];
-    const addUp = u => { for (const e of u.up) {
-      let t; if (e.fid != null) t = fx(e.fid); else { let q = 0; for (const c of e.o) q += px(c); t = q / e.o.length; }
-      _V.push(t - (px(e.m) - u.x)); } };
-    const addDown = u => { for (const fid of u.dn) { const k = kids[fid]; let q = 0; for (const c of k) q += px(c); _V.push(q / k.length - (fx(fid) - u.x)); } };
-    const addMate = u => { for (const e of u.mt) _V.push(px(e.o) - (px(e.m) - u.x)); };
-    const addBelow = u => { addDown(u); addMate(u); };
-    const addAll = u => { addUp(u); addDown(u); addMate(u); };
-    const want = (u, f) => { _V.length = 0; f(u); if (!_V.length) return u.x;
-      _V.sort((a, b) => a - b); const h = _V.length >> 1;
-      return _V.length % 2 ? _V[h] : (_V[h - 1] + _V[h]) / 2; };
+    for (const id of ids) if (!seen.has(unit[id])) { const from = placed.length; emit(unit[id], 1); beyond(from, 1); }
+    rows.forEach((_, g) => rows[g] = [...(out[-1][g] || []).reverse(), ...(out[0][g] || []), ...(out[1][g] || [])]);
+
+    // ---- how far apart they stand
+    // The order is now fixed. Each unit asks to be where its relatives are, the middle value of
+    // what they want rather than the average so that one far-off relative cannot drag it away,
+    // and the row gives everyone the nearest place that keeps the order and the spacing.
+    const other = (fid, u) => { const f = F[fid], o = u.m.includes(f.a) ? f.b : f.a; return P[o] && unit[o] && unit[o] !== u ? o : null; };
+    for (const u of allU) {
+      u.up = []; u.mt = [];
+      for (const m of u.m) { const fid = P[m].parents;
+        if (has(fid)) u.up.push({ m, fid });
+        else if (loose(fid)) { const o = kids[fid].filter(k => k !== m); if (o.length) u.up.push({ m, o }); }
+        for (const [f] of by[m] || []) { const o = other(f, u); if (o != null) u.mt.push({ m, o }); } }
+      u.dn = [...new Map(u.m.flatMap(x => by[x] || [])).keys()].filter(fid => kids[fid].length && !other(fid, u));
+    }
+    const V = [], avg = a => { let q = 0; for (const c of a) q += px(c); return q / a.length; };
+    const want = u => {
+      V.length = 0;
+      for (const e of u.up) V.push((e.fid ? fx(e.fid) : avg(e.o)) - (px(e.m) - u.x));
+      // a couple stands over its children first and leans towards its own parents second
+      for (const fid of u.dn) { const t = avg(kids[fid]) - (fx(fid) - u.x); V.push(t, t); }
+      for (const e of u.mt) V.push(px(e.o) - (px(e.m) - u.x));
+      if (!V.length) return u.x;
+      V.sort((a, b) => a - b); const h = V.length >> 1; return V.length % 2 ? V[h] : (V[h - 1] + V[h]) / 2;
+    };
     // closest positions to the wanted ones that keep order and spacing (pool adjacent violators)
     const place = (row, want) => {
       let off = 0; const B = [];
       row.forEach((u, i) => { if (i) off += row[i - 1].w / 2 + SG + u.w / 2; u.off = off; B.push({ s: want[i] - off, n: 1 }); while (B.length > 1 && B.at(-2).s / B.at(-2).n > B.at(-1).s / B.at(-1).n) { const b = B.pop(); B.at(-1).s += b.s; B.at(-1).n += b.n; } });
       let i = 0; for (const b of B) for (let k = 0; k < b.n; k++, i++) row[i].x = b.s / b.n + row[i].off;
     };
-    const flip = u => { if (u.m.length !== 2) return; const [a, b] = u.m, A = has(P[a].parents) ? fx(P[a].parents) : null, C = has(P[b].parents) ? fx(P[b].parents) : null;
-      if (A != null && C != null ? A > C : A != null ? A > u.x + 1 : C != null && C < u.x - 1) { u.m.reverse(); reindex(u); } };
-    const links = () => fams.flatMap(([fid]) => has(fid) ? kids[fid].map(k => [fx(fid), px(k), gen[k]]) : []);
-    const cost = () => { const G = {}; let c = 0; for (const l of links()) { c += Math.abs(l[0] - l[1]); for (const j of G[l[2]] ||= []) if ((j[0] - l[0]) * (j[1] - l[1]) < 0) c += 900; G[l[2]].push(l); } return c; };
-    rows.forEach(r => place(r, r.map(() => 0)));
-    // Tidying the chart is a relaxation: sweep the rows, score how many threads cross, keep the
-    // best arrangement, sweep again. The scoring compares every thread in a generation with
-    // every other, so on the whole tree of 8,800 people it was costing seconds. Above a
-    // thousand people the scoring is dropped and the sweeps cut back: at that size the chart is
-    // read a screen at a time, and no one is judging the shape of a 300-wide generation row.
-    const big = ids.length > 1200, passes = big ? 5 : 24, settle = big ? 10 : 60;
-    let best = null;
-    const sweep = (r, f) => { const w = new Map(r.map(u => [u, want(u, f)])); r.sort((a, b) => w.get(a) - w.get(b)); place(r, r.map(u => w.get(u))); };
-    for (let it = 0; it < passes; it++) {
-      for (const r of rows) { sweep(r, addUp); r.forEach(flip); }
-      if (!big) { const c1 = cost(); if (!best || c1 < best.c) best = { c: c1, rows: rows.map(r => [...r]), m: new Map(rows.flat().map(u => [u, [...u.m]])), x: new Map(rows.flat().map(u => [u, u.x])) }; }
-      for (const r of [...rows].reverse()) sweep(r, addBelow);
+    // First every couple is centred over its own children, working up from the youngest, with
+    // cousins pushed just far enough apart that nothing overlaps. Then the finished families are
+    // set down one after another, outwards from the middle.
+    const shift = (c, by) => { for (const g in c) { c[g][0] += by; c[g][1] += by; } return c; };
+    const gapTo = (A, B, room) => { let m = -Infinity; for (const g in B) if (A[g]) m = Math.max(m, A[g][1] + room - B[g][0]); return m; };
+    const block = u => {
+      const C = {}; u.x = 0;
+      (u.d < 0 ? [...u.ch].reverse() : u.ch).forEach((k, i) => {
+        const c = block(k), q = i ? gapTo(C, c, SG) : 0, by = isFinite(q) ? q : 0; k.x = by; shift(c, by);
+        for (const g in c) C[g] = C[g] ? [Math.min(C[g][0], c[g][0]), Math.max(C[g][1], c[g][1])] : c[g];
+      });
+      let t = 0, n = 0;
+      for (const fid of u.dn) { const k = kids[fid].filter(c => u.ch.includes(unit[c])); if (k.length) { t += avg(k) - fx(fid); n++; } }
+      if (n) { t /= n; u.ch.forEach(k => k.x -= t); shift(C, -t); }
+      C[u.gen] = [-u.w / 2, u.w / 2]; return C;
+    };
+    const settle = (u, by) => { u.x += by; u.ch.forEach(k => settle(k, u.x)); };
+    const edge = { '-1': {}, 1: {} }, BG = 110;
+    for (const u of roots) {
+      const c = block(u); let by = 0;
+      if (u.d > 0) { by = gapTo(edge[1], c, BG); }
+      else if (u.d < 0) { by = Infinity; for (const g in c) if (edge[-1][g] != null) by = Math.min(by, edge[-1][g][0] - BG - c[g][1]); }
+      if (!isFinite(by)) by = 0;
+      shift(c, by); settle(u, by);
+      for (const d of u.d ? [u.d] : [-1, 1]) for (const g in c) { const e = edge[d][g]; edge[d][g] = e ? [Math.min(e[0], c[g][0]), Math.max(e[1], c[g][1])] : [...c[g]]; }
     }
-    if (best) { best.rows.forEach((r, i) => rows[i] = r); for (const [u, m] of best.m) { u.m = m; u.x = best.x.get(u); reindex(u); } }
-    for (let it = 0; it < settle; it++) for (const r of it % 2 ? rows : [...rows].reverse()) place(r, r.map(u => want(u, addAll)));
+    rows.forEach(r => place(r, r.map(u => u.x)));
+    for (let it = 0, n = ids.length > 1200 ? 0 : 20; it < n; it++) for (const r of it % 2 ? rows : [...rows].reverse()) place(r, r.map(want));
     const xs = rows.flat(), left = Math.min(...xs.map(u => u.x - u.w / 2)) - PAD; xs.forEach(u => u.x -= left);
     const pos = {}; ids.forEach(i => pos[i] = { x: px(i), y: PAD + gen[i] * (H + RG) });
     const join = {}; fams.forEach(([fid, f]) => { const p = P[f.a] ? f.a : P[f.b] ? f.b : null; if (p) join[fid] = { x: fx(fid), y: pos[p].y + (P[f.a] && P[f.b] ? H / 2 : H) }; else if (kids[fid].length) join[fid] = { x: fx(fid), y: pos[kids[fid][0]].y - 46 }; });
-    return { pos, join, kids, w: Math.max(...xs.map(u => u.x + u.w / 2)) + PAD, h: PAD * 2 + rows.length * (H + RG) - RG, rows: rows.length };
+
+    // ---- the lines
+    // One line per family: a stem down from the couple, a bar, and a drop to each child. Lines
+    // inside a family never cross another family's. What is left are the people who married in
+    // from a family elsewhere on the chart. If that line would have to run a long way or through
+    // several other families, it is not drawn. `cut` lists those people, and the page puts a tab
+    // naming the parents on their card instead.
+    const own = (fid, k) => { const t = unit[k].top; return !t ? !has(fid) : fpar[fid].some(x => unit[x] === t); };
+    const gaps = {}, cut = new Set(), lane = {};
+    for (const [fid] of fams) if (join[fid]) for (const k of kids[fid]) (gaps[gen[k]] ||= []).push({ fid, k, a: join[fid].x, b: pos[k].x, own: own(fid, k) });
+    for (const g in gaps) {
+      const E = gaps[g];
+      if (ids.length > 60) for (const e of E) { if (e.own) continue; const d = Math.abs(e.a - e.b); if (d < 500) continue;
+        let n = 0; for (const o of E) if (o.fid !== e.fid && (o.a - e.a) * (o.b - e.b) < 0) n++;
+        if (d > 6000 || n > 1 || d > 2500 && n) { e.cut = true; cut.add(e.k); } }
+      const B = {}; for (const e of E) if (!e.cut) { const q = B[e.fid] ||= { fid: e.fid, a: e.a, l: e.a, r: e.a, d: [] }; q.l = Math.min(q.l, e.b); q.r = Math.max(q.r, e.b); q.d.push(e.b); }
+      const bars = Object.values(B).sort((p, q) => p.l - q.l); 
+      bars.forEach((q, i) => { q.near = []; for (let j = i - 1; j >= 0 && i - j < 400; j--) if (bars[j].r > q.l - 12) { q.near.push(bars[j]); bars[j].near.push(q); } });
+      const within = (x, q) => x > q.l && x < q.r;
+      // how many lines cross if p's bar runs above q's
+      const over = (p, q) => within(q.a, p) + p.d.filter(x => within(x, q)).length;
+      // each bar is put under the ones that ought to run above it, however many deep that goes,
+      // and the heights are then shared out evenly among bars that overlap
+      const deep = (q, go = new Set()) => { if (q.v != null) return q.v; if (go.has(q)) return -1; go.add(q); let v = 0;
+        for (const o of q.near) { const d = over(o, q) - over(q, o); if (d < 0 || !d && (o.r - o.l > q.r - q.l || o.r - o.l === q.r - q.l && o.fid < q.fid)) v = Math.max(v, deep(o, go) + 1); }
+        go.delete(q); return q.v = v; };
+      for (const q of bars) deep(q);
+      const done = new Set();
+      for (const q of bars) { if (done.has(q)) continue; const grp = [q]; done.add(q); for (let i = 0; i < grp.length; i++) for (const o of grp[i].near) if (!done.has(o)) { done.add(o); grp.push(o); }
+        const top = Math.max(...grp.map(o => o.v)); for (const o of grp) o.v = top ? o.v / top : .5; }
+      for (const q of bars) (lane[q.fid] ||= {})[g] = q.v;
+    }
+    return { pos, join, kids, cut, lane, gen, w: Math.max(...xs.map(u => u.x + u.w / 2)) + PAD, h: PAD * 2 + rows.length * (H + RG) - RG, rows: rows.length };
   }
 
   // Where each line of ancestry reaches back to, as shares of one person's ancestry.
