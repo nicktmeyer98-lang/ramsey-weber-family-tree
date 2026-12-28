@@ -1,0 +1,342 @@
+
+:root{color-scheme:light dark;--plum:light-dark(#4a1c40,#2b0f25);--bg:light-dark(#fff,#170a14);--ink:light-dark(#2a1025,#f6e9f2);--soft:light-dark(#6d5367,#c3a9bb);--line:light-dark(#e4d6e0,#42283b);--tint:light-dark(#f8eff5,#24111f);--card:light-dark(#fff,#fbf4f8);--hot:light-dark(#b3123f,#ff8fa8);--onhot:light-dark(#fff,#2a0713);--undyed:#cfc3bb}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Young Serif",Georgia,serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.6vw,48px)}h2{font-size:clamp(27px,3.4vw,38px)}h3{font-size:22px}
+p{margin:0;max-width:68ch}a{color:inherit;text-underline-offset:3px}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select,input{min-height:44px}
+button{cursor:pointer;border:1.5px solid currentColor;background:none;border-radius:6px;padding:6px 14px;font-weight:600}
+button.go{background:var(--hot);border-color:var(--hot);color:var(--onhot)}
+:focus-visible{outline:3px solid #ffc93c;outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+header{background:var(--plum);color:#fff}
+header .wrap,.tools{max-width:none}
+header .wrap{padding-block:16px 10px;display:flex;flex-wrap:wrap;gap:8px 32px;align-items:end;justify-content:space-between}
+/* zooming, on the chart itself: on a phone the buttons were inside the options sheet */
+#zoomer{display:none;position:absolute;right:10px;bottom:76px;z-index:4;flex-direction:column;border-radius:24px;overflow:hidden;background:#1d0b19f0;box-shadow:0 4px 18px #0009}#zoomer button{border:0;border-radius:0;width:48px;height:48px;padding:0;color:#fff;font-size:27px;font-weight:600;line-height:1;display:grid;place-items:center}#zoomer button+button{border-top:1px solid #ffffff2e}
+/* how much of the tree is out, and the two buttons that change it */
+#more{position:absolute;left:50%;bottom:14px;translate:-50% 0;z-index:4;display:flex;align-items:center;gap:4px;max-width:calc(100% - 16px);padding:5px;border-radius:29px;background:#1d0b19f0;color:#fff;box-shadow:0 4px 18px #0009;white-space:nowrap}
+#gens:not(.off)~#more{margin-left:0}
+#more button{border:0;border-radius:24px;min-height:44px;padding:0 18px;background:#ffc93c;color:#2a1025;font-weight:700;font-size:16px}#more #foldall{background:#ffffff24;color:#fff}
+#count{font-size:15px;padding:0 12px;font-variant-numeric:tabular-nums}
+.tools{background:var(--plum);color:#fff;display:flex;flex-wrap:wrap;gap:10px;padding-bottom:14px;align-items:end}
+.tools label{font-size:14px;display:grid;gap:3px;flex:1 1 170px;max-width:300px}
+.tools input,.tools select{background:#fff;color:#2a1025;border:0;border-radius:6px;padding:6px 12px;font-size:16px;width:100%;color-scheme:light}
+.zoom{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto;min-width:0}.zoom button{min-width:44px;padding:6px 11px}
+#sides{display:contents}#sides button{max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main{background:var(--plum)}
+#stage{position:relative;overflow:auto;height:clamp(420px,70vh,760px);cursor:grab;touch-action:pan-x pan-y;background:repeating-linear-gradient(90deg,#ffffff0a 0 1px,transparent 1px 7px),repeating-linear-gradient(0deg,#ffffff08 0 1px,transparent 1px 7px)}
+#stage.drag{cursor:grabbing;user-select:none}
+#size{position:relative;margin:auto}#world{position:absolute;left:0;top:0;transform-origin:0 0}
+#world svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.card{position:absolute;width:176px;height:124px;padding:0 11px;border:0;border-radius:5px;background:var(--card);color:#2a1025;text-align:left;font-weight:400;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 3px 0 #0004;transition:opacity .2s}
+.card i{flex:none;height:18px;margin:0 -11px 6px}
+/* the name may take two lines; everything under it is one line each */
+.card b,.card>span,.card .hd span{display:block;overflow:hidden;text-overflow:ellipsis}.card>span,.card .hd span{white-space:nowrap;line-height:18px;font-size:14.5px;color:#6d4b63}.card .hd{overflow:visible;margin-bottom:0}
+.card>span.hd{white-space:normal;overflow:visible;line-height:inherit;font-size:inherit;color:inherit}
+.card b{font-size:17px;line-height:20px;max-height:40px;overflow-wrap:break-word}.card>span.by{margin-right:40px}
+.card:has(.flag:not(.fame~.flag)) b,.card:has(.flag) b{margin-right:16px}.card:has(.fame) .hd{padding-left:16px}
+.card img{position:absolute;right:0;top:18px;width:60px;height:66px;object-fit:cover;object-position:50% 25%}.card.pic .hd{min-height:59px;margin-right:52px}.card.pic b{font-size:16px;line-height:19px;margin-right:0!important}
+.card.on{outline:4px solid #ffc93c;outline-offset:3px}.dim{opacity:.42}
+.card.hit{outline:3px solid #fff;outline-offset:3px}
+#world em{position:absolute;font:500 13px Figtree,sans-serif;color:#fff;transform:translate(-50%,-100%);white-space:nowrap}
+/* which colour is whose family; tap one to go there */
+#key{position:absolute;left:0;right:0;top:40px;height:38px;z-index:3;display:flex;gap:4px;align-items:center;padding:0 10px;background:#2a1226;overflow-x:auto;scrollbar-width:none}
+#key::-webkit-scrollbar{display:none}
+#key button{flex:none;display:flex;align-items:center;gap:7px;height:100%;min-width:44px;padding:0 9px;border:0;border-radius:0;background:none;color:#fff;font:600 15px Figtree,sans-serif;cursor:pointer}
+#key button::before{content:'';width:16px;height:16px;border-radius:4px;background:var(--c)}#key button:hover{text-decoration:underline}
+#chart.keyed{padding-top:78px}#chart.keyed #back{top:88px}
+@media(max-width:999px){#key{top:36px;height:44px;padding:0 4px;gap:0}#key button{padding:0 8px}#chart.keyed{padding-top:80px}#chart.keyed #back{top:88px}}
+/* where a branch carries on past what is shown */
+#world .stub{position:absolute;transform:translate(-50%,0);height:36px;min-width:44px;padding:0 13px;border:2px solid #ffc93c;border-radius:18px;background:#3a1730;color:#ffe08a;font:700 18px/1 Figtree,sans-serif;white-space:nowrap;cursor:pointer;z-index:2}
+#world .stub.up{transform:translate(-50%,-100%)}#world .stub.by{transform:translate(16px,0)}#world .stub.by.up{transform:translate(16px,-100%)}
+#world .stub::after{content:'';position:absolute;inset:-12px -8px}
+#world .stub:hover,#world .stub:focus-visible{background:#ffc93c;color:#2a1025}#world .stub.shut{border-color:#ffffff80;color:#fff}
+#gens.tiny b i,#gens.tiny b u{display:none}#gens.tiny b em{display:block;max-height:2.3em;overflow:hidden}
+#totree,#findbtn,#whobtn{display:none}
+#world em.joined{color:#efe4da;font:600 12px Figtree,sans-serif}
+#chart{display:flex;align-items:stretch;min-width:0;position:relative;padding-top:40px}
+@media(max-width:999px){#chart{padding-top:36px}}
+/* On a chart that runs to six hundred thousand pixels it is easy to scroll away from the person
+   you picked and have no idea which way they went. This appears only once they are off screen. */
+/* The whole chart is six hundred thousand pixels across, because the widest generation holds
+   2,447 people and they have to stand somewhere. You cannot shrink that, but you can see it all
+   at once: this strip is the chart end to end, with a bar wherever people stand, the part you
+   are looking at boxed, and the person you picked marked. Tap or drag it to go there. */
+#mini{position:absolute;left:0;right:0;top:0;height:40px;width:100%;z-index:5;display:block;background:#1d0b19;border-bottom:1px solid #ffffff1f;cursor:crosshair;touch-action:none}
+#back{position:absolute;top:50px;right:12px;z-index:4;display:flex;align-items:center;gap:6px;max-width:min(62vw,280px);padding:9px 14px;border:0;border-radius:999px;background:#fff;color:#2a1025;font:600 14px/1.2 inherit;box-shadow:0 6px 20px #0008;cursor:pointer}
+#back:hover{background:#ffe9f4}
+#back b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#back i{font-style:normal;opacity:.6;font-weight:400}
+/* somebody with a name and nothing else yet */
+.card.bare{justify-content:center}.card.bare i{position:absolute;left:0;right:0;top:0;margin:0}.card.bare .hd{margin-top:18px}
+@media(max-width:999px){#back{top:46px;right:8px;padding:10px 14px;font-size:14px}#mini{height:36px}}#chart #stage{flex:1 1 auto;min-width:0}#gens{position:relative;flex:0 0 112px;overflow:hidden;pointer-events:none;background:#2a1226}
+#gens b{position:absolute;left:0;right:6px;transform:translateY(-50%);padding:4px 8px 4px 10px;border-radius:0 7px 7px 0;background:#1d0b19e6;color:#fff;font:600 12px Figtree,sans-serif;line-height:1.2;box-shadow:0 2px 0 #0003;overflow-wrap:break-word;hyphens:none}
+#gens b i{display:block;font:400 11px Figtree,sans-serif;opacity:.68;font-style:normal}
+#gens b em{display:block;font-style:normal}
+#gens b u{display:block;font:400 11px Figtree,sans-serif;opacity:.68;text-decoration:none}
+#gens.off{display:none}@media(max-width:720px){#gens{flex-basis:96px}#gens b{padding:3px 6px 3px 7px;font-size:11px}#gens b i{font-size:10px}}
+/* A line through the words read as a mistake rather than a setting. An unchecked box says
+   the same thing and says it plainly. */
+#genbtn[aria-pressed=false],#sides button[aria-pressed=false]{opacity:.62;background:#ffffff14}
+#sides button::before,#genbtn::before{content:'\2713\a0';font-weight:700}
+#sides button[aria-pressed=false]::before,#genbtn[aria-pressed=false]::before{content:'\a0\a0\a0';}
+/* this once hid the whole rail. tightRail() adds .tight whenever the rows are short on
+   screen, which on a phone is always, so the generation labels never appeared there at
+   all. The rule that belongs with .tight is further down: it drops the detail lines and
+   keeps the names. */
+#note{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;color:#fff;padding:24px;font-size:18px}
+aside{background:var(--bg);color:var(--ink);padding:20px;overflow:auto}
+aside .lands{margin:0 0 14px}aside .lands p{display:flex;flex-wrap:wrap;gap:4px 12px;margin:4px 0 0}aside .lands b{font-weight:600}aside .aside{display:block;margin-top:6px;opacity:.75}
+aside .sw{height:12px;margin:-20px -20px 16px}
+aside h2{font-size:27px}.face{width:150px;height:180px;object-fit:cover;object-position:50% 25%;border-radius:6px;margin-bottom:14px;display:block}figure{margin:16px 0}figure img{width:100%;border-radius:4px;display:block}figcaption{font-size:14px;color:var(--soft);margin-top:5px}.story{white-space:pre-line;background:var(--tint);border-radius:5px;padding:12px 14px;margin:16px 0}.facts{color:var(--soft);margin-bottom:10px}.src{white-space:pre-line;font-size:15px;overflow-wrap:anywhere}
+aside .rel{font-size:17px;color:var(--hot);font-weight:600;margin-top:4px}
+#shut{position:sticky;float:right;top:6px;z-index:3;margin:-6px -10px 0 6px;border:0;border-radius:50%;background:var(--tint);font-size:24px;line-height:1;padding:0;width:44px}
+aside.down #shut{background:none}aside.down #shut::before{content:attr(data-name);position:absolute;z-index:-1;top:-6px;right:-10px;box-sizing:border-box;width:350px;height:56px;padding:0 64px 0 34px;background:var(--bg);border-bottom:1px solid var(--line);font:400 18px/55px "Young Serif",Georgia,serif;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+@media(max-width:999px){aside.down #shut::before{top:20px;width:100vw;height:36px;padding-left:20px;line-height:26px}}
+aside dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 14px;margin:14px 0}
+dt{color:var(--soft)}dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}
+.blank{color:var(--soft);font-style:italic}
+.kin{border-top:1px solid var(--line);padding:9px 0}.kin small{font-size:14px;color:var(--soft);display:block}
+.kin button{border:0;padding:4px 0;min-height:34px;margin-right:14px;text-decoration:underline;text-underline-offset:3px;text-align:left}
+.path{background:var(--tint);padding:10px 12px;border-radius:5px;font-size:15px}.path small{color:var(--soft);display:block;margin-bottom:4px}.path ol{list-style:none;margin:0;padding:0}.path li{position:relative;padding:0 0 7px 15px;border-left:2px solid var(--line);margin-left:4px}.path li:last-child{border-left-color:transparent;padding-bottom:0}.path li::before{content:'';position:absolute;left:-5px;top:7px;width:8px;height:8px;border-radius:50%;background:var(--soft)}.path li small{display:inline;margin:0;font-size:13px}.path li button{display:block;border:0;background:none;padding:1px 0;min-height:0;text-align:left;text-decoration:underline;text-underline-offset:3px;font-size:15px}
+.mix{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;margin-top:12px}.mix span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);margin-right:6px;box-shadow:0 0 0 1px #0003;vertical-align:-1px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.acts button{font-size:15px;padding:5px 11px}
+@media(min-width:1000px){main{display:grid;grid-template-columns:minmax(0,1fr) 350px}aside{position:relative;height:0;min-height:100%}main.solo{grid-template-columns:1fr}}
+@media(max-width:999px){aside{position:fixed;z-index:7;inset:auto 0 0;max-height:48vh;box-shadow:0 -10px 30px #0006}}
+section{padding-block:clamp(36px,5vw,64px)}
+section.tint{background:var(--tint)}
+.lead{font-size:18px;color:var(--soft);margin-top:10px}
+.bars{display:grid;gap:10px;margin:24px 0 30px}
+.bars div{display:grid;grid-template-columns:150px minmax(0,1fr) 76px;gap:12px;align-items:center}
+.bars u{display:block;height:20px;background:var(--line);text-decoration:none;border-radius:3px;overflow:hidden}.bars u::before{content:"";display:block;height:100%;width:var(--w);background:var(--hot)}
+.bars b{font-variant-numeric:tabular-nums;text-align:right}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:14px;color:var(--soft);font-weight:500}
+td,th{padding:9px 14px 9px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+td{vertical-align:top}.nm{border:0;padding:4px 0;min-height:0;display:block;text-align:left;text-decoration:underline;text-underline-offset:3px}summary{cursor:pointer;font-weight:600;font-size:18px;padding:12px 0}details table{margin-top:8px;table-layout:fixed}
+.qs{list-style:none;margin:24px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 40px}
+.qs label{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:14px 0;border-top:1px solid var(--line);cursor:pointer;overflow-wrap:anywhere}
+.qs input{width:22px;height:22px;min-height:0;margin:2px 0;accent-color:var(--hot)}.qs b{display:block;font-size:18px;line-height:1.3}.qs .did b{text-decoration:line-through;font-weight:400}
+.names{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:28px;margin-top:28px}
+.names i{display:block;height:14px;border-radius:4px;margin-bottom:12px}
+.names p{font-size:16px;margin-top:6px}.names strong{display:block;margin-top:4px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:40px}
+.log{display:grid;margin-top:18px}.log div{border-top:1px solid var(--line);padding:12px 0}.log b{display:block}
+ol{padding-left:22px;margin:18px 0 0}ol li{padding:6px 0 6px 4px}
+/* The message sat at the foot of the screen, right on top of the open card -- and when it said
+   "Press Put everyone back to return" it was covering that very button. It sits under the header
+   now, clear of the card and of anything it asks you to press. */
+#toast{position:absolute;z-index:20;left:50%;top:36px;transform:translateX(-50%);background:#ffc93c;color:#2a1025;border-radius:6px;padding:8px 14px;display:flex;gap:14px;align-items:center;width:max-content;max-width:calc(100vw - 24px);font-weight:600}
+@media(max-width:600px){.bars div{grid-template-columns:112px minmax(0,1fr) 62px;font-size:15px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td:empty{display:none}.stack td[data-l]::before{content:attr(data-l);display:block;font-size:14px;color:var(--soft)}.zoom{margin-left:0}.tools label{flex:1 1 140px}}
+@media(max-width:700px){#stage{height:clamp(420px,76vh,760px)}header .wrap{padding-block:14px 8px;gap:6px 18px}h1{font-size:30px;line-height:1.1}#count{font-size:15px}.tools{gap:7px;padding-bottom:10px}.tools label{font-size:13px;gap:2px}#gens{flex-basis:74px}#gens b u{display:none}.zoom{gap:5px}.zoom button{padding:6px 9px}}
+#opts{display:none;border-color:#ffffff8c;background:#ffffff1a;color:#fff;align-items:center;gap:7px;white-space:nowrap}
+@media(max-width:760px){
+  /* The controls were eating more than half the screen before any of the tree showed.
+     On a phone they fold away behind one button and the chart gets the room. */
+  #opts{display:inline-flex}
+  body:not(.showtools) #tools{display:none}
+  /* Open, the controls used to push the chart off the bottom of the screen, so you chose a
+     view and then had to scroll to see what you had chosen. They now lie over the chart and
+     close themselves once you have picked someone. */
+  body.showtools #tools{position:fixed;z-index:20;left:0;right:0;top:0;max-height:88dvh;overflow:auto;background:var(--plum);box-shadow:0 14px 40px #000a;padding-top:14px;border-radius:0 0 14px 14px}
+  body.showtools #scrim{display:block;position:fixed;inset:0;background:#0b0410a8;z-index:15}
+  /* the selector carries body.showtools so it outranks the later #toolshut{display:none}; */
+  /* without that the close bar rendered zero pixels tall and the sheet could not be shut */
+  body.showtools #toolshut{display:block;position:sticky;top:-14px;z-index:4;order:-1;flex:0 0 100%;width:100%;margin:-14px 0 2px;background:var(--plum);color:#fff;border:0;border-bottom:1px solid #ffffff24;border-radius:0;padding:13px 14px;font:inherit;font-weight:700;font-size:16px;min-height:48px;text-align:right;box-shadow:0 6px 14px #1d0b1966}
+  header .wrap{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;gap:0 8px!important;padding-block:8px;align-items:center}
+  h1{font-size:clamp(17px,5vw,21px);line-height:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-area:1/1}
+  #whobtn{display:block;grid-area:2/1;justify-self:start;max-width:100%;border:0;padding:10px 0 8px;margin:-10px 0 -8px;min-height:44px;position:relative;font-size:15px;font-weight:400;line-height:26px;color:#f1d9e8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#whobtn b{color:#ffe08a;font-weight:600}#whobtn b::after{content:' \25be'}
+  #zoomer{display:flex}main:not(.solo) #zoomer{display:none}#out,#in{display:none}
+  #findbtn,#opts{display:grid!important;place-items:center;grid-row:1/3;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:#ffffff1c;color:#fff}
+  #count{font-size:14px;padding:0 9px}#more{bottom:10px}#more button{padding:0 14px;font-size:15px}
+  #tools{padding-top:4px;padding-bottom:12px}
+  .tools label,.pick{flex:1 1 100%;max-width:none}
+  /* Opening a card scrolls the chart up to the top of the screen. The header went with it, and
+     on a phone it landed under the clock and the notch, half readable. Pin it instead. The chart
+     is then measured from under the pinned header, so it reaches the bottom of the screen and
+     the band of empty page that used to sit between it and the card is gone. */
+  header{position:sticky;top:0;z-index:6;padding-top:env(safe-area-inset-top,0px)}
+  /* A card opening over the lower half of the screen needs the chart to be able to scroll that
+     far, or the person chosen simply cannot be lifted clear of it. On a short chart -- those
+     nearby, one line -- the scroll ran out and the card sat half behind the panel. This is the
+     room to finish the move. */
+  #stage{height:max(320px,calc(100dvh - var(--top,150px) - 84px))}
+  /* the page always shows below the chart, so there is something to scroll it by */
+  section:first-of-type{padding-top:22px}
+  /* The rail was taking a fifth of a 390px screen. Float it over the chart instead:
+     the chips already carry their own dark background, so they stay readable. */
+  #chart{position:relative}
+  #gens{position:absolute;left:0;top:0;bottom:0;width:70px;flex-basis:0;background:none;z-index:2}
+  /* Floating over the chart, a chip can land on a card, so make it read as a layer
+     above the page rather than a collision: translucent, blurred, clearly lifted. */
+  /* "Great-grandparents" in a 70px rail broke as "grandpare / nts". Let the chip take only
+     the width its words need, up to half the screen, and hyphenate properly where it must. */
+  #gens{width:0}
+  #gens b{right:auto;left:0;width:max-content;max-width:min(46vw,170px);font-size:10.5px;line-height:1.2;background:#1d0b19d9;backdrop-filter:blur(3px);box-shadow:0 2px 8px #0007;hyphens:auto}
+  #gens b i{font-size:9.5px}
+  .zoom{margin-left:0;width:100%}
+  .zoom button{flex:1 1 auto}
+  #sides button{max-width:none;flex:1 1 44%}
+}
+@media(max-width:380px){#gens b{font-size:10px}}
+#found{font-weight:600;color:#ffd9ea}
+#hint{flex:1 1 100%;font-size:13px;color:#e9cfdf;margin:0;max-width:none}
+#hint kbd{font:inherit;border:1px solid #ffffff5c;border-radius:4px;padding:0 5px;margin:0 1px}
+@media(max-width:760px){#hint{display:none}}
+.warn{font-size:14px;color:var(--hot);margin:0 0 6px;font-weight:600}
+.k-grave figcaption,.k-doc figcaption,.k-shot figcaption{opacity:.72;font-style:italic}
+.k-doc img,.k-shot img{background:#fff}
+.pick{position:relative;font-size:14px;display:grid;gap:3px;flex:1 1 190px;max-width:320px}
+.pick label{font-size:14px;display:block;margin-bottom:0}
+.pick input{background:#fff;color:#2a1025;border:0;border-radius:6px;padding:9px 12px;font-size:16px;width:100%;color-scheme:light}
+.opts{position:absolute;z-index:30;top:100%;left:0;right:0;margin:4px 0 0;padding:4px;list-style:none;background:#fff;color:#2a1025;border-radius:8px;box-shadow:0 12px 32px #0007;max-height:min(52vh,340px);overflow:auto;-webkit-overflow-scrolling:touch}
+.opts li{margin:0}
+.opts button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:10px 10px;font:inherit;font-size:15px;color:inherit;min-height:44px;cursor:pointer}
+.opts button small{display:block;font-size:13px;color:#6b4c60}
+.opts button:hover,.opts button[aria-selected=true]{background:#f3e6ef}
+.opts .none{padding:10px;font-size:15px;color:#6b4c60}
+.opts .more{padding:8px 10px;font-size:13px;color:#6b4c60;border-top:1px solid #eadfe6}
+#world.mapmode rect.mark{cursor:pointer}.tags{font-family:Figtree,sans-serif;font-weight:700;text-anchor:middle;pointer-events:none}
+#world.mapmode rect.mark.hit{stroke:#ffc93c;stroke-width:26}
+#world.mapmode rect.mark:hover{stroke:#ffc93c;stroke-width:4}
+#toolshut{display:none}
+.acts .go.on{background:#ffc93c;color:#2a1025;font-weight:700}
+#scrim{display:none}
+/* one line of detail under each name, so more of the list fits on a phone screen */
+.opts button small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opts button{padding:9px 10px}
+#gens b{cursor:pointer}
+#gens b:hover em{text-decoration:underline}
+aside .grab{display:none}
+@media(max-width:999px){
+  /* A card over three fifths of the screen left one row of chart showing behind it. It opens
+     shorter now, and the handle at its top makes it tall again when there is more to read. */
+  /* no transition here on purpose: the card's height is measured the moment it opens, to put
+     the chosen person in the strip of chart still showing above it, and a height still sliding
+     into place measures wrong */
+  aside{max-height:52dvh}
+  /* a tall card stops under the pinned header rather than sliding beneath it, which left its
+     own handle unreachable */
+  aside.tall{max-height:calc(100dvh - var(--top,150px))}
+  aside{padding-top:0}aside .grab+.sw{margin-top:0}aside .grab{display:block;position:sticky;top:0;z-index:2;line-height:0;background:var(--bg);margin:0 -20px;padding:11px 0;text-align:center;cursor:grab;touch-action:none}
+  aside .grab::before{content:'';display:inline-block;width:42px;height:5px;border-radius:3px;background:var(--soft);opacity:.45}
+}
+/* Names in the panel are the usual way through the tree on a phone, so they get a finger's
+   worth of height rather than a line of text's. */
+@media(max-width:999px){
+  .kin button{min-height:44px;padding:8px 10px;margin:2px 8px 2px 0;background:#00000008;border-radius:8px;text-decoration:none;border:1px solid var(--line)}
+  .path li button{min-height:44px}
+  #gens b{min-height:40px;display:flex;flex-direction:column;justify-content:center}
+}
+/* What is known about a person, read straight off the chart: how many photographs, how many
+   sources, and a mark where there is a story to read. Taken from a mockup Nicholas sent. */
+.card .have{position:absolute;right:6px;bottom:6px;display:flex;gap:4px;align-items:center;font:700 10px Figtree,sans-serif;font-style:normal;color:#6b4c60;background:#2a10250f;border-radius:999px;padding:3px 7px;text-decoration:none}
+/* a small rectangle for a photograph; the pill is tinted where there is a story to read */
+.card .have s{display:block;width:9px;height:7px;border:1.5px solid currentColor;border-radius:1.5px;opacity:.75;text-decoration:none}
+.card .have s.only{width:3px;height:3px;border-radius:50%;border-width:0;background:currentColor;opacity:.9}
+.card .have[data-story]{color:#8a1b4e;background:#8a1b4e1a}
+.card.on .have,.card.hit .have{background:#2a102518}
+#chart{position:relative}
+#gens.tight b u,#gens.tight b s{display:none}
+#gens.tight b{font-size:11px;line-height:1.15}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+/* the colour bar runs across the top of the card, so the star sits on top of it */
+/* Both marks sit on top of the photo strip, which is every colour at once. A bare glyph with a
+   text-shadow disappeared into it. Each is now a solid chip with a white ring and a drop shadow --
+   the map-pin trick -- so it reads on a photograph, on a white card and in the dark theme alike. */
+.card .fame,.card .flag{position:absolute;top:3px;z-index:3;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;box-shadow:0 0 0 2px #fff,0 1px 3px #00000073}
+.card .fame{left:4px;font-size:11px;line-height:1;color:#ffd978;background:#2a1025}
+.card .fame.iffy{color:#efe0c4;background:#7a6470}
+.card .flag{right:4px;font:700 12px/1 inherit;color:#2a1025;background:#ffc93c}
+.ped{margin:12px 0 0;padding:11px 13px;border-radius:9px;background:#00000008;border:1px solid #0000001a}
+.ped>small{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.55;margin:0 0 7px}
+.pedrows span{display:grid;grid-template-columns:1fr auto;gap:0 8px;align-items:baseline;margin:0 0 5px}
+.pedrows i{font-style:normal;font-size:13px;opacity:.85}
+.pedrows b{font-weight:600;font-size:13px;font-variant-numeric:tabular-nums}
+.pedrows u{grid-column:1/3;text-decoration:none;display:block;height:4px;border-radius:2px;background:#0000001f;position:relative;overflow:hidden}
+.pedrows u::after{content:'';position:absolute;inset:0 auto 0 0;width:var(--f);background:linear-gradient(90deg,#b8355f,#ffc93c);border-radius:2px}
+.ped .aside{display:block;margin:8px 0 0;font-size:12.5px;line-height:1.45;opacity:.75}
+.doubtline{margin:12px 0 0;padding:11px 13px;border-radius:9px;background:#fff1e4;border:1px solid #e8b887;font-size:14px;line-height:1.45;color:#5a3312}
+.doubtline b{display:block;margin:0 0 4px;color:#8a4a10}
+.recs:empty{display:none}.recs{margin:22px 0;border-top:1px solid var(--line);padding-top:14px}.recs h3{margin:0 0 4px;font-size:18px}.recs h4{margin:14px 0 2px;font-size:14px;font-weight:600;color:var(--soft)}.recs ol{list-style:none;margin:0;padding:0}.recs li>*{display:grid;grid-template-columns:92px 1fr;gap:10px;align-items:baseline;min-height:44px;padding:9px 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:15px;line-height:1.35;overflow-wrap:anywhere}.recs a span{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}.recs a:hover span{text-decoration-color:currentColor}.recs time{font-size:13px;color:var(--soft)}.recs small{display:block;color:var(--soft);font-size:13px}.recs button{width:100%;margin-top:12px;min-height:44px}.recs p{font-size:13px;color:var(--soft);margin:10px 0 0;line-height:1.45}
+.story button{display:block;margin-top:10px;min-height:44px}.mapbar[hidden],.mapbox[hidden],#mapgo[hidden]{display:none}
+.life time small{display:block;font-size:12.5px;color:var(--soft)}.life time{color:var(--ink);font-weight:600;font-size:15px}.life li small{font-weight:400}.recs button.name{all:unset;cursor:pointer;color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--hot);text-underline-offset:3px;padding:8px 2px;margin:-8px -2px}.recs button.name:focus-visible{outline:2px solid var(--hot);border-radius:4px}
+.mapsay{font-size:17px;min-height:3.1em;margin:18px 0 6px}.mapbar{display:flex;align-items:center;gap:14px;margin:0 0 12px}.mapbar button{flex:none;min-width:84px;min-height:44px}.mapbar input{flex:1;min-width:0;height:44px;accent-color:var(--hot)}.mapbar output{font:400 26px "Young Serif",Georgia,serif;min-width:2.4em;text-align:right;font-variant-numeric:lining-nums}
+.mapbox{position:relative;height:min(62vh,600px);border-radius:10px;overflow:hidden;background:light-dark(#dfe7ec,#10141c);touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}.mapbox:active{cursor:grabbing}.mapbox svg{display:block;width:100%;height:100%}.mapbox .land{fill:light-dark(#fbf6f2,#2c1d29)}.mapbox .edge{fill:none;stroke:light-dark(#d9c9d2,#4a3444);stroke-width:1;vector-effect:non-scaling-stroke}
+.mapzoom{position:absolute;right:10px;top:10px;display:grid;gap:6px}.mapzoom button{width:44px;height:44px;padding:0;font-size:22px;line-height:1;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);border-radius:8px}
+#mapway path{fill:none;opacity:.55;stroke-linecap:round}#mapdots g{cursor:pointer}#mapdots text.where{text-anchor:start;fill:var(--ink);stroke:light-dark(#fbf6f2,#2c1d29);paint-order:stroke;stroke-linejoin:round;font-weight:600}#mapdots .dot{stroke:light-dark(#fff,#170a14)}#mapdots .on .dot{stroke:var(--ink)}#mapdots text{text-anchor:middle;font-weight:700;fill:#1c0b18;pointer-events:none;font-family:Figtree,system-ui,sans-serif}
+.spots{list-style:none;margin:6px 0 0;padding:0;max-width:760px}.spots>li{border-top:1px solid var(--line)}.spots>li>button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:8px 2px}.spots>li>button:focus-visible{outline:2px solid var(--hot)}.spots i{flex:none;width:14px;height:14px;border-radius:50%}.spots span{flex:1;min-width:0}.spots b{font:400 20px "Young Serif",Georgia,serif}.spots ul{list-style:none;margin:0 0 14px 26px;padding:0;display:grid;gap:10px}.spots span small,.spots small{display:block;color:var(--soft);font-size:14px}
+.sure{margin:16px 0;padding:11px 13px;border-radius:8px;border:1px solid var(--line);font-size:14px;line-height:1.45;color:var(--soft)}.sure b{display:block;color:var(--ink)}
+.fameline{margin:12px 0 0;padding:11px 13px;border-radius:9px;background:#fff6dc;border:1px solid #f0d58a;font-size:14px;line-height:1.45;color:#4a3410}
+.fameline b{display:block;margin:0 0 4px;color:#7a5410}
+.fameline em{display:block;margin:6px 0 0;font-style:normal;color:#8a6a2a;font-size:13px}
+.fameline.iffy{background:#f7f2e6;border-color:#ded0ad}
+
+@media(max-width:999px){body.offchart aside{visibility:hidden}body.offchart:not(.showtools) header{position:static}}
+.linebox{margin:16px 0;clear:both}
+.light{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--tint);border-radius:8px;padding:10px 14px}
+.light svg{flex:none;fill:#e0a10a;stroke:#e0a10a;stroke-width:1.5}.light svg .o{fill:var(--soft);stroke:none;opacity:.35}.light b{display:block;font-size:17px;line-height:1.3}.light small{display:block;font-weight:400;font-size:14px;line-height:1.35;color:var(--soft)}
+.light[aria-pressed=true]{background:#ffc93c;border-color:#ffc93c;color:#2a1025}.light[aria-pressed=true] small{color:#5c3f12}.light[aria-pressed=true] svg{fill:#2a1025;stroke:#2a1025}
+.alt{display:flex;margin-top:8px;border:1.5px solid var(--line);border-radius:8px;overflow:hidden}.alt button{flex:1 1 auto;border:0;border-radius:0;padding:6px 6px;font-size:15px}.alt button+button{border-left:1.5px solid var(--line)}.alt button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.near{border:0;padding:6px 0;text-align:left;text-decoration:underline;text-underline-offset:3px}.near small{display:block;font-weight:400;color:var(--soft);font-size:14px;text-decoration:none}
+#namesmore{margin-top:26px}#namesmore p{margin-top:14px;color:var(--soft)}
+#chart.keyed #linebar{top:86px}#linebar{position:absolute;left:50%;translate:-50% 0;top:50px;z-index:4;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 16px);padding:4px 4px 4px 14px;border-radius:8px;background:#ffc93c;color:#2a1025;font-size:15px;line-height:1.25;box-shadow:0 4px 14px #0007}
+#linebar button{border:0;background:#2a1025;color:#fff;font-size:14px;padding:6px 12px;flex:none}
+@media(max-width:999px){#linebar{top:41px;padding:3px 3px 3px 12px}#linebar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#linebar button{padding:4px 10px}#chart.keyed #linebar{top:85px}#chart.keyed #linebar:not([hidden])~#back,#linebar:not([hidden])~#back{top:136px}main:not(.solo) #linebar{display:none}
+  header .wrap{flex-wrap:wrap;align-items:center;gap:6px 12px}h1{flex:1 0 100%}#opts{flex:none}}
+aside .face{float:left;width:92px;height:112px;margin:0 14px 10px 0}aside dl{clear:both}#panel .open:has(.face){float:left;width:auto}#panel .open .face{float:none}
+/* Explore */
+#xwho b{color:var(--ink)}#xwho button{font-size:15px;padding:5px 12px;margin-top:4px}
+#xtabs{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 24px}
+#xtabs button,.chips button{border:1.5px solid var(--line);background:var(--tint);border-radius:6px;font-weight:600;padding:8px 14px}
+#xtabs button[aria-selected=true],.chips button[aria-pressed=true]{background:var(--plum);border-color:var(--plum);color:#fff}
+#xbody{min-height:260px}#xbody>p{font-size:18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.fine{font-size:15px!important;color:var(--soft);margin-top:14px}
+#xbody .name{border:0;padding:0;min-height:0;font-weight:700;text-decoration:underline;text-decoration-color:var(--hot);text-decoration-thickness:2px;text-align:left}
+#xbody small{color:var(--soft);font-size:15px;display:block}
+.two{display:flex;flex-wrap:wrap;gap:14px;align-items:end;margin:4px 0 20px}.two .pick{flex:1 1 240px;max-width:380px;position:relative}.two .acts{margin:0}
+.two label{font-size:15px;font-weight:600;display:block;margin-bottom:4px}
+.two input{width:100%;font-size:16px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);padding:8px 12px}
+#xbody .big{font:400 clamp(22px,2.6vw,30px)/1.25 "Young Serif",Georgia,serif;text-wrap:balance}
+.route{list-style:none;margin:20px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:10px}
+.route li{background:var(--tint);border-radius:6px;padding:10px 14px}
+.route li+li::before{content:none}
+.daybar{display:flex;align-items:center;gap:12px;max-width:520px}.daybar button{flex:none;padding:6px 12px}.daybar strong{font:400 clamp(20px,5.4vw,26px) "Young Serif",Georgia,serif;flex:1;text-align:center;white-space:nowrap}
+.days{list-style:none;margin:20px 0 0;padding:0;max-width:760px}
+.days li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;padding:13px 0;border-top:1px solid var(--line)}.days li:first-child{border-top:0}
+.days b{font:400 21px "Young Serif",Georgia,serif;color:var(--hot)}
+.sea,.best{list-style:none;margin:24px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:26px 32px}
+.sea dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;margin:8px 0 0}
+.best h3{font-size:18px;color:var(--soft)}.best strong{display:block;font:400 34px/1.15 "Young Serif",Georgia,serif;margin:4px 0 6px}.best p{font-size:16px;color:var(--soft);margin-top:4px}
+.stories{list-style:none;margin:22px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:26px 36px}.stories li{display:flex;gap:16px;align-items:start}.stories img{flex:none;width:84px;height:100px;object-fit:cover;object-position:50% 25%;border-radius:6px}h1.two{white-space:normal!important;line-height:17px!important;max-height:34px;text-wrap:balance}.stories h3{font-size:20px;line-height:1.25;margin:0 0 4px}.stories p{font-size:16px;margin-top:6px}.stories small b{color:var(--hot)}
+.album .paper img{object-fit:contain;background:var(--tint);object-position:50% 50%;padding:6px;border:1px solid var(--line)}.album .paper strong,#vcap strong{display:block;line-height:1.25}.album .paper b{font-weight:400;margin-top:3px}
+button.open{border:0;padding:0;margin:0;background:none;display:block;width:100%;cursor:zoom-in;min-height:0}button.open:has(.face){width:auto;float:inherit}
+#viewer{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#160912;color:#f6e9f2}
+#viewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}#viewer::backdrop{background:#160912}
+#viewer button{background:#ffffff14;color:#fff;border:1px solid #ffffff4d;border-radius:6px;min-height:44px;padding:6px 14px;font-weight:600}#viewer button:focus-visible{outline:3px solid #ffc53d;outline-offset:2px}
+.vbar{display:flex;gap:8px;align-items:center;padding:10px max(12px,env(safe-area-inset-left));padding-top:max(10px,env(safe-area-inset-top))}#vcount{margin-right:auto;font-size:15px;color:#d9bfce}
+#vstage{overflow:auto;display:grid;place-items:center;padding:0 12px;touch-action:pan-x pan-y pinch-zoom}#vstage.big{place-items:start}#vimg{max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in;display:block;min-width:0;min-height:0}#vstage.big #vimg{max-width:none;max-height:none;cursor:zoom-out}
+#vstage:not(.big){grid-template:minmax(0,1fr)/minmax(0,1fr)}
+.vfoot{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:12px max(16px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-bottom))}#vcap{flex:1 1 260px;min-width:0}#vcap b{font-size:18px}#vcap span{color:#d9bfce}#vcap p{margin:2px 0 0;max-width:70ch;max-height:7.6em;overflow:auto}
+/* iPads and small laptops: one slim band of controls, and a chart that ends where the screen does.
+   --top is how far down the chart starts, measured in app.js. */
+@media(pointer:coarse){#hint{display:none}#world .stub{height:46px;min-width:60px;border-radius:23px;font-size:23px;padding:0 15px}#world .stub::after{inset:-17px -10px}}
+@media(min-width:761px){
+  header .wrap{padding-block:12px 6px;align-items:baseline;flex-wrap:nowrap}h1{font-size:30px;line-height:1.15;flex:none;max-width:70%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tools{gap:8px;padding-bottom:10px}.tools>label,.tools>.pick{flex:1 1 150px;max-width:none}.zoom{flex-wrap:nowrap}#hint{margin:0}
+  #stage{height:calc(100dvh - var(--top,300px) - 84px);min-height:360px}section:first-of-type{padding-top:22px}
+}
+@media(max-width:999px){main:not(.solo) #stage{padding-bottom:54dvh}
+  body.offchart #totree{display:block;position:fixed;z-index:9;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));min-height:48px;padding:0 18px;border:0;border-radius:24px;background:#ffc93c;color:#2a1025;font-weight:700;box-shadow:0 4px 16px #0006}}
+@media(min-width:761px) and (max-width:999px){#stage{height:calc(100dvh - var(--top,300px) - 84px)}.zoom{width:100%;margin-left:0}.zoom button{flex:1 1 auto}#sides{flex:2 1 auto}}
+@media(min-width:1000px) and (max-width:1250px){.zoom{gap:4px}.zoom button{padding:6px 8px}.tools .pick input,.tools select{padding-inline:9px 6px}}
+@media(min-width:1000px) and (max-width:1150px){main{grid-template-columns:minmax(0,1fr) 320px}}
+#vcount,.vbar button{white-space:nowrap}@media(max-width:600px){.vbar{gap:6px}#viewer .vbar button{padding:6px 10px;font-size:15px}}
+.album{align-items:start;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:20px 14px}
+.album button{border:0;padding:0;text-align:left;display:block;font-weight:400}.album img{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:50% 25%;border-radius:6px;display:block;margin-bottom:8px;background:var(--tint)}.album b{display:block;line-height:1.25}
+#sheetimg{display:block;width:100%;max-width:1000px;aspect-ratio:4/3;border-radius:6px;background:var(--plum)}

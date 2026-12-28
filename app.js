@@ -268,6 +268,7 @@ function headline() {
   // a long pair of surnames is set smaller, never cut off, and on two lines before it gets too small
   const long = () => h.scrollWidth > h.clientWidth; let s = parseFloat(getComputedStyle(h).fontSize);
   if (long()) { while (long() && s > 15) h.style.fontSize = (s -= .5) + 'px'; if (long()) h.classList.add('two'); else h.style.fontSize = s - .5 + 'px'; }
+  document.title = n;
   h.title = `Named for the family of ${P()[focus].name}`;
 }
 
@@ -1063,13 +1064,19 @@ $('names-top').addEventListener('click', e => { const b = e.target.closest('butt
 // ---------- shareable links
 // The address carries who is selected, whose relations are shown, the view and which sides are open,
 // so a link opens the page exactly as the sender left it.
+// Messages apps read a page's name and picture from its address and never see what follows the #. So on the
+// shared site each close relative has an address of their own (window.SHARE, made by share.js), and the address
+// follows whoever relations are shown from.
+const PAGES = /^http/.test(location.protocol) && window.SHARE || {}, HOME = PAGES.home, slugNow = () => decodeURIComponent(location.pathname.slice(HOME ? new URL(HOME).pathname.length : 0)).split('/')[0];
+const fromPath = () => { const s = HOME && slugNow(); return s && Object.keys(PAGES.of).find(i => PAGES.of[i] === s) || null; };
 let linkRead = false;
 // Records arrive in several documents, so a person named in the link may not be loaded on the first draw.
 // Returns true once there is nothing left to wait for.
 function readLink() {
   const h = new URLSearchParams(location.hash.slice(1));
+  const own = fromPath(); if (own && !h.has('off')) h.set('off', '');
   if (![...h].length) return true;
-  const f = h.get('f'), p = h.get('p'), v = h.get('v');
+  const f = h.get('f') || own, p = h.get('p'), v = h.get('v');
   if (P()[f]) focus = f;
   if (P()[p]) sel = p;
   if (['all', 'full', 'wide', 'near', 'line'].includes(v)) view = v;
@@ -1082,11 +1089,13 @@ function readLink() {
 function linkFor(id) {
   const h = new URLSearchParams();
   if (id) h.set('p', id);
-  if (focus) h.set('f', focus);
+  const slug = PAGES.of?.[focus];
+  if (focus && !slug) h.set('f', focus);
   if (view !== 'all') h.set('v', view);
   const off = sideSets().filter(sd => sideOff(sd.id)).map(sd => sd.id);
-  if (sideSets().length === 2) h.set('off', off.join(','));
-  return location.origin + location.pathname + '#' + h;
+  if (sideSets().length === 2 && (off.length || !slug)) h.set('off', off.join(','));
+  const q = String(h);
+  return (HOME ? HOME + (slug ? slug + '/' : '') : location.origin + location.pathname) + (q || !HOME ? '#' + q : '');
 }
 // Every move used to replace the history entry, so the browser's Back button left the site
 // instead of going back to the person you were just looking at. Moving to someone new pushes
@@ -1101,7 +1110,7 @@ function writeLink() {
 }
 addEventListener('popstate', () => {
   if (!P()) return;
-  const h = new URLSearchParams(location.hash.slice(1)), p = h.get('p'), f = h.get('f'), v = h.get('v');
+  const h = new URLSearchParams(location.hash.slice(1)), p = h.get('p'), f = h.get('f') || fromPath(), v = h.get('v');
   lastHref = location.href;
   if (f && P()[f]) focus = f;
   if (['all', 'full', 'wide', 'near', 'line'].includes(v)) view = v;

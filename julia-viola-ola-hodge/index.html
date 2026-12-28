@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><base href="../"><script>document.querySelector("base").href=document.querySelector("base").href</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Hodge Whitacre family tree</title>
+<meta name="description" content="How everyone is related to Julia Viola &quot;Ola&quot; Hodge. 21,585 people, with photographs, records, stories and a map of where everyone lived. Tap to look around.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Hodge Whitacre family tree">
+<meta property="og:description" content="How everyone is related to Julia Viola &quot;Ola&quot; Hodge. 21,585 people, with photographs, records, stories and a map of where everyone lived. Tap to look around.">
+<meta property="og:url" content="https://nicktmeyer98-lang.github.io/ramsey-weber-family-tree/julia-viola-ola-hodge/">
+<meta property="og:image" content="https://nicktmeyer98-lang.github.io/ramsey-weber-family-tree/share/b90f15ce05ea.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="https://nicktmeyer98-lang.github.io/ramsey-weber-family-tree/share/icon.png"><link rel="apple-touch-icon" href="https://nicktmeyer98-lang.github.io/ramsey-weber-family-tree/share/icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap">
+<link rel="stylesheet" href="site.css?v=6b66a266"></head><body>
+<header id="top"><div class="wrap"><h1>Hodge Whitacre family tree</h1><button id="whobtn" title="Choose whose family this is"><span>Relations to</span> <b id="whoname"></b></button><button id="findbtn" aria-label="Find someone"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button><button id="opts" aria-label="Options" aria-expanded="false" aria-controls="tools"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/></svg></button></div></header>
+<div id="scrim" hidden></div>
+<div class="tools wrap" id="tools"><button id="toolshut" type="button" hidden>✕ Close</button>
+<div class="pick"><label for="find">Find someone <span id="found"></span></label><input id="find" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="findlist" aria-autocomplete="list" placeholder="Name, place or year"><ul id="findlist" class="opts" role="listbox" aria-label="Matches" hidden></ul></div>
+<div class="pick"><label for="focusq">Show relations to</label><input id="focusq" type="text" required aria-required="true" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="focuslist" aria-autocomplete="list" placeholder="Anyone on the tree"><ul id="focuslist" class="opts" role="listbox" aria-label="People" hidden></ul></div>
+<label>People on the chart<select id="view"><option value="all">Everyone</option><option value="full">Every card at once</option><option value="line">Direct ancestors</option><option value="near">Closer family</option><option value="wide">Wider family</option></select></label>
+<div class="zoom"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="fit">Fit</button><button id="genbtn" aria-pressed="true">Generations</button><span id="sides"></span></div>
+</div>
+<main id="main" class="solo"><div id="chart"><canvas id="mini" title="Where everyone stands across the whole chart. Tap or drag to go there."></canvas><div id="key" hidden></div><div id="linebar" hidden></div><button id="back" hidden></button><div id="toast" role="status" hidden><span></span></div><div id="gens" aria-hidden="true"></div><div id="stage" tabindex="0" aria-label="Family tree chart, scroll or drag to move"><div id="size"><div id="world"></div></div><div id="note" role="status">Opening the tree…</div></div><div id="zoomer" role="group" aria-label="Zoom"><button data-z="in" aria-label="Zoom in">+</button><button data-z="out" aria-label="Zoom out">−</button></div><div id="more"><button id="foldall" data-fold="all" hidden>Fold up</button><span id="count"></span><button id="openmore" hidden>Open more</button></div></div>
+<aside id="panel" hidden aria-label="Selected person"></aside></main>
+<button id="totree">Back to the tree</button>
+
+<section id="explore"><div class="wrap"><h2>Explore the family</h2><p id="xwho" class="lead"></p><div id="xtabs" role="tablist" aria-label="Ways to explore"></div><div id="xbody" role="tabpanel"></div></div></section>
+
+<section class="tint" id="names-top"><div class="wrap"><h2 id="nameshead">What the surnames mean</h2><p class="lead" id="nameslead"></p><div class="names" id="names"></div><div id="namesmore"></div></div></section>
+
+<section><div class="wrap"><h2>Take the tree elsewhere</h2><p class="lead">GEDCOM is the format that genealogy sites import. Save the text into a file ending in .ged before you upload it.</p><div class="acts"><button id="copyged">Copy GEDCOM</button><button id="saveged" hidden>Save as text file</button></div></div></section>
+
+<dialog id="viewer" aria-label="Picture"><div class="vbar"><span id="vcount"></span><button id="vprev" aria-label="Previous picture">Previous</button><button id="vnext" aria-label="Next picture">Next</button><button id="vbig">Zoom</button><button id="vshut">Close</button></div><div id="vstage" tabindex="0"><img id="vimg" alt=""></div><div class="vfoot"><div id="vcap"></div><button id="vcard"></button></div></dialog>
+<script src="tree-data.js?v=e5082a8a"></script><script src="offline.js?v=637f8490"></script><script src="layout.js?v=8525584f"></script><script src="app.js?v=d8c0654d"></script>
+</body></html>
