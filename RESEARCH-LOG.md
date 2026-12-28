@@ -54,6 +54,18 @@ Every Irish fact on this tree before 28 December 2026 came from a FamilySearch d
 
 Record: https://civilrecords.irishgenealogy.ie/
 
+### The marriage found: 10 September 1901, Midleton
+
+Within hours of the birth register, Nicholas searched the state index for O'Neill marriages in the Midleton district between 1885 and 1906. Ten came back and one is theirs: CHARLES ONEILL and HANNAH KELLEHER, 10 September 1901, group registration ID 2488700. The index gives only the date, the district and the names, so the fathers of the bride and groom are still unread, but they are no longer unfindable: they are in a known column on a known page of a known entry. The same ten results are a small census of O'Neills in one east Cork district in Charles's lifetime, and any brother or sister of his is among them. None has been attached to anything.
+
+Record: https://civilrecords.irishgenealogy.ie/
+
+### The wall came down: Imogeela, 10 September 1901
+
+The same evening he found the index entry, Nicholas opened it and sent the register page -- serial 09757474, page 315, marriage 128. Charles O'Neill, full age, bachelor, railway signal man, of Imogeela, son of JAMES O'NEILL, farmer. Hannah Kelleher, full age, spinster, shopkeeper's daughter, of Imogeela, daughter of CORNELIUS KELLEHER, shopkeeper, marked alive. Married by Father M. Ahern P.P. before Jeremiah Ahern and Mary Anne Sullivan. Two ancestors who were not on this tree that morning, both named by a civil record with the bride and groom present, and a correction worth as much as the additions: a downloaded tree had given Charles a father called John, and the register says James.
+
+Record: https://civilrecords.irishgenealogy.ie/
+
 ### Checked and empty: the WikiTree Kelleher directory
 
 Three hundred of the 1,095 Kelleher profiles on WikiTree, read in full on 28 December 2026 looking for Hannah. Not one Kelleher of Mogeely, Castlemartyr, Ladysbridge, Midleton or Youghal is in it. Its Cork Kellehers are Millstreet, Macroom, Banteer, Ballyvourney, Dangansallach, Rathcormack, Fermoy, Inishannon, Coolavokig and Kilgullane -- west, north and mid Cork, none of it Imokilly. Kelleher is a Muskerry and Duhallow name far more than an east Cork one, which is worth knowing: Hannah may have come into Imokilly from outside it.
