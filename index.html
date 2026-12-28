@@ -348,7 +348,7 @@ button.open{border:0;padding:0;margin:0;background:none;display:block;width:100%
   #stage{height:calc(100dvh - var(--top,300px) - 84px);min-height:360px}section:first-of-type{padding-top:22px}
 }
 @media(max-width:999px){main:not(.solo) #stage{padding-bottom:54dvh}
-  body.offchart #totree{display:block;position:fixed;z-index:9;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));min-height:48px;padding:0 18px;border:0;border-radius:24px;background:#ffc93c;color:#2a1025;font-weight:700;box-shadow:0 4px 16px #0006}}
+  body.offchart #totree{display:block;position:fixed;z-index:9;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));min-height:48px;padding:0 18px;border:0;border-radius:24px;background:#ffc93c;color:#2a1025;font-weight:700;box-shadow:0 4px 16px #0006;transition:transform .2s,visibility .2s}body.offchart #totree.away{transform:translateY(90px);visibility:hidden}}
 @media(min-width:761px) and (max-width:999px){#stage{height:calc(100dvh - var(--top,300px) - 84px)}.zoom{width:100%;margin-left:0}.zoom button{flex:1 1 auto}#sides{flex:2 1 auto}}
 @media(min-width:1000px) and (max-width:1250px){.zoom{gap:4px}.zoom button{padding:6px 8px}.tools .pick input,.tools select{padding-inline:9px 6px}}
 @media(min-width:1000px) and (max-width:1150px){main{grid-template-columns:minmax(0,1fr) 320px}}
@@ -376,5 +376,5 @@ button.open{border:0;padding:0;margin:0;background:none;display:block;width:100%
 <section><div class="wrap"><h2>Take the tree elsewhere</h2><p class="lead">GEDCOM is the format that genealogy sites import. Save the text into a file ending in .ged before you upload it.</p><div class="acts"><button id="copyged">Copy GEDCOM</button><button id="saveged" hidden>Save as text file</button></div></div></section>
 
 <dialog id="viewer" aria-label="Picture"><div class="vbar"><span id="vcount"></span><button id="vprev" aria-label="Previous picture">Previous</button><button id="vnext" aria-label="Next picture">Next</button><button id="vbig">Zoom</button><button id="vshut">Close</button></div><div id="vstage" tabindex="0"><img id="vimg" alt=""></div><div class="vfoot"><div id="vcap"></div><button id="vcard"></button></div></dialog>
-<script src="tree-data.js?v=fdc78ccb"></script><script src="offline.js?v=024b76ac"></script><script src="layout.js?v=8525584f"></script><script src="app.js?v=2befc393"></script>
+<script src="tree-data.js?v=a54b648c"></script><script src="offline.js?v=024b76ac"></script><script src="layout.js?v=8525584f"></script><script src="app.js?v=dd8cdc02"></script>
 </body></html>

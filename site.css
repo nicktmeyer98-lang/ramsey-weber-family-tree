@@ -332,7 +332,7 @@ button.open{border:0;padding:0;margin:0;background:none;display:block;width:100%
   #stage{height:calc(100dvh - var(--top,300px) - 84px);min-height:360px}section:first-of-type{padding-top:22px}
 }
 @media(max-width:999px){main:not(.solo) #stage{padding-bottom:54dvh}
-  body.offchart #totree{display:block;position:fixed;z-index:9;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));min-height:48px;padding:0 18px;border:0;border-radius:24px;background:#ffc93c;color:#2a1025;font-weight:700;box-shadow:0 4px 16px #0006}}
+  body.offchart #totree{display:block;position:fixed;z-index:9;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));min-height:48px;padding:0 18px;border:0;border-radius:24px;background:#ffc93c;color:#2a1025;font-weight:700;box-shadow:0 4px 16px #0006;transition:transform .2s,visibility .2s}body.offchart #totree.away{transform:translateY(90px);visibility:hidden}}
 @media(min-width:761px) and (max-width:999px){#stage{height:calc(100dvh - var(--top,300px) - 84px)}.zoom{width:100%;margin-left:0}.zoom button{flex:1 1 auto}#sides{flex:2 1 auto}}
 @media(min-width:1000px) and (max-width:1250px){.zoom{gap:4px}.zoom button{padding:6px 8px}.tools .pick input,.tools select{padding-inline:9px 6px}}
 @media(min-width:1000px) and (max-width:1150px){main{grid-template-columns:minmax(0,1fr) 320px}}

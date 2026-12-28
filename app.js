@@ -1444,6 +1444,8 @@ let seenW = 0; const ro = new ResizeObserver(() => { const w = st.clientWidth; i
 $('findbtn').onclick = () => { showTools(true); $('find').focus({ preventScroll: true }); };
 $('whobtn').onclick = () => { if (onPhone()) showTools(true); $('focusq').focus({ preventScroll: true }); };
 $('totree').onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
+// out of the way while reading down the page, back as soon as you scroll up
+{ let last = 0; addEventListener('scroll', () => { const y = scrollY; if (Math.abs(y - last) < 6) return; $('totree').classList.toggle('away', y > last && innerHeight + y < document.documentElement.scrollHeight - 40); last = y; }, { passive: true }); }
 
 // ---------- Explore: things to do with the tree besides the chart
 // One section under the chart with a row of tabs. Only the open tab is ever worked out, and every
@@ -1558,11 +1560,15 @@ const T = {
     <ul class="sea">${list.slice(0, n).map(([i]) => { const p = P()[i]; return `<li>${go(i)}<small>${esc(relText(i))}${shaky(rel(i).path) ? ', not proven' : ''}</small><dl><dt>Born</dt><dd>${esc([yr(p.born), town(p.birthplace)].filter(Boolean).join(', '))}</dd><dt>Died</dt><dd>${esc([yr(p.died), town(p.deathplace)].filter(Boolean).join(', '))}</dd></dl></li>`; }).join('')}</ul>${list.length > n ? `<div class="acts">${xBtn('more', `Show all ${list.length}`)}</div>` : ''}`;
   },
   album() {
-    const kin = kinSet(), ABOUT = x => x.about === 'marriage' || x.about === 'obituary', KIND = { people: x => (x.face || !['grave', 'doc', 'shot'].includes(x.kind)), marriage: x => x.about === 'marriage', obituary: x => x.about === 'obituary', grave: x => x.kind === 'grave', doc: x => (x.kind === 'doc' || x.kind === 'shot') && !ABOUT(x) }, all = [], seen = new Set();
-    for (const i in P()) for (const x of P()[i].pics || []) if (okPic(x) && !x.again && (!kin || kin.has(i)) && !seen.has(x.src)) { seen.add(x.src); all.push({ i, x }); }
+    const kin = kinSet(), ABOUT = x => x.about === 'marriage' || x.about === 'obituary', KIND = { people: x => (x.face || !['grave', 'doc', 'shot'].includes(x.kind)), marriage: x => x.about === 'marriage', obituary: x => x.about === 'obituary', grave: x => x.kind === 'grave', doc: x => (x.kind === 'doc' || x.kind === 'shot') && !ABOUT(x) }; const by = new Map();
+    // one picture once, under the nearest relative in it. A close-up is left out when the photograph it was cut from is already here under that name.
+    for (const i in P()) if (!kin || kin.has(i)) for (const x of P()[i].pics || []) if (okPic(x) && !x.again) { const e = by.get(x.src); e ? e.who.push(i) : by.set(x.src, { x, who: [i] }); }
+    for (const e of by.values()) { e.who.sort((a, b) => near(a) - near(b)); e.i = e.who[0]; }
+    const all = [...by.values()].filter(({ i, x }) => { const big = x.of && by.get(x.of); return !(big && KIND.people(big.x) && big.who.includes(i) && (big.i === i || big.who.length < 4)); });
+    const names = ({ who: w }) => esc(P()[w[0]].name) + (w.length === 2 ? ' and ' + esc(P()[w[1]].name) : w.length > 2 ? ` and ${w.length - 1} others` : '');
     const of = k => all.filter(e => KIND[k](e.x)), list = of(X.kind).sort((a, b) => near(a.i) - near(b.i)), n = X.all ? list.length : 12;
     return `<div class="chips">${[['people', 'People and places'], ['marriage', 'Marriages'], ['obituary', 'Obituaries'], ['grave', 'Graves'], ['doc', 'Other records']].filter(([k]) => k === X.kind || of(k).length).map(([k, t]) => xBtn('kind-' + k, `${t} (${of(k).length})`, X.kind === k)).join('')}</div>
-    ${list.length ? `<div class="album">${(X.list = list).slice(0, n).map(({ i, x }, k) => `<button data-look="${k}"${/^(doc|shot)$/.test(x.kind) ? ' class="paper"' : ''}><img src="${x.src}" alt="${esc(x.cap || P()[i].name)}" loading="lazy">${isPaper(x) ? `<strong>${esc(docName(x))}</strong>` : ''}<b>${esc(P()[i].name)}</b><small>${esc(relText(i))}</small>${x.kind === 'grave' && yardOf(P()[i]) ? `<small>${esc(yardOf(P()[i]))}</small>` : ''}</button>`).join('')}</div>${list.length > n ? `<div class="acts">${xBtn('more', `Show all ${list.length}`)}</div>` : ''}` : `<p>No pictures of this kind in ${esc(whose(focus))} family yet.</p>`}`;
+    ${list.length ? `<div class="album">${(X.list = list).slice(0, n).map((e, k) => [e, e.i, e.x, k]).map(([e, i, x, k]) => `<button data-look="${k}"${/^(doc|shot)$/.test(x.kind) ? ' class="paper"' : ''}><img src="${x.src}" alt="${esc(x.cap || P()[i].name)}" loading="lazy">${isPaper(x) ? `<strong>${esc(docName(x))}</strong>` : ''}<b>${names(e)}</b><small>${esc(relText(i))}</small>${x.kind === 'grave' && yardOf(P()[i]) ? `<small>${esc(yardOf(P()[i]))}</small>` : ''}</button>`).join('')}</div>${list.length > n ? `<div class="acts">${xBtn('more', `Show all ${list.length}`)}</div>` : ''}` : `<p>No pictures of this kind in ${esc(whose(focus))} family yet.</p>`}`;
   },
   story() {
     // direct ancestors only, and only the ones with a real story to tell
