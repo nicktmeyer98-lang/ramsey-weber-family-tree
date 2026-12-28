@@ -1201,6 +1201,18 @@ $('explore').addEventListener('click', e => {
   else if (d.x === 'send') sendSheet();
 });
 $('xtabs').addEventListener('keydown', e => { const k = Object.keys(TABS), by = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!by) return; e.preventDefault(); e.stopPropagation(); openTab(k[(k.indexOf(X.tab) + by + k.length) % k.length]); $('xt-' + X.tab).focus(); });
+// ---------- pictures that travel in packs
+// The copy inside Claude keeps the FamilySearch pictures in 64 packs instead of hundreds of files.
+// Where a picture is not there under its own name, fetch the pack that holds it.
+const packed = {}, packs = {};
+window.PACK = o => Object.assign(packed, o);
+document.addEventListener('error', e => {
+  const g = e.target; if (!g || g.tagName !== 'IMG') return;
+  const src = g.getAttribute('src') || '', m = /photos\/(fx-([0-9a-f]{2})[0-9a-f]+\.jpg)$/.exec(src); if (!m) return;
+  const n = parseInt(m[2], 16) % 64;
+  (packs[n] ||= new Promise(done => { const t = document.createElement('script'); t.src = `photos/pack-${String(n).padStart(2, '0')}.js`; t.onload = t.onerror = done; document.head.append(t); }))
+    .then(() => { if (packed[m[1]] && g.getAttribute('src') === src) g.src = 'data:image/jpeg;base64,' + packed[m[1]]; });
+}, true);
 // ---------- one picture at a time, big enough to read
 // Records and newspaper cuttings cannot be read at card size, so any picture opens on its own.
 const V = { list: [], n: 0 };
