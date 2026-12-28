@@ -45,12 +45,24 @@ const face = p => (p.pics || []).find(x => x.face || x.kind === 'face');
 const okPic = x => /^photos\/[\w.-]+$/.test(x?.src || '');
 // Whole days between two full dates, as a finished number of years, or null.
 function age(b, d) { const f = s => { const t = Date.parse(s); return /\b[A-Z][a-z]+\.? \d{1,2}, \d{4}\b/.test(s || '') && !/\bor\b|about/i.test(s) && !isNaN(t) ? new Date(t) : null; }; const x = f(b), y = f(d); if (!x || !y) return null; let n = y.getFullYear() - x.getFullYear(); if (y.getMonth() < x.getMonth() || (y.getMonth() === x.getMonth() && y.getDate() < x.getDate())) n--; return n >= 0 ? n : null; }
-// ---------- the two sides of the family, one for each parent of the person relations are shown from
+// ---------- the two sides of the family, one for each parent of the HOME person
+// These used to be worked out from whoever relations were being shown from, which reads well and
+// falls apart in use. Ask for relations to someone on the Meyer side and the buttons became her
+// own two parents -- one of whom has no parents on this tree and so claimed nobody at all, while
+// the entire Ramsey and Weber half of the family, which hangs off a marriage further down, belonged
+// to neither button and could not be put away. The 'quiet' default below names one of the home
+// person's parents as well, so it too only ever matched when the chart was centred on them, and
+// every other view opened with both sides on. The halves of a tree do not change with who you are
+// looking at: they are this tree's two halves whoever you ask about. So they are worked out once,
+// from the home person, and the buttons mean the same thing on every card.
+function sideRoot() { const h = D.meta.tree?.home; return P()[h] ? h : focus; }
 let sideCache = null;
-function sideSets() {
-  const key = `${focus}|${Object.keys(P()).length}|${Object.keys(F()).length}`;
+function sideCalc() {
+  const root = sideRoot();
+  const key = `${root}|${Object.keys(P()).length}|${Object.keys(F()).length}`;
   if (sideCache?.k === key) return sideCache.v;
-  const ps = Tree.parentsOf(P(), F(), focus), out = [];
+  const ps = Tree.parentsOf(P(), F(), root), out = [];
+  let shared = new Set();
   if (ps.length === 2) {
     const reach = id => {
       const up = new Set(), q = [id];
@@ -61,6 +73,7 @@ function sideSets() {
       up.forEach(down); return all;
     };
     const got = ps.map(reach);
+    shared = new Set([...got[0]].filter(x => got[1].has(x)));
     // people on both sides, such as the focus person and their parents, stay on the chart either way
     const own = new Map(), q = [];
     got.forEach((g, i) => g.forEach(x => { if (!got[1 - i].has(x)) { own.set(x, i); q.push(x); } }));
@@ -73,19 +86,47 @@ function sideSets() {
       for (const y of near(x)) if (!own.has(y) && !(got[0].has(y) && got[1].has(y))) { own.set(y, i); q.push(y); } }
     ps.forEach((id, i) => out.push({ id, name: P()[id].name.split(' ')[0], set: new Set([...own].filter(([, v]) => v === i).map(([k]) => k)) }));
   }
-  sideCache = { k: key, v: out }; return out;
+  const v = { list: out, shared };
+  sideCache = { k: key, v }; return v;
 }
-// A side named as 'quiet' in meta/tree starts hidden, so each parent's relatives see their own branch first.
+function sideSets() { return sideCalc().list; }
+// A side named as 'quiet' in meta/tree starts hidden, so the chart opens on one side rather than all 21,000.
 function sideOff(id) { const v = store.get('side:' + id); return v ? v === 'off' : id === D.meta.tree?.quiet; }
+let hideCache = null;
 function hiddenSide() {
+  const ss = sideSets();
+  const key = `${focus}|${sideRoot()}|${ss.map(sd => sideOff(sd.id) ? '0' : '1').join('')}|${Object.keys(P()).length}`;
+  if (hideCache?.k === key) return hideCache.v;
   const off = new Set();
-  for (const sd of sideSets()) if (sideOff(sd.id)) sd.set.forEach(x => off.add(x));
-  if (off.size) { // the focus person's own parents, partners and children always stay
-    const keep = new Set([focus, ...Tree.parentsOf(P(), F(), focus)]);
-    Tree.partnersOf(P(), F(), focus).forEach(x => { if (x.id) keep.add(x.id); Tree.kidsOf(P(), x.fid).forEach(k => keep.add(k)); });
-    keep.forEach(k => off.delete(k));
+  for (const sd of ss) if (sideOff(sd.id)) sd.set.forEach(x => off.add(x));
+  // Asking whether anything got hidden is not the same as asking whether a side is off. One side
+  // can hold nobody of its own -- everybody it reaches is shared with the other -- and then this
+  // read as 'no side is off' and skipped the whole cut, so pressing that button did nothing at all.
+  if (ss.length === 2 && ss.some(sd => sideOff(sd.id))) {
+    // A button only claims the people its own parent's line reaches. Everyone else -- a cousin's
+    // in-laws, a whole family married in further down -- belongs to neither button, and while both
+    // were on that never showed. Once a button is off the other one has to mean "only this side",
+    // so anybody outside a side still on goes as well. Without this, switching a side off on a
+    // chart centred on anyone but the home person left nearly the whole tree standing: with the
+    // chart on Kim Siegfried, turning BOTH sides off still drew 20,978 of 21,051 people, because
+    // the Ramsey and Weber half hangs off a marriage and so sat in neither side.
+    // The shared middle -- the home person, their parents as a couple, their brothers and sisters --
+    // belongs to both sides at once, so it stays while either side is showing. With BOTH sides off
+    // it goes too. Asking for neither side and still being shown your own mother and father makes
+    // no sense: your mother and father ARE the two sides. What is left then is you, whoever you
+    // married and your own children, who are on no side but your own.
+    const keep = new Set();
+    if (ss.some(sd => !sideOff(sd.id))) {
+      sideCalc().shared.forEach(x => keep.add(x));
+      for (const sd of ss) if (!sideOff(sd.id)) sd.set.forEach(x => keep.add(x));
+    }
+    for (const id in P()) if (!keep.has(id)) off.add(id);
+    // the selected person, whoever they married and their children always stay
+    const must = new Set([focus]);
+    Tree.partnersOf(P(), F(), focus).forEach(x => { if (x.id) must.add(x.id); Tree.kidsOf(P(), x.fid).forEach(k => must.add(k)); });
+    must.forEach(k => off.delete(k));
   }
-  return off;
+  hideCache = { k: key, v: off }; return off;
 }
 function sideBtns() {
   const el = $('sides'), ss = sideSets();
