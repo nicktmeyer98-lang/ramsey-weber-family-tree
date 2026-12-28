@@ -46,7 +46,7 @@ const band = id => { const h = hues(id); return bands(h.born ? h.c : h.c.map(x =
 const surHue = n => kinds().sur[n] || PLAIN;
 function keyBar() {
   const el = $('key'), k = kinds(), on = k.lines.filter(l => L.pos[l.id]);
-  el.hidden = on.length < 2 && !opens.size; $('chart').classList.toggle('keyed', !el.hidden); if (el.hidden) return;
+  el.hidden = on.length < 2 && !opens.size; $('chart').classList.toggle('keyed', !el.hidden); setTop(); if (el.hidden) return;
   el.innerHTML = on.map(l => `<button data-go="${esc(l.id)}" style="--c:${l.hue}" title="${esc(P()[l.id].name)}'s family. Tap to go there.">${esc(l.name)}</button>`).join('') + '<span>paler = married in</span>' + (opens.size && !onlyLine && view !== 'full' ? '<button data-fold="all" class="foldall">Fold everything back up</button>' : '');
 }
 
@@ -1102,7 +1102,8 @@ st.addEventListener('touchmove', e => { if (pinch && e.touches.length === 2 && L
 st.addEventListener('touchend', () => pinch = null);
 st.addEventListener('scroll', () => { placeGens(); repaint(); }, { passive: true });
 // where the chart starts, so that on a tablet it can be exactly as tall as the screen that is left
-const topRo = new ResizeObserver(() => document.documentElement.style.setProperty('--top', Math.round(st.getBoundingClientRect().top + scrollY) + 'px'));
+function setTop() { document.documentElement.style.setProperty('--top', Math.round($('stage').getBoundingClientRect().top + scrollY) + 'px'); }
+const topRo = new ResizeObserver(setTop);
 [$('top'), $('tools'), $('chart')].forEach(x => topRo.observe(x));
 let seenW = 0; const ro = new ResizeObserver(() => { const w = st.clientWidth; if (L && lastFit && Math.abs(w - seenW) > 40) fit(fitAll); seenW = w; }); ro.observe(st);
 
