@@ -45,23 +45,21 @@ const face = p => (p.pics || []).find(x => x.face || x.kind === 'face');
 const okPic = x => /^photos\/[\w.-]+$/.test(x?.src || '');
 // Whole days between two full dates, as a finished number of years, or null.
 function age(b, d) { const f = s => { const t = Date.parse(s); return /\b[A-Z][a-z]+\.? \d{1,2}, \d{4}\b/.test(s || '') && !/\bor\b|about/i.test(s) && !isNaN(t) ? new Date(t) : null; }; const x = f(b), y = f(d); if (!x || !y) return null; let n = y.getFullYear() - x.getFullYear(); if (y.getMonth() < x.getMonth() || (y.getMonth() === x.getMonth() && y.getDate() < x.getDate())) n--; return n >= 0 ? n : null; }
-// ---------- the two sides of the family, one for each parent of the HOME person
-// These used to be worked out from whoever relations were being shown from, which reads well and
-// falls apart in use. Ask for relations to someone on the Meyer side and the buttons became her
-// own two parents -- one of whom has no parents on this tree and so claimed nobody at all, while
-// the entire Ramsey and Weber half of the family, which hangs off a marriage further down, belonged
-// to neither button and could not be put away. The 'quiet' default below names one of the home
-// person's parents as well, so it too only ever matched when the chart was centred on them, and
-// every other view opened with both sides on. The halves of a tree do not change with who you are
-// looking at: they are this tree's two halves whoever you ask about. So they are worked out once,
-// from the home person, and the buttons mean the same thing on every card.
-function sideRoot() { const h = D.meta.tree?.home; return P()[h] ? h : focus; }
+// ---------- the two sides of the family, one for each parent of the person relations are shown from
+// These are deliberately worked out from the selected person and not from the home person. Whose
+// two lines the chart divides into is a fact about whoever you are reading: ask for relations to
+// Kim Siegfried and her two sides are John Meyer's and Maureen Leahy's, because those are her
+// parents. How much is known about a parent has nothing to do with it. This was briefly changed to
+// derive from the home person because John Meyer has no parents on the tree, so his side claims
+// nobody and his button looks broken -- but that is a gap in the research, not a reason to tell
+// Kim her lineage runs through Nicholas's parents. The faults that looked like they came from
+// deriving per person were really the two below: a side that claims nobody was skipping the cut
+// entirely, and anyone outside both sides could never be put away.
 let sideCache = null;
 function sideCalc() {
-  const root = sideRoot();
-  const key = `${root}|${Object.keys(P()).length}|${Object.keys(F()).length}`;
+  const key = `${focus}|${Object.keys(P()).length}|${Object.keys(F()).length}`;
   if (sideCache?.k === key) return sideCache.v;
-  const ps = Tree.parentsOf(P(), F(), root), out = [];
+  const ps = Tree.parentsOf(P(), F(), focus), out = [];
   let shared = new Set();
   if (ps.length === 2) {
     const reach = id => {
@@ -90,12 +88,12 @@ function sideCalc() {
   sideCache = { k: key, v }; return v;
 }
 function sideSets() { return sideCalc().list; }
-// A side named as 'quiet' in meta/tree starts hidden, so the chart opens on one side rather than all 21,000.
+// A side named as 'quiet' in meta/tree starts hidden, so each parent's relatives see their own branch first.
 function sideOff(id) { const v = store.get('side:' + id); return v ? v === 'off' : id === D.meta.tree?.quiet; }
 let hideCache = null;
 function hiddenSide() {
   const ss = sideSets();
-  const key = `${focus}|${sideRoot()}|${ss.map(sd => sideOff(sd.id) ? '0' : '1').join('')}|${Object.keys(P()).length}`;
+  const key = `${focus}|${ss.map(sd => sideOff(sd.id) ? '0' : '1').join('')}|${Object.keys(P()).length}`;
   if (hideCache?.k === key) return hideCache.v;
   const off = new Set();
   for (const sd of ss) if (sideOff(sd.id)) sd.set.forEach(x => off.add(x));
