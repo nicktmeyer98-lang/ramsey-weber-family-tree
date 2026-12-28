@@ -33,9 +33,9 @@ Janice's obituary names Nora Kerry, Kanan, Patrick, Lucy, Max, Brooks and Maddox
 
 Bridget, Jon and Megan are shown with her because she is Martin's wife, but that was not said.
 
-## 9. Can the Mogeely and Ladysbridge story be proved from records?
+## 9. When and where did John Leahy and Kate Ahern marry?
 
-Tom Leahy tells the family that his mother Brigid O'Neill came from Mogeely in east Cork, where her people kept a shop called P. O'Neill, and that his father John Leahy came from Ladysbridge. Those two villages sit in the same district: Francis Guy's directory of County Cork lists Castlemartyr, Ladysbridge and Mogeely as the three villages of the Castlemartyr district, in the Midleton poor law union, so a marriage between the two families would have been a local one. That edition is from about 1875, a generation too early, and its short trade list for the district names no O'Neill and no Leahy, which neither confirms nor refutes the story. The records that would settle it — the 1901 and 1911 Irish censuses and the civil registers — are free online but refuse automated access, so they need to be searched by hand at census.nationalarchives.ie and irishgenealogy.ie. A P. O'Neill in Mogeely in either census would give Brigid's father, her birth year and her brothers and sisters in one go. Source for the district: https://archive.org/details/francisguyscount00guycuoft
+The 1911 census says Kate had been married 30 years, so about 1881. Finding that marriage entry would name both their fathers. The wedding of 23 August 1868 that family trees online give them is another couple's: John was about 15 that year and Kate about 11. Kate was born at Shanagarry, so the parishes to try are Cloyne, Ballymacoda and Ladysbridge.
 
 ## 10. How do the Mogeely O'Neills join on to Brigid?
 
@@ -73,9 +73,9 @@ They are shown under Ralph Jr. alone until that is confirmed.
 
 Neither obituary names them.
 
-## 20. Was Cornelius Kelleher a shopkeeper or a labourer?
+## 20. What became of Charles O'Neill and Hannah Kelleher?
 
-The census of March 1901 says agricultural labourer. His daughter's marriage entry that September says shopkeeper. It matters because Tom Leahy remembers a family shop in Mogeely called P. O'Neill. The 1911 census and the valuation books for Mogeely should show whether he, or later his grandson Patrick O'Neill, held a shop there.
+By April 1911 their four children were living with Hannah's parents in Mogeely, and neither parent was in the house. Hannah's mother said only one of her own four children was still living, so Hannah may have died between 1906 and 1911. Charles was born in County Dublin. A death entry for Hannah in the Midleton or Youghal district would settle it.
 
 ## 21. What was Bessie Kelleher's maiden name?
 
@@ -89,47 +89,35 @@ A widow of 86 living with Cornelius in 1901, so born about 1815. The form calls 
 
 Charles's marriage entry names his father as James, a farmer, alive in September 1901. A FamilySearch tree gives the father as John, who died in 1898, so that cannot be right. The tree now shows John as James's father and Charles's grandfather. That fits the records so far but is not proven. A baptism for James would settle it.
 
-## 24. Who were Bridget O'Neill's brothers and sisters?
+## 24. Are the Aherns of Castlemartyr Katherine Ahern's people?
 
-Charles O'Neill and Hannah Kelleher married on 10 September 1901 and Bridget was born on 19 June 1906, so there are nearly five years before her that almost certainly hold other children, and more after. None of them is on this tree. They are easy to find and nobody has looked yet: the Irish state index lets a birth search be filtered by the mother's birth surname, so a search of births in the Midleton district for the surname O'Neill with mother's birth surname Kelleher, from 1902 to about 1925, should return the whole family in one go. Bridget's own entry, group ID 308225, will be among them, which is how you will know the search is right. This is the cheapest large gain left anywhere on the Irish side.
+On the very page that holds Bridget O'Neill's birth -- Castlemartyr, 1906, page 570 -- entry 5 records Mary Josephine Ahern, born at Castlemartyr on 6 June 1906, father Denis Ahern, already dead, formerly of Castlemartyr, mother Mary Ahern formerly Higgins. That is an Ahern family living in the same registrar's district that Katherine Ahern came from, a mile or two from Ladysbridge where her husband John Leahy came from. It proves nothing by itself: Ahern is among the commonest surnames in east Cork and two families of the name in one district is no evidence of kinship. It is recorded because it is the first Ahern this tree has seen in the right place at the right time, and because the parish registers of Castlemartyr and Imogeely would be where to test it. Since then the 1901 marriage register has added two more Aherns in the same parish: the couple were married by Father M. Ahern, the parish priest, and one of the two witnesses was JEREMIAH AHERN. A priest proves nothing. A witness can prove a good deal -- people ask family and close friends to stand up at a wedding -- and Jeremiah Ahern stood up at this one in the very parish Katherine Ahern had married out of a generation before.
 
-## 25. Are the Aherns of Castlemartyr Katherine Ahern's people?
-
-On the very page that holds Bridget O'Neill's birth -- Castlemartyr, 1906, page 570 -- entry 5 records Mary Josephine Ahern, born at Castlemartyr on 6 June 1906, father Denis Ahern, already dead, formerly of Castlemartyr, mother Mary Ahern formerly Higgins. That is an Ahern family living in the same registrar's district that Katherine Ahern married out of in 1868, a mile or two from Ladysbridge where her husband John Leahy came from. It proves nothing by itself: Ahern is among the commonest surnames in east Cork and two families of the name in one district is no evidence of kinship. It is recorded because it is the first Ahern this tree has seen in the right place at the right time, and because the parish registers of Castlemartyr and Imogeely would be where to test it. Since then the 1901 marriage register has added two more Aherns in the same parish: the couple were married by Father M. Ahern, the parish priest, and one of the two witnesses was JEREMIAH AHERN. A priest proves nothing. A witness can prove a good deal -- people ask family and close friends to stand up at a wedding -- and Jeremiah Ahern stood up at this one in the very parish Katherine Ahern had married out of a generation before.
-
-## 26. Whose daughter was Ruth Ann Beck, who married James Elias Ramsey in 1867?
+## 25. Whose daughter was Ruth Ann Beck, who married James Elias Ramsey in 1867?
 
 She is James Cicero Ramsey's mother, and until 28 December 2026 this tree gave her parents as Aaron Joseph Beck and Sarah McFarland. That was wrong. A FamilySearch download carried a second Ruth Ann Beck of the same county, born 17 December 1832 and dead in 1864, who married John Shelby Vaughan at Russell in 1852 and had six children; the converter matched the two on name and county and ran them together, which left the merged record marrying at the age of two. The 1832 woman is the one who belongs to Aaron and Sarah -- she is the youngest of their eight children, and the sibship runs 1812 to 1835 without a gap. The two are now separate, and Nicholas's Ruth has no parents at all. She married in Wayne County, Kentucky on 5 September 1867 and died there about 1868 at eighteen, so the Kentucky marriage return of that date should name her father, and a Wayne County census of 1850 or 1860 should show her as a child in somebody's household. Four people came off Nicholas's ancestry with her: Aaron Joseph Beck, Sarah McFarland, and Sarah's parents Benjamin McFarland and Ruth Jack.
 
-## 27. Where is the record of Jack Meyer and Maureen Leahy's marriage?
+## 26. Where is the record of Jack Meyer and Maureen Leahy's marriage?
 
 They married about 1957 -- her obituary of September 2024 called him her devoted husband of 67 years -- and she was a Leahy of Toledo, so Lucas County, Ohio is the place to look. An Ohio marriage licence of that date names the parents of both parties, so this one record would give Jack's mother and father outright. It is the single most valuable document still missing from this tree: Jack is a quarter of Nicholas's ancestry and the whole Meyer line stops at him. FamilySearch's filmed Lucas County marriage records run to 1985, but its index stops at 1941, so 1957 has to be read from the records themselves or asked of the Lucas County Probate Court in Toledo. Quicker still: Jack was living in 2024 and his son Patrick is Nicholas's father, so the answer may be a phone call away.
 
-## 28. Where do three other relatives Nicholas named fit?
+## 27. Where do three other relatives Nicholas named fit?
 
 No link to the tree has been found yet, so they are not shown.
 
-## 29. When was Sienna Jade Webster born, and where?
+## 28. When was Sienna Jade Webster born, and where?
 
 Daughter of Justin Webster and Myriam Cardenas.
 
-## 30. Which town in Tennessee is Olivia from, and is Myriam from Tucson?
+## 29. Which town in Tennessee is Olivia from, and is Myriam from Tucson?
 
 Their parents' names would start two more branches.
 
-## 31. Which John Ahern is in Katherine Ahern's marriage record?
-
-Nicholas found a John Ahern in the record of Katherine Ahern's marriage to John Leahy, 23 August 1868 at St Finbar's, County Cork. An Irish Catholic register of that date names the father of the bride, the father of the groom, and two witnesses. The December 2026 download settles half of it: the same 1868 entry is cited as 'Andrew Leahy in entry for John Leahy and Catherine Ahern', and Andrew is the groom's father, so that record does name fathers. A John Ahern in it is very likely Katherine's father. What is left is to read which column he sits in, since the register also names two witnesses. The record is free: search marriages for Ahern, Catherine, 1868 at civilrecords.irishgenealogy.ie and open the register image. An 1868 marriage entry has a column headed Father's Name and Surname under each party, so which row John Ahern sits in answers it outright. Claude cannot open that site, which puts a Cloudflare check in front of automated visitors. Katherine is FamilySearch L5FN-SW7 and has no parents attached there.
-
-## 32. Was Katherine Ahern really married at fifteen?
-
-The tree has her born in 1853 and married on 23 August 1868, which makes her fifteen, and her son John Francis born in 1902, which makes her forty-nine. The December download makes the later half easier to believe: she had twelve children, from Paul Peter in 1871 to John Francis in 1902, so a long childbearing life is on the record. It is the marriage at fifteen that still wants checking, and the same entry should give her age.
-
-## 33. Is the Ramsey line really the Ramsays of Dalhousie Castle?
+## 30. Is the Ramsey line really the Ramsays of Dalhousie Castle?
 
 The December 2026 download from Thomas Francis Ramsey, Sr. climbs ten generations above him into Fife and Midlothian, ending at the Ramsays of Dalhousie. Descent from titled Scottish nobility is one of the most frequently invented claims in American genealogy. James Ramsay of Haddington, born 1704, is the link to test: a Scottish parish record for Thomas Francis Ramsey born 1734, or a record of his arrival in Virginia, would settle it. Until then it is what a user-entered tree says, not what is known.
 
-## 34. Who were the parents of Catharina Charlotta Weber, born 1815 in Schoenan, Pfalz?
+## 31. Who were the parents of Catharina Charlotta Weber, born 1815 in Schoenan, Pfalz?
 
 The December 2026 export gave her a father born in 1864, which is forty-nine years after she was born. That link is refused by the build, and with it she and six Schaub and Rottler relatives fall off the tree. A Weber born in the Pfalz in 1815 is worth placing properly.
 

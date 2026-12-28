@@ -1573,10 +1573,14 @@ const T = {
     const kin = kinSet(), ABOUT = x => x.about === 'marriage' || x.about === 'obituary', KIND = { people: x => (x.face || !['grave', 'doc', 'shot'].includes(x.kind)), marriage: x => x.about === 'marriage', obituary: x => x.about === 'obituary', grave: x => x.kind === 'grave', doc: x => (x.kind === 'doc' || x.kind === 'shot') && !ABOUT(x) }; const by = new Map();
     // one picture once, under the nearest relative in it. A close-up is left out when the photograph it was cut from is already here under that name.
     for (const i in P()) if (!kin || kin.has(i)) for (const x of P()[i].pics || []) if (okPic(x) && !x.again) { const e = by.get(x.src); e ? e.who.push(i) : by.set(x.src, { x, who: [i] }); }
-    for (const e of by.values()) { e.who.sort((a, b) => near(a) - near(b)); e.i = e.who[0]; }
+    // the person's own direct line first, up and down, with husbands and wives; then cousins and everybody else, nearest first
+    const line = new Set(ancestorsOf(focus).keys()), down = [focus]; line.add(focus);
+    for (const d of down) for (const pr of Tree.partnersOf(P(), F(), d)) { line.add(pr.id); for (const y of Tree.kidsOf(P(), pr.fid)) if (!line.has(y)) { line.add(y); down.push(y); } }
+    const nearest = (a, b) => line.has(b) - line.has(a) || near(a) - near(b);
+    for (const e of by.values()) { e.who.sort(nearest); e.i = e.who[0]; }
     const all = [...by.values()].filter(({ i, x }) => { const big = x.of && by.get(x.of); return !(big && KIND.people(big.x) && big.who.includes(i) && (big.i === i || big.who.length < 4)); });
     const names = ({ who: w }) => esc(P()[w[0]].name) + (w.length === 2 ? ' and ' + esc(P()[w[1]].name) : w.length > 2 ? ` and ${w.length - 1} others` : '');
-    const of = k => all.filter(e => KIND[k](e.x)), list = of(X.kind).sort((a, b) => near(a.i) - near(b.i)), n = X.all ? list.length : 12;
+    const of = k => all.filter(e => KIND[k](e.x)), list = of(X.kind).sort((a, b) => nearest(a.i, b.i)), n = X.all ? list.length : 12;
     return `<div class="chips">${[['people', 'People and places'], ['marriage', 'Marriages'], ['obituary', 'Obituaries'], ['grave', 'Graves'], ['doc', 'Other records']].filter(([k]) => k === X.kind || of(k).length).map(([k, t]) => xBtn('kind-' + k, `${t} (${of(k).length})`, X.kind === k)).join('')}</div>
     ${list.length ? `<div class="album">${(X.list = list).slice(0, n).map((e, k) => [e, e.i, e.x, k]).map(([e, i, x, k]) => `<button data-look="${k}"${/^(doc|shot)$/.test(x.kind) || x.whole ? ' class="paper"' : ''}><img src="${x.src}" alt="${esc(x.cap || P()[i].name)}" loading="lazy">${isPaper(x) ? `<strong>${esc(docName(x))}</strong>` : ''}<b>${names(e)}</b><small>${esc(relText(i))}</small>${x.kind === 'grave' && yardOf(P()[i]) ? `<small>${esc(yardOf(P()[i]))}</small>` : ''}</button>`).join('')}</div>${list.length > n ? `<div class="acts">${xBtn('more', `Show all ${list.length}`)}</div>` : ''}` : `<p>No pictures of this kind in ${esc(whose(focus))} family yet.</p>`}`;
   },
