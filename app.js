@@ -46,42 +46,35 @@ const okPic = x => /^photos\/[\w.-]+$/.test(x?.src || '');
 // Whole days between two full dates, as a finished number of years, or null.
 function age(b, d) { const f = s => { const t = Date.parse(s); return /\b[A-Z][a-z]+\.? \d{1,2}, \d{4}\b/.test(s || '') && !/\bor\b|about/i.test(s) && !isNaN(t) ? new Date(t) : null; }; const x = f(b), y = f(d); if (!x || !y) return null; let n = y.getFullYear() - x.getFullYear(); if (y.getMonth() < x.getMonth() || (y.getMonth() === x.getMonth() && y.getDate() < x.getDate())) n--; return n >= 0 ? n : null; }
 // ---------- the two sides of the family, one for each parent of the person relations are shown from
-// These are deliberately worked out from the selected person and not from the home person. Whose
-// two lines the chart divides into is a fact about whoever you are reading: ask for relations to
-// Kim Siegfried and her two sides are John Meyer's and Maureen Leahy's, because those are her
-// parents. How much is known about a parent has nothing to do with it. This was briefly changed to
-// derive from the home person because John Meyer has no parents on the tree, so his side claims
-// nobody and his button looks broken -- but that is a gap in the research, not a reason to tell
-// Kim her lineage runs through Nicholas's parents. The faults that looked like they came from
-// deriving per person were really the two below: a side that claims nobody was skipping the cut
-// entirely, and anyone outside both sides could never be put away.
+// Whose lines the chart divides into is a fact about whoever is selected: on Kim Siegfried's card
+// they are John Meyer's and Maureen Leahy's. A side is that parent's lineage: the parent, everyone
+// they came from, everyone descended from those people, and the families that married into it.
+// The chart shows the lineages whose buttons are on, and nobody who is in neither.
 let sideCache = null;
 function sideCalc() {
   const key = `${focus}|${Object.keys(P()).length}|${Object.keys(F()).length}`;
   if (sideCache?.k === key) return sideCache.v;
-  const ps = Tree.parentsOf(P(), F(), focus), out = [];
-  let shared = new Set();
+  const ps = Tree.parentsOf(P(), F(), focus), out = [], shared = new Set();
   if (ps.length === 2) {
-    const reach = id => {
+    const blood = id => {
       const up = new Set(), q = [id];
-      while (q.length) { const x = q.shift(); if (up.has(x)) continue; up.add(x); Tree.parentsOf(P(), F(), x).forEach(y => q.push(y)); }
-      const all = new Set(up), seen = new Set();
-      const down = i => { if (seen.has(i)) return; seen.add(i); all.add(i);
-        for (const pr of Tree.partnersOf(P(), F(), i)) { if (P()[pr.id]) all.add(pr.id); Tree.kidsOf(P(), pr.fid).forEach(down); } };
-      up.forEach(down); return all;
+      while (q.length) { const x = q.pop(); if (up.has(x)) continue; up.add(x); q.push(...Tree.parentsOf(P(), F(), x)); }
+      const all = new Set(), st = [...up];
+      while (st.length) { const i = st.pop(); if (all.has(i)) continue; all.add(i);
+        for (const pr of Tree.partnersOf(P(), F(), i)) st.push(...Tree.kidsOf(P(), pr.fid)); }
+      return all;
     };
-    const got = ps.map(reach);
-    shared = new Set([...got[0]].filter(x => got[1].has(x)));
-    // people on both sides, such as the focus person and their parents, stay on the chart either way
-    const own = new Map(), q = [];
-    got.forEach((g, i) => g.forEach(x => { if (!got[1 - i].has(x)) { own.set(x, i); q.push(x); } }));
-    // anyone attached by marriage, or a sibling through a family with no parents recorded, joins the side they hang from
-    const near = id => { const o = [...Tree.parentsOf(P(), F(), id)], fid = P()[id].parents;
-      if (fid) Tree.kidsOf(P(), fid).forEach(k => o.push(k));
-      Tree.partnersOf(P(), F(), id).forEach(pr => { if (P()[pr.id]) o.push(pr.id); Tree.kidsOf(P(), pr.fid).forEach(k => o.push(k)); });
+    const got = ps.map(blood), own = new Map(), q = [];
+    got.forEach((g, i) => g.forEach(x => { if (got[1 - i].has(x)) shared.add(x); else { own.set(x, i); q.push(x); } }));
+    // The couple's own descendants belong to both sides, and so do the people they married. Those
+    // spouses' families do not: Jaqueline is on Kim's chart as her brother's wife, her parents are not.
+    for (const x of [...shared]) for (const pr of Tree.partnersOf(P(), F(), x)) if (P()[pr.id] && !own.has(pr.id)) shared.add(pr.id);
+    // a family that married into one side, or a sibling with no parents recorded, joins that side
+    const near = id => { const o = Tree.parentsOf(P(), F(), id), fid = P()[id].parents;
+      if (fid) o.push(...Tree.kidsOf(P(), fid));
+      for (const pr of Tree.partnersOf(P(), F(), id)) { if (P()[pr.id]) o.push(pr.id); o.push(...Tree.kidsOf(P(), pr.fid)); }
       return o; };
-    for (let h = 0; h < q.length; h++) { const x = q[h], i = own.get(x);
-      for (const y of near(x)) if (!own.has(y) && !(got[0].has(y) && got[1].has(y))) { own.set(y, i); q.push(y); } }
+    for (let h = 0; h < q.length; h++) for (const y of near(q[h])) if (!own.has(y) && !shared.has(y)) { own.set(y, own.get(q[h])); q.push(y); }
     ps.forEach((id, i) => out.push({ id, name: P()[id].name.split(' ')[0], set: new Set([...own].filter(([, v]) => v === i).map(([k]) => k)) }));
   }
   const v = { list: out, shared };
@@ -92,37 +85,20 @@ function sideSets() { return sideCalc().list; }
 function sideOff(id) { const v = store.get('side:' + id); return v ? v === 'off' : id === D.meta.tree?.quiet; }
 let hideCache = null;
 function hiddenSide() {
-  const ss = sideSets();
-  const key = `${focus}|${ss.map(sd => sideOff(sd.id) ? '0' : '1').join('')}|${Object.keys(P()).length}`;
+  const { list: ss, shared } = sideCalc(), on = ss.filter(sd => !sideOff(sd.id));
+  const key = `${focus}|${on.map(sd => sd.id).join()}|${Object.keys(P()).length}|${Object.keys(F()).length}`;
   if (hideCache?.k === key) return hideCache.v;
   const off = new Set();
-  for (const sd of ss) if (sideOff(sd.id)) sd.set.forEach(x => off.add(x));
-  // Asking whether anything got hidden is not the same as asking whether a side is off. One side
-  // can hold nobody of its own -- everybody it reaches is shared with the other -- and then this
-  // read as 'no side is off' and skipped the whole cut, so pressing that button did nothing at all.
-  if (ss.length === 2 && ss.some(sd => sideOff(sd.id))) {
-    // A button only claims the people its own parent's line reaches. Everyone else -- a cousin's
-    // in-laws, a whole family married in further down -- belongs to neither button, and while both
-    // were on that never showed. Once a button is off the other one has to mean "only this side",
-    // so anybody outside a side still on goes as well. Without this, switching a side off on a
-    // chart centred on anyone but the home person left nearly the whole tree standing: with the
-    // chart on Kim Siegfried, turning BOTH sides off still drew 20,978 of 21,051 people, because
-    // the Ramsey and Weber half hangs off a marriage and so sat in neither side.
-    // The shared middle -- the home person, their parents as a couple, their brothers and sisters --
-    // belongs to both sides at once, so it stays while either side is showing. With BOTH sides off
-    // it goes too. Asking for neither side and still being shown your own mother and father makes
-    // no sense: your mother and father ARE the two sides. What is left then is you, whoever you
-    // married and your own children, who are on no side but your own.
-    const keep = new Set();
-    if (ss.some(sd => !sideOff(sd.id))) {
-      sideCalc().shared.forEach(x => keep.add(x));
-      for (const sd of ss) if (!sideOff(sd.id)) sd.set.forEach(x => keep.add(x));
+  if (ss.length === 2) {
+    // the selected person, whoever they married and their children stay whatever is switched off
+    const keep = new Set([focus]);
+    for (const pr of Tree.partnersOf(P(), F(), focus)) { keep.add(pr.id); Tree.kidsOf(P(), pr.fid).forEach(k => keep.add(k)); }
+    if (on.length) {
+      shared.forEach(x => keep.add(x));
+      on.forEach(sd => sd.set.forEach(x => keep.add(x)));
+      ss.forEach(sd => keep.add(sd.id)); // the parents stand as a couple while either side shows
     }
     for (const id in P()) if (!keep.has(id)) off.add(id);
-    // the selected person, whoever they married and their children always stay
-    const must = new Set([focus]);
-    Tree.partnersOf(P(), F(), focus).forEach(x => { if (x.id) must.add(x.id); Tree.kidsOf(P(), x.fid).forEach(k => must.add(k)); });
-    must.forEach(k => off.delete(k));
   }
   hideCache = { k: key, v: off }; return off;
 }
@@ -566,6 +542,13 @@ function center(id, again) { const q = L?.pos[id], st = $('stage'); if (!q) retu
   if (sheet && !again) requestAnimationFrame(() => center(id, true)); }
 function pick(id, move) {
   sel = id;
+  // Someone found by search may stand on a side that is switched off, so switch it on. Someone in
+  // neither lineage has no card on this chart at all, and saying so beats a search that does nothing.
+  if (hiddenSide().has(id)) {
+    const sc = sideCalc(), sd = sc.list.filter(x => x.set.has(id) || x.id === id || sc.shared.has(id));
+    if (sd.length) sd.forEach(x => store.set('side:' + x.id, 'on'));
+    else toast(`${P()[id].name} is not in ${P()[focus].name.split(' ')[0]}'s family lines, so there is no card on this chart. Change "Show relations to" to see them.`);
+  }
   if (!VP[id]) { view = 'all'; $('view').value = view; }
   // Choosing someone changes which cards are lit, not where anyone stands. Rebuild the layout
   // only when the structure itself changed; otherwise move to the person and repaint what is
@@ -672,7 +655,7 @@ function linkFor(id) {
   if (focus) h.set('f', focus);
   if (view !== 'all') h.set('v', view);
   const off = sideSets().filter(sd => sideOff(sd.id)).map(sd => sd.id);
-  if (sideSets().length === 2) h.set('off', off.join(''));
+  if (sideSets().length === 2) h.set('off', off.join(','));
   return location.origin + location.pathname + '#' + h;
 }
 // Every move used to replace the history entry, so the browser's Back button left the site
@@ -968,7 +951,7 @@ addEventListener('keydown', e => {
 });
 $('in').onclick = () => { if (L) { lastFit = false; setZoom(zoom * 1.2); } }; $('out').onclick = () => { if (L) { lastFit = false; setZoom(zoom / 1.2); } }; $('fit').onclick = () => fit(true);
 $('sides').onclick = e => { const b = e.target.closest('[data-side]'); if (!b) return;
-  const k = 'side:' + b.dataset.side; store.set(k, store.get(k) === 'off' ? 'on' : 'off'); lastFit = true; draw(); fit(true); };
+  const k = 'side:' + b.dataset.side; store.set(k, sideOff(b.dataset.side) ? 'on' : 'off'); lastFit = true; draw(); fit(true); };
 function showTools(on) {
   $('opts').setAttribute('aria-expanded', String(on));
   document.body.classList.toggle('showtools', on);
