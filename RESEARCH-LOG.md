@@ -80,7 +80,7 @@ Record: https://www.wikitree.com/genealogy/KELLEHER
 
 ### Not found yet
 
-James Burdette Ramsey's parents, Nellie Falkenburg's own family, the Wright and Kellams families, and the Meyer and Webster sides. Census images on Ancestry or FamilySearch are the next place to look, and need a sign-in.
+James Burdette Ramsey's parents, Nellie Falkenburg's own family, and the Meyer and Webster sides. Census images on Ancestry or FamilySearch are the next place to look, and need a sign-in.
 
 ### Set aside: other people with the same names
 

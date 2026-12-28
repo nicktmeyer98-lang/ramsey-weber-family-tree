@@ -752,7 +752,9 @@ function storyHtml(t, all) {
 function panel() {
   const el = $('panel'), p = P()[sel]; el.hidden = !p; $('main').classList.toggle('solo', !p); if (!p) return;
   const link = id => `<button data-go="${esc(id)}">${esc(P()[id].name)}</button>`;
-  const ps = Tree.parentsOf(P(), F(), sel), pr = Tree.partnersOf(P(), F(), sel), sib = p.parents ? Tree.kidsOf(P(), p.parents).filter(x => x !== sel) : [];
+  // marriages in the order they happened; one without a date goes by its first child
+  const wed = x => Tree.year(x.f.date) || Math.min(9999, ...Tree.kidsOf(P(), x.fid).map(k => Tree.year(P()[k].born)).filter(Boolean));
+  const ps = Tree.parentsOf(P(), F(), sel), pr = Tree.partnersOf(P(), F(), sel).map(x => [wed(x), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]), sib = p.parents ? Tree.kidsOf(P(), p.parents).filter(x => x !== sel) : [];
   const row = (k, v) => `<dt>${k}</dt><dd>${v ? esc(v) : '<span class="blank">not known yet</span>'}</dd>`;
   const src = esc(p.sources).replace(/https:\/\/[^\s<&]+/g, u => `<a href="${u}">${u}</a>`);
   const path = sel !== focus ? rel(sel).path : [], pics = cardPics(p), top = pics.find(x => x.face || x.kind === 'face'); if (top) pics.shift();
@@ -765,7 +767,7 @@ function panel() {
   el.innerHTML = `<div class="grab" aria-hidden="true"></div><div class="sw" style="background:${band(sel)}"></div><button id="shut" aria-label="Close" data-name="${esc(p.name)}">×</button>
   ${top ? `<button class="open" data-pic="0"><img class="face" src="${top.src}" alt="${esc(top.cap || p.name)}"></button>` : ''}<h2>${esc(p.name)}</h2><p class="rel">${sel === focus ? 'Relations are shown from here' : esc(relPhrase(sel))}</p>
   ${lineBox(p)}
-  <dl>${row('Birth surname', p.birthSurname)}${row('Born', [p.born, p.birthplace].filter(Boolean).join('\n'))}${p.died || p.deathplace ? row('Died', [p.died + (age(p.born, p.died) !== null ? ` (aged ${age(p.born, p.died)})` : ''), p.deathplace].filter(Boolean).join('\n')) : ''}${p.buried ? row('Buried', p.buried) : ''}${p.work ? row('Work', p.work) : ''}</dl>
+  <dl>${row('Birth surname', p.birthSurname)}${row('Born', [p.born, p.bpq && p.birthplace ? 'probably ' + p.birthplace : p.birthplace].filter(Boolean).join('\n'))}${p.died || p.deathplace ? row('Died', [p.died + (age(p.born, p.died) !== null ? ` (aged ${age(p.born, p.died)})` : ''), p.deathplace].filter(Boolean).join('\n')) : ''}${p.buried ? row('Buried', p.buried) : ''}${p.work ? row('Work', p.work) : ''}</dl>
   <div style="margin-top:12px">${facts ? `<p class="facts">${facts}</p>` : ''}${ps.length ? `<div class="kin"><small>Parents</small>${ps.map(link).join('')}</div>` : ''}
   ${pr.map(x => { const k = Tree.kidsOf(P(), x.fid), other = P()[x.id]; return `<div class="kin"><small>${other ? (x.f.status === 'divorced' ? 'Divorced from' : x.f.status === 'married' ? 'Married to' : x.f.status === 'apart' ? 'Separated from' : 'Partner') : 'Children'}${x.f.date || x.f.place ? ` (married ${esc([x.f.date, x.f.place].filter(Boolean).join(', '))})` : ''}</small>${other ? link(x.id) : ''}${k.length ? `${other ? '<small>Children</small>' : ''}${k.map(link).join('')}` : ''}</div>`; }).join('')}
   ${sib.length ? `<div class="kin"><small>Siblings</small>${sib.map(link).join('')}</div>` : ''}</div>
