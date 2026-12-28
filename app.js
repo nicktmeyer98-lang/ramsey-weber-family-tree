@@ -771,7 +771,39 @@ ${p.fame ? `<div class="fameline${/NOT PROVEN/.test(p.fame) ? ' iffy' : ''}"><b>
   ${/[js]/.test(p.sure || '') ? '' : sureBox(p)}
   <div class="mix">${mix.map(([n, v]) => `<span style="--c:${surHue(n)}">${n ? esc(n) : 'Unknown surname'} ${frac(v)}</span>`).join('')}</div>
   <div class="lands"><small>Where the lines go back to</small><p>${land.map(([n, v]) => `<span>${esc(n)} <b>${pc(v)}</b></span>`).join('')}</p>${land.some(([n]) => n === 'Alsace (France)') ? '<small class="aside">The Alsace villages are on the German border and their families were German-speaking.</small>' : ''}</div>
+  <div class="recs" id="recs"></div>
   <div><div class="acts">${sel !== focus ? `<button data-do="focus">Make this ${esc(p.name.split(' ')[0])}'s tree</button>` : ''}<button data-do="copy">Copy link to this person</button><button data-do="sheet">Make a picture of this family</button></div>${p.sources ? `<div class="kin src"><small>Sources (${p.sources.split('\n').filter(x => x.trim()).length})</small>${/public tree|anyone may edit|treated as a lead/i.test(p.sources) ? '<p class="warn">Part of this rests on a public tree that anyone can edit, not on a record.</p>' : ''}${src}</div>` : ''}</div>`;
+  records(sel);
+}
+// ---------- the records that name this person
+// They come in 64 small files, fetched when a card is opened. Each entry is [what, date, place, who, link]:
+// who is empty for the person's own record, "&Name" for whom they married, "*" for a relative not named.
+const recs = {}, recFiles = {};
+window.RECS = o => Object.assign(recs, o);
+function records(id, all) {
+  const n = [...id].reduce((t, c) => t + c.charCodeAt(0), 0) % 64;
+  (recFiles[n] ||= new Promise(done => { const t = document.createElement('script'); t.src = `records/r${String(n).padStart(2, '0')}.js`; t.onload = t.onerror = done; document.head.append(t); })).then(() => {
+    const box = $('recs'), l = recs[id]; if (!box || id !== sel || !l) return;
+    const w = P()[id].name.split(' ')[0], own = l.filter(r => !r[3] || r[3][0] === '&'), more = l.filter(r => r[3] && r[3][0] !== '&'), few = 6, long = l.length > few + 2 && !all;
+    const says = ([k, , , who]) => {
+      const low = /^(World|Civil|Social|Revolutionary|\d)/.test(k) ? k : k.toLowerCase();
+      if (k === 'Book') return 'Named in a book';
+      if (!who) return k;
+      if (who === '*') return `A relative\u2019s ${low}`;
+      if (who[0] === '&') return `Marriage to ${who.slice(1)}`;
+      if (/census$/.test(k)) return `${k}, with ${who}`;
+      if (k === 'Marriage record' && / and /.test(who)) return `Marriage of ${who}`;
+      return `${who}\u2019s ${low}`;
+    };
+    const line = r => {
+      const url = !r[4] ? '' : /^https?:/.test(r[4]) ? r[4] : `https://www.familysearch.org/ark:/61903/${r[4].includes(':') ? '' : '1:1:'}${r[4]}`;
+      const t = `<time>${esc(String(r[1] || 'No date'))}</time><span>${esc(says(r))}${r[2] ? `<small>${esc(r[2])}</small>` : ''}</span>`;
+      return `<li>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${t}</a>` : `<div>${t}</div>`}</li>`;
+    };
+    const a = long ? own.slice(0, few) : own, b = long ? more.slice(0, few - a.length) : more;
+    box.innerHTML = `<h3>Records (${l.length})</h3>${a.length ? `<ol>${a.map(line).join('')}</ol>` : ''}${b.length ? `<h4>${esc(w)} is named in</h4><ol>${b.map(line).join('')}</ol>` : ''}
+      ${long ? `<button data-recs>Show all ${l.length} records</button>` : ''}<p>People on FamilySearch attached these to ${esc(w)}. Tap one to open it there. A free FamilySearch account is needed.</p>`;
+  });
 }
 // One button, in plain words. The finer choices only mean something once a line is lit, so that is
 // when they appear.
@@ -1401,7 +1433,6 @@ function nearWalk() { // once for each person chosen: counting everybody again o
     const q = [...m.keys()]; for (let h = 0; h < q.length; h++) for (const y of beside(q[h])) if (P()[y] && !m.has(y)) { m.set(y, 200 + m.get(q[h])); q.push(y); }
   }
 }
-const mayLive = p => !p.died && !p.deathplace && !p.buried && (!Tree.year(p.born) || Tree.year(p.born) >= 1926);
 
 // The shortest way through parents, children and marriages. Tree.relation names blood relatives and
 // their spouses; this finds the way between any two people at all, since the whole tree is joined.
@@ -1428,11 +1459,10 @@ let dayCache = null;
 function days() {
   const key = `${focus}|${Object.keys(P()).length}`; if (dayCache?.key === key) return dayCache.v;
   const kin = kinSet(), v = {}, add = (k, e) => k && (v[k] ??= []).push(e);
-  // living people never appear here, and neither does a wedding with somebody living in it
-  for (const i in P()) { const p = P()[i]; if (kin && !kin.has(i) || mayLive(p) || p.doubt) continue;
-    if (p.died || Tree.year(p.born) < 1900) add(monthDay(p.born), { t: 'born', i, y: Tree.year(p.born), at: p.birthplace });
+  for (const i in P()) { const p = P()[i]; if (kin && !kin.has(i) || p.doubt) continue;
+    add(monthDay(p.born), { t: 'born', i, y: Tree.year(p.born), at: p.birthplace });
     add(monthDay(p.died), { t: 'died', i, y: Tree.year(p.died), at: p.deathplace }); }
-  for (const k in F()) { const f = F()[k], a = P()[f.a], b = P()[f.b]; if (!a || !b || kin && !(kin.has(f.a) && kin.has(f.b)) || mayLive(a) || mayLive(b)) continue;
+  for (const k in F()) { const f = F()[k], a = P()[f.a], b = P()[f.b]; if (!a || !b || kin && !(kin.has(f.a) && kin.has(f.b))) continue;
     add(monthDay(f.date), { t: 'married', i: f.a, j: f.b, y: Tree.year(f.date), at: f.place }); }
   dayCache = { key, v }; return v;
 }
@@ -1462,7 +1492,7 @@ const T = {
       return `<li><b>${e.y}</b><div>${w}${e.at ? ` in ${esc(town(e.at))}` : ''}.<small>${esc(relPhrase(r))}, ${ago} years ago</small></div></li>`; };
     return `<div class="daybar">${xBtn('dayback', '‹ Earlier')}<strong>${MON[d.getMonth()]} ${d.getDate()}</strong>${xBtn('dayon', 'Later ›')}</div>
     ${list.length ? `<ul class="days">${list.slice(0, n).map(say).join('')}</ul>${list.length > n ? `<div class="acts">${xBtn('more', `Show all ${list.length}`)}</div>` : ''}` : `<p>Nothing is recorded in ${esc(whose(focus))} family for this day. The buttons go to the nearest day that has something.</p>`}
-    <p class="fine">Closest relatives first. Living people are left out.</p>`;
+    <p class="fine">Closest relatives first.</p>`;
   },
   sea() {
     const list = [...ancestorsOf(focus)].filter(([i]) => { const p = P()[i], b = p.birthplace || '', e = p.deathplace || '', y = Tree.year(p.died) || Tree.year(p.born) + 40; return OLDW.test(b) && !NEWW.test(b) && NEWW.test(e) && y > 1600; }).sort((x, y) => x[1] - y[1]);
@@ -1624,6 +1654,7 @@ $('viewer').addEventListener('click', e => {
 });
 $('viewer').addEventListener('keydown', e => { e.stopPropagation(); if (V.list.length > 1 && !$('vstage').classList.contains('big')) { if (e.key === 'ArrowRight') stepPic(1); if (e.key === 'ArrowLeft') stepPic(-1); } });
 $('viewer').addEventListener('close', () => { $('vimg').removeAttribute('src'); if (V.back?.isConnected) V.back.focus({ preventScroll: true }); });
+document.addEventListener('click', e => { if (e.target.closest('[data-recs]')) records(sel, true); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-pic]'); if (b && P()[sel]) lookAt(cardPics(P()[sel]).map(x => ({ i: sel, x })), +b.dataset.pic); });
 
 // On a phone the open card is pinned to the bottom of the screen. It belongs to the chart, so it

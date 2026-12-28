@@ -4,9 +4,8 @@ An interactive family tree. Download this folder (Code, then Download ZIP), unzi
 
 The page is view only. Nobody can add or change anyone on it, here or in their own browser.
 
-The tree includes living relatives, so please keep this repository private.
-
 - `tree-data.js`: the people, families, notes and sources
 - `photos/`: portraits, family photographs, grave markers and record images
+- `records/`: the census, birth, marriage and death records tied to each person
 - `app.js`, `layout.js`: the page itself
 - `offline.js`: lets the page run on its own
