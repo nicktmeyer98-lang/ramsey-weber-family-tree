@@ -48,6 +48,18 @@ Record: https://freepages.rootsweb.com/~harringtonfamilies/history/Jung_Young_Fa
 
 Church books in this region mostly start after 1650. Earlier links come from published registers and are marked as likely on each card.
 
+### The first Irish record read from the register itself
+
+Every Irish fact on this tree before 28 December 2026 came from a FamilySearch download or from what Tom Leahy remembered. That day Nicholas pulled the Castlemartyr birth register for 1906 off the Irish government's own site and sent the page. Entry 10 on page 570 records Bridget O'Neill, born at Mogeely on 19 June 1906, father Charles O'Neill of Mogeely, a railway signalman, mother Hannah O'Neill formerly Kelleher, registered on 23 June by John L. Power. Mogeely, the maiden name Kelleher, Charles as her father and Bridget's birth date were all family memory or a stranger's tree before that page; all four are now documented. The informant, Bridget Kennefick of Ladysbridge, stands on three births on that one page and was the district midwife, not a relative.
+
+Record: https://civilrecords.irishgenealogy.ie/
+
+### Checked and empty: the WikiTree Kelleher directory
+
+Three hundred of the 1,095 Kelleher profiles on WikiTree, read in full on 28 December 2026 looking for Hannah. Not one Kelleher of Mogeely, Castlemartyr, Ladysbridge, Midleton or Youghal is in it. Its Cork Kellehers are Millstreet, Macroom, Banteer, Ballyvourney, Dangansallach, Rathcormack, Fermoy, Inishannon, Coolavokig and Kilgullane -- west, north and mid Cork, none of it Imokilly. Kelleher is a Muskerry and Duhallow name far more than an east Cork one, which is worth knowing: Hannah may have come into Imokilly from outside it.
+
+Record: https://www.wikitree.com/genealogy/KELLEHER
+
 ### Not found yet
 
 James Burdette Ramsey's parents, Nellie Falkenburg's own family, the Wright and Kellams families, and the Meyer and Webster sides. Census images on Ancestry or FamilySearch are the next place to look, and need a sign-in.
