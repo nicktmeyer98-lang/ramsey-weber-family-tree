@@ -118,7 +118,7 @@ function sideCalc() {
       for (const pr of Tree.partnersOf(P(), F(), id)) { if (P()[pr.id]) o.push(pr.id); o.push(...Tree.kidsOf(P(), pr.fid)); }
       return o; };
     for (let h = 0; h < q.length; h++) for (const y of near(q[h])) if (!own.has(y) && !shared.has(y)) { own.set(y, own.get(q[h])); q.push(y); }
-    ps.forEach((id, i) => out.push({ id, name: P()[id].name.split(' ')[0], set: new Set([...own].filter(([, v]) => v === i).map(([k]) => k)) }));
+    ps.forEach((id, i) => out.push({ id, name: (P()[id].call || P()[id].name.split(' ')[0]), set: new Set([...own].filter(([, v]) => v === i).map(([k]) => k)) }));
   }
   const v = { list: out, shared };
   sideCache = { k: key, v }; return v;
@@ -149,7 +149,7 @@ function hiddenSide() {
 // though the chart had not been narrowed to her family at all.
 function wholeName() {
   const ss = sideSets(); if (ss.length !== 2) return 'Everyone';
-  const who = P()[focus].name.split(' ')[0], on = ss.filter(sd => !sideOff(sd.id));
+  const who = (P()[focus].call || P()[focus].name.split(' ')[0]), on = ss.filter(sd => !sideOff(sd.id));
   return on.length === 2 ? `All of ${who}'s family` : on.length ? `All of ${on[0].name}'s side` : `Just ${who}'s household`;
 }
 function sideBtns() {
@@ -297,7 +297,7 @@ function gens() {
   const rowOf = id => Math.round((L.pos[id].y - Tree.PAD) / ROW()), here = rowOf(anchor);
   const born = Array.from({ length: L.rows }, () => []);
   for (const id in L.pos) { const y = Tree.year(P()[id].born); if (y) born[rowOf(id)].push(y); }
-  const first = P()[anchor].name.split(' ')[0];
+  const first = (P()[anchor].call || P()[anchor].name.split(' ')[0]);
   const dec = y => Math.floor(y / 10) * 10;
   const count = Array.from({ length: L.rows }, () => 0);
   for (const id in L.pos) count[rowOf(id)]++;
@@ -425,7 +425,7 @@ function setLine(mode, id) {
 const pool = () => VP;
 function lineBar() {
   const b = $('linebar'), m = lineMode(); b.hidden = m === 'all' || !P()[lineOf]; if (b.hidden) return;
-const w = P()[lineOf].name.split(' '), nm = esc(w.length > 1 ? `${w[0]} ${w.at(-1)}` : w[0]);
+const w = P()[lineOf].name.split(' '), nm = esc(w.length > 1 ? `${P()[lineOf].call || w[0]} ${w.at(-1)}` : w[0]);
   b.innerHTML = `<span>${{ lit: `<b>${nm}'s</b> line lit up`, only: `Only <b>${nm}'s</b> line`, up: `Only <b>${nm}'s</b> ancestors` }[m]}</span><button data-line="all">Show everyone</button>`;
 }
 function lineage(id, upOnly, VP = pool()) {
@@ -712,7 +712,7 @@ function pick(id, move) {
   if (hiddenSide().has(id)) {
     const sc = sideCalc(), sd = sc.list.filter(x => x.set.has(id) || x.id === id || sc.shared.has(id));
     if (sd.length) sd.forEach(x => store.set('side:' + x.id, 'on'));
-    else toast(`${P()[id].name} is not in ${P()[focus].name.split(' ')[0]}'s family lines, so there is no card on this chart. Change "Show relations to" to see them.`);
+    else toast(`${P()[id].name} is not in ${(P()[focus].call || P()[focus].name.split(' ')[0])}'s family lines, so there is no card on this chart. Change "Show relations to" to see them.`);
   }
   if (!VP[id]) { if (onlyLine) dropLine(); reveal(id); }
   // Choosing someone changes which cards are lit, not where anyone stands. Rebuild the layout
@@ -781,7 +781,7 @@ ${p.fame ? `<div class="fameline${/NOT PROVEN/.test(p.fame) ? ' iffy' : ''}"><b>
   <div class="mix">${mix.map(([n, v]) => `<span style="--c:${surHue(n)}">${n ? esc(n) : 'Unknown surname'} ${frac(v)}</span>`).join('')}</div>
   <div class="lands"><small>Where the lines go back to</small><p>${land.map(([n, v]) => `<span>${esc(n)} <b>${pc(v)}</b></span>`).join('')}</p>${land.some(([n]) => n === 'Alsace (France)') ? '<small class="aside">The Alsace villages are on the German border and their families were German-speaking.</small>' : ''}</div>
 
-  <div><div class="acts">${sel !== focus ? `<button data-do="focus">Make this ${esc(p.name.split(' ')[0])}'s tree</button>` : ''}<button data-do="copy">Copy link to this person</button><button data-do="sheet">Make a picture of this family</button></div>${p.sources ? `<div class="kin src"><small>Sources (${p.sources.split('\n').filter(x => x.trim()).length})</small>${/public tree|anyone may edit|treated as a lead/i.test(p.sources) ? '<p class="warn">Part of this rests on a public tree that anyone can edit, not on a record.</p>' : ''}${src}</div>` : ''}</div>`;
+  <div><div class="acts">${sel !== focus ? `<button data-do="focus">Make this ${esc((p.call || p.name.split(' ')[0]))}'s tree</button>` : ''}<button data-do="copy">Copy link to this person</button><button data-do="sheet">Make a picture of this family</button></div>${p.sources ? `<div class="kin src"><small>Sources (${p.sources.split('\n').filter(x => x.trim()).length})</small>${/public tree|anyone may edit|treated as a lead/i.test(p.sources) ? '<p class="warn">Part of this rests on a public tree that anyone can edit, not on a record.</p>' : ''}${src}</div>` : ''}</div>`;
   records(sel);
 }
 // ---------- the records that name this person
@@ -821,7 +821,7 @@ function records(id, all) {
   recFile(id).then(() => {
     if (!all) life(id);
     const box = $('recs'), l = recs[id]; if (!box || id !== sel || !l) return;
-    const w = P()[id].name.split(' ')[0], own = l.filter(r => !r[3] || r[3][0] === '&'), more = l.filter(r => r[3] && r[3][0] !== '&'), few = 6, long = l.length > few + 2 && !all;
+    const w = (P()[id].call || P()[id].name.split(' ')[0]), own = l.filter(r => !r[3] || r[3][0] === '&'), more = l.filter(r => r[3] && r[3][0] !== '&'), few = 6, long = l.length > few + 2 && !all;
     const says = ([k, , , who]) => {
       const low = /^(World|Civil|Social|Revolutionary|\d)/.test(k) ? k : k.toLowerCase();
       if (k === 'Book') return 'Named in a book';
@@ -845,7 +845,7 @@ function records(id, all) {
 // One button, in plain words. The finer choices only mean something once a line is lit, so that is
 // when they appear.
 function lineBox(p) {
-  const on = lineOf === sel && follow, m = lineMode(), w = esc(p.name.split(' ')[0]);
+  const on = lineOf === sel && follow, m = lineMode(), w = esc((p.call || p.name.split(' ')[0]));
   const alt = [['lit', 'Fade others'], ['only', 'Hide others'], ['up', 'Ancestors']];
   return `<div class="linebox"><button class="light" data-line="${on ? 'all' : 'lit'}" aria-pressed="${on}"><svg viewBox="0 0 40 34" width="40" height="34" aria-hidden="true"><g class="o"><rect x="1" y="13" width="9" height="8" rx="2"/><rect x="30" y="13" width="9" height="8" rx="2"/><rect x="29" y="25" width="9" height="8" rx="2"/></g><path d="M11 9v2h9v2M29 9v2h-9M20 21v2h-7v2" fill="none"/><rect x="6" y="1" width="9" height="8" rx="2"/><rect x="25" y="1" width="9" height="8" rx="2"/><rect x="15" y="13" width="10" height="8" rx="2"/><rect x="8" y="25" width="9" height="8" rx="2"/></svg><span><b>${on ? `${w}'s line is lit up` : `Light up ${w}'s line`}</b><small>${on ? 'Tap to turn it off' : 'Their ancestors and their descendants'}</small></span></button>${on ? `<div class="alt" role="group" aria-label="What to do with everyone else">${alt.map(([k, x]) => `<button data-line="${k}" aria-pressed="${m === k}">${x}</button>`).join('')}</div>` : ''}</div>`;
 }
@@ -874,9 +874,9 @@ function lists() {
   const ids = Object.keys(P()), n = ids.length;
   const old = Math.min(...ids.map(i => Tree.year(P()[i].born) || 9999)), on = Object.keys(VP).length;
   const whole = view === 'full' ? on : Object.keys(visible('full')).length;
-  $('count').textContent = onlyLine ? `${on.toLocaleString()} ${on === 1 ? 'person' : 'people'} in ${P()[lineOf].name.split(' ')[0]}'s line` : on < whole ? `${on.toLocaleString()} of ${whole.toLocaleString()} people` : `${on.toLocaleString()} people`;
+  $('count').textContent = onlyLine ? `${on.toLocaleString()} ${on === 1 ? 'person' : 'people'} in ${(P()[lineOf].call || P()[lineOf].name.split(' ')[0])}'s line` : on < whole ? `${on.toLocaleString()} of ${whole.toLocaleString()} people` : `${on.toLocaleString()} people`;
   $('foldall').hidden = onlyLine || !opens.size && view !== 'full'; $('openmore').hidden = onlyLine || !stubs.length;
-  { const w = P()[focus].name.split(' '); $('whoname').textContent = w.length > 2 && !/^(jr|sr|i+v?)\.?$/i.test(w.at(-1)) ? w[0] + ' ' + w.at(-1) : w.join(' '); }
+  { const w = P()[focus].name.split(' '); if (P()[focus].call) w[0] = P()[focus].call; $('whoname').textContent = w.length > 2 && !/^(jr|sr|i+v?)\.?$/i.test(w.at(-1)) ? w[0] + ' ' + w.at(-1) : w.join(' '); }
 
   wirePickers();
   if (document.activeElement !== $('focusq')) $('focusq').value = P()[focus] ? P()[focus].name : '';
@@ -1053,7 +1053,7 @@ function surnames() {
   for (const g of got.values()) { const m = mine.find(x => x.name === g.s), k = MEANS.find(x => x[0].split(',').includes(g.s)), id = k ? k[0] : g.s;
     if (used.has(id)) continue; used.add(id);
     if (m || k) out.push({ ...g, means: m ? m.means : k[1], text: m ? m.text : k[2], link: m?.link }); else bare.push(g.s); }
-  const who = P()[focus].name.split(' ')[0], show = surAll ? out : out.slice(0, 12);
+  const who = (P()[focus].call || P()[focus].name.split(' ')[0]), show = surAll ? out : out.slice(0, 12);
   $('nameshead').textContent = `What the surnames in ${who}'s family mean`;
   $('nameslead').innerHTML = out.length ? `The names among ${esc(P()[focus].name)}'s own ancestors, nearest first. A meaning shows where a name began. It does not prove where a family did.` : `No surname among ${esc(P()[focus].name)}'s known ancestors has a meaning written for it yet.`;
   $('names').innerHTML = show.map(x => `<div><i style="background:${surHue(x.s)}"></i><h3>${esc(x.s)}</h3><strong>${esc(x.means)}</strong><p>${esc(x.text)}${/^https:\/\//.test(x.link) ? ` <a href="${esc(x.link)}">Source</a>` : ''}</p>${x.i === focus ? '' : `<button class="near" data-near="${esc(x.i)}">${esc(P()[x.i].name)}<small>${esc(relText(x.i))}</small></button>`}</div>`).join('');
@@ -1159,7 +1159,7 @@ document.addEventListener('click', e => {
   else if (d.z) $(d.z).click();
   else if (d.line) setLine(d.line, sel || lineOf);
   else if (d.do === 'sheet') { X.who = sel; openTab('sheet'); $('explore').scrollIntoView(); }
-  else if (d.do === 'focus') { const id = sel; setFocus(id); toast(`Every card now says how it is related to ${P()[id].name.split(' ')[0]}.`); }
+  else if (d.do === 'focus') { const id = sel; setFocus(id); toast(`Every card now says how it is related to ${(P()[id].call || P()[id].name.split(' ')[0])}.`); }
   else if (d.do === 'copy') copyLink();
   // closing a card only closes the card. The line stays, and the pill on the chart ends it.
   else if (t.id === 'shut') { sel = null; draw(); }
@@ -1450,7 +1450,7 @@ $('totree').onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
 // tab answers for whoever "Show relations to" names, the same person the side buttons answer for.
 const TABS = { album: 'Photo album', map: 'Where they lived', story: 'Stories', kin: 'How are we related?', fame: 'Famous names', sea: 'Who crossed the ocean', day: 'On this day', best: 'Family records', sheet: 'Share a picture' };
 const X = { tab: 'album', a: null, b: null, day: null, kind: 'people', all: false, who: null, key: '', blob: null };
-const first = i => P()[i].name.replace(/^(sir|lady|lord|dr\.?|rev\.?)\s+/i, '').split(' ')[0];
+const first = i => P()[i].call || P()[i].name.replace(/^(sir|lady|lord|dr\.?|rev\.?)\s+/i, '').split(' ')[0];
 const whose = i => `${first(i)}'s`;
 const go = (id, t) => `<button class="name" data-show="${esc(id)}">${esc(t || P()[id].name)}</button>`;
 const xBtn = (what, t, on) => `<button data-x="${what}"${on === undefined ? '' : ` aria-pressed="${on}"`}>${esc(t)}</button>`;
