@@ -47,7 +47,7 @@ const Tree = (() => {
     }
     return { t, path };
   }
-  const spouse = (f, s) => f.status === 'divorced' ? g(s, 'former wife', 'former husband', 'former spouse') : f.status === 'married' ? g(s, 'wife', 'husband', 'spouse') : 'partner';
+  const spouse = (f, s) => f.status === 'divorced' ? g(s, 'former wife', 'former husband', 'former spouse') : f.status === 'married' ? g(s, 'wife', 'husband', 'spouse') : f.status === 'apart' ? 'former partner' : 'partner';
   function relation(P, F, from, to) {
     const r = blood(P, F, from, to); if (r) return { t: cap(r.t), path: r.path };
     const pick = l => l.filter(Boolean).sort((x, y) => x.path.length - y.path.length)[0];

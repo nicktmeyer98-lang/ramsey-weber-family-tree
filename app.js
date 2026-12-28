@@ -87,7 +87,7 @@ const face = p => (p.pics || []).find(x => x.face || x.kind === 'face');
 const cardPics = p => { const l = (p.pics || []).filter(okPic).sort((a, b) => (a.face ? 0 : PICRANK[a.kind] ?? 1) - (b.face ? 0 : PICRANK[b.kind] ?? 1)); return l; };
 const okPic = x => /^photos\/[\w.-]+$/.test(x?.src || '');
 // Whole days between two full dates, as a finished number of years, or null.
-function age(b, d) { const f = s => { const t = Date.parse(s); return /\b[A-Z][a-z]+\.? \d{1,2}, \d{4}\b/.test(s || '') && !/\bor\b|about/i.test(s) && !isNaN(t) ? new Date(t) : null; }; const x = f(b), y = f(d); if (!x || !y) return null; let n = y.getFullYear() - x.getFullYear(); if (y.getMonth() < x.getMonth() || (y.getMonth() === x.getMonth() && y.getDate() < x.getDate())) n--; return n >= 0 ? n : null; }
+function age(b, d) { const x = WHEN(b), y = WHEN(d); if (!x?.full || !y?.full) return null; const n = y.y - x.y - (y.t % 1 < x.t % 1 ? 1 : 0); return n >= 0 ? n : null; }
 // ---------- the two sides of the family, one for each parent of the person relations are shown from
 // Whose lines the chart divides into is a fact about whoever is selected: on Kim Siegfried's card
 // they are John Meyer's and Maureen Leahy's. A side is that parent's lineage: the parent, everyone
@@ -518,7 +518,7 @@ function paint(force) {
     const on = !dim || litFam.has(fid); let y0 = j.y;
     if (a && b) {
       const [l, rt] = [L.pos[f.a], L.pos[f.b]].sort((m, n) => m.x - n.x), o = on ? 1 : .3, step = Math.abs(rt.y - l.y) > 1;
-      let y = l.y + Tree.H / 2; const y2 = rt.y + Tree.H / 2, gone = f.status === 'divorced', word = gone ? 'divorced' : '';
+      let y = l.y + Tree.H / 2; const y2 = rt.y + Tree.H / 2, gone = f.status === 'divorced' || f.status === 'apart', word = !gone ? '' : f.status === 'apart' ? 'separated' : 'divorced';
       const wed = d => `<path opacity="${o}" d="${d}" fill="none" stroke="#fff" stroke-width="3"${gone ? ' stroke-dasharray="11 8"' : ''}/>`;
       if (step) {
         // Husband and wife are not always the same number of generations from the starting person,
@@ -731,7 +731,7 @@ function stepName(a, b) {
   if (Tree.parentsOf(P(), F(), a).includes(b)) return pb.sex === 'f' ? 'mother' : pb.sex === 'm' ? 'father' : 'parent';
   if (Tree.parentsOf(P(), F(), b).includes(a)) return pb.sex === 'f' ? 'daughter' : pb.sex === 'm' ? 'son' : 'child';
   const mate = Tree.partnersOf(P(), F(), a).find(x => x.id === b);
-  if (mate) return mate.f.status === 'divorced' ? 'former spouse' : pb.sex === 'f' ? 'wife' : pb.sex === 'm' ? 'husband' : 'partner';
+  if (mate) return mate.f.status === 'apart' ? 'former partner' : mate.f.status === 'divorced' ? 'former spouse' : pb.sex === 'f' ? 'wife' : pb.sex === 'm' ? 'husband' : 'partner';
   if (pa.parents && pa.parents === pb.parents) return pb.sex === 'f' ? 'sister' : pb.sex === 'm' ? 'brother' : 'sibling';
   return 'relative';
 }
@@ -742,6 +742,12 @@ function pathHtml(path) {
 }
 
 // ---------- panel
+// a card shows the start of a long note, cut at the end of a sentence, and a button for the rest
+function storyHtml(t, all) {
+  if (all || t.length < 1000) return `<div class="story">${esc(t)}</div>`;
+  const cut = [...t.slice(0, 720).matchAll(/[a-z0-9)][.!?](?=\s+[A-Z])/g)].at(-1), k = cut && cut.index > 250 ? cut.index + 2 : t.lastIndexOf(' ', 650);
+  return `<div class="story">${esc(t.slice(0, k))}<button data-rest>Read the rest</button></div>`;
+}
 function panel() {
   const el = $('panel'), p = P()[sel]; el.hidden = !p; $('main').classList.toggle('solo', !p); if (!p) return;
   const link = id => `<button data-go="${esc(id)}">${esc(P()[id].name)}</button>`;
@@ -755,23 +761,25 @@ function panel() {
   const UNTRACED = 'Not traced yet';
   const land = Object.entries(Tree.heritage(P(), F(), sel)).sort((a, b) => (a[0] === UNTRACED) - (b[0] === UNTRACED) || b[1] - a[1]).filter(([, v]) => v >= .0005);
   if (lastCard !== sel) { el.classList.remove('tall'); lastCard = sel; }
-  el.innerHTML = `<div class="grab" aria-hidden="true"></div><div class="sw" style="background:${band(sel)}"></div><button id="shut" aria-label="Close">×</button>
+  el.innerHTML = `<div class="grab" aria-hidden="true"></div><div class="sw" style="background:${band(sel)}"></div><button id="shut" aria-label="Close" data-name="${esc(p.name)}">×</button>
   ${top ? `<button class="open" data-pic="0"><img class="face" src="${top.src}" alt="${esc(top.cap || p.name)}"></button>` : ''}<h2>${esc(p.name)}</h2><p class="rel">${sel === focus ? 'Relations are shown from here' : esc(relPhrase(sel))}</p>
   ${lineBox(p)}
   <dl>${row('Birth surname', p.birthSurname)}${row('Born', [p.born, p.birthplace].filter(Boolean).join('\n'))}${p.died || p.deathplace ? row('Died', [p.died + (age(p.born, p.died) !== null ? ` (aged ${age(p.born, p.died)})` : ''), p.deathplace].filter(Boolean).join('\n')) : ''}${p.buried ? row('Buried', p.buried) : ''}${p.work ? row('Work', p.work) : ''}</dl>
   <div style="margin-top:12px">${facts ? `<p class="facts">${facts}</p>` : ''}${ps.length ? `<div class="kin"><small>Parents</small>${ps.map(link).join('')}</div>` : ''}
-  ${pr.map(x => { const k = Tree.kidsOf(P(), x.fid), other = P()[x.id]; return `<div class="kin"><small>${other ? (x.f.status === 'divorced' ? 'Divorced from' : x.f.status === 'married' ? 'Married to' : 'Partner') : 'Children'}${x.f.date || x.f.place ? ` (married ${esc([x.f.date, x.f.place].filter(Boolean).join(', '))})` : ''}</small>${other ? link(x.id) : ''}${k.length ? `${other ? '<small>Children</small>' : ''}${k.map(link).join('')}` : ''}</div>`; }).join('')}
+  ${pr.map(x => { const k = Tree.kidsOf(P(), x.fid), other = P()[x.id]; return `<div class="kin"><small>${other ? (x.f.status === 'divorced' ? 'Divorced from' : x.f.status === 'married' ? 'Married to' : x.f.status === 'apart' ? 'Separated from' : 'Partner') : 'Children'}${x.f.date || x.f.place ? ` (married ${esc([x.f.date, x.f.place].filter(Boolean).join(', '))})` : ''}</small>${other ? link(x.id) : ''}${k.length ? `${other ? '<small>Children</small>' : ''}${k.map(link).join('')}` : ''}</div>`; }).join('')}
   ${sib.length ? `<div class="kin"><small>Siblings</small>${sib.map(link).join('')}</div>` : ''}</div>
 ${p.doubt ? `<div class="doubtline"><b>These dates do not add up</b>${esc(p.doubt)}</div>` : ''}
 ${p.unproven ? `<div class="doubtline"><b>This link is not proven</b>${esc(p.unproven)}</div>` : ''}${/[js]/.test(p.sure || '') ? sureBox(p) : ''}
 ${p.maybesame ? `<div class="doubtline"><b>This may be the same person as another on the tree</b>${esc(p.maybesame)}</div>` : ''}
-${p.fame ? `<div class="fameline${/NOT PROVEN/.test(p.fame) ? ' iffy' : ''}"><b>\u2605 ${/NOT PROVEN/.test(p.fame) ? 'A name from history, not proven' : 'A name from history'}</b>${esc(p.fame.replace(' NOT PROVEN: this person is reached only through a user-entered tree.', ''))}${/NOT PROVEN/.test(p.fame) ? '<em>Reached only through a user-entered tree, so treat it as a lead.</em>' : ''}</div>` : ''}${p.notes ? `<div class="story">${esc(p.notes)}</div>` : ''}${pics.map((x, k) => `<figure class="k-${esc(x.kind || '')}"><button class="open" data-pic="${k + (top ? 1 : 0)}"><img src="${x.src}" alt="${esc(x.cap || p.name)}" loading="lazy"></button><figcaption>${esc(x.cap || '')}</figcaption></figure>`).join('')}
+${p.fame ? `<div class="fameline${/NOT PROVEN/.test(p.fame) ? ' iffy' : ''}"><b>\u2605 ${/NOT PROVEN/.test(p.fame) ? 'A name from history, not proven' : 'A name from history'}</b>${esc(p.fame.replace(' NOT PROVEN: this person is reached only through a user-entered tree.', ''))}${/NOT PROVEN/.test(p.fame) ? '<em>Reached only through a user-entered tree, so treat it as a lead.</em>' : ''}</div>` : ''}${p.notes ? `${storyHtml(p.notes)}` : ''}${pics.map((x, k) => `<figure class="k-${esc(x.kind || '')}"><button class="open" data-pic="${k + (top ? 1 : 0)}"><img src="${x.src}" alt="${esc(x.cap || p.name)}" loading="lazy"></button><figcaption>${esc(x.cap || '')}</figcaption></figure>`).join('')}
+  <div class="recs life" id="life"></div>
+  <div class="recs" id="recs"></div>
   ${pathHtml(path)}
   ${pedigreeHtml(sel)}
   ${/[js]/.test(p.sure || '') ? '' : sureBox(p)}
   <div class="mix">${mix.map(([n, v]) => `<span style="--c:${surHue(n)}">${n ? esc(n) : 'Unknown surname'} ${frac(v)}</span>`).join('')}</div>
   <div class="lands"><small>Where the lines go back to</small><p>${land.map(([n, v]) => `<span>${esc(n)} <b>${pc(v)}</b></span>`).join('')}</p>${land.some(([n]) => n === 'Alsace (France)') ? '<small class="aside">The Alsace villages are on the German border and their families were German-speaking.</small>' : ''}</div>
-  <div class="recs" id="recs"></div>
+
   <div><div class="acts">${sel !== focus ? `<button data-do="focus">Make this ${esc(p.name.split(' ')[0])}'s tree</button>` : ''}<button data-do="copy">Copy link to this person</button><button data-do="sheet">Make a picture of this family</button></div>${p.sources ? `<div class="kin src"><small>Sources (${p.sources.split('\n').filter(x => x.trim()).length})</small>${/public tree|anyone may edit|treated as a lead/i.test(p.sources) ? '<p class="warn">Part of this rests on a public tree that anyone can edit, not on a record.</p>' : ''}${src}</div>` : ''}</div>`;
   records(sel);
 }
@@ -780,9 +788,37 @@ ${p.fame ? `<div class="fameline${/NOT PROVEN/.test(p.fame) ? ' iffy' : ''}"><b>
 // who is empty for the person's own record, "&Name" for whom they married, "*" for a relative not named.
 const recs = {}, recFiles = {};
 window.RECS = o => Object.assign(recs, o);
+const recFile = id => { const n = [...id].reduce((t, c) => t + c.charCodeAt(0), 0) % 64;
+  return recFiles[n] ||= new Promise(done => { const t = document.createElement('script'); t.src = `records/r${String(n).padStart(2, '0')}.js`; t.onload = t.onerror = done; document.head.append(t); }); };
+// A whole life in order: what the tree knows about them and their nearest family, and where each census found them.
+const WHEN = s => { s = String(s || ''); const y = Tree.year(s); if (!y || /\b(bef|before|aft|after|between|from|or)\b/i.test(s)) return null; const k = monthDay(s); return { y, t: y + (k ? (+k.split('-')[0] * 31 + +k.split('-')[1]) / 400 : 0), full: !!k }; };
+const placeOf = s => { const a = [...new Set(String(s || '').split(',').map(x => x.trim()).filter(x => x && !/^(united states( of america)?|usa|united kingdom|british colonial america)$/i.test(x)))], t = a[0] && a.length > 2 && /^(ward|ed|district|magisterial district|precinct)\b/i.test(a[0]) ? a.slice(1) : a; const z = t.at(-1); return t.length < 2 ? t.join('') : `${t[0]}, ${{ KY: 'Kentucky', OH: 'Ohio', IN: 'Indiana', VA: 'Virginia', PA: 'Pennsylvania', TN: 'Tennessee', NC: 'North Carolina', IL: 'Illinois', MO: 'Missouri', WV: 'West Virginia' }[z] || z}`; };
+function lifeOf(id) {
+  const p = P()[id], b = WHEN(p.born), d = WHEN(p.died), out = [], add = (s, h, at, rank = 0) => { const w = WHEN(s); if (w) out.push({ ...w, h, at: placeOf(at), rank }); };
+  const nm = (i, t) => `<button class="name" data-go="${esc(i)}">${esc(t || first(i))}</button>`, of = (x, m, f, n) => x.sex === 'm' ? m : x.sex === 'f' ? f : n;
+  add(p.born, 'Born', p.birthplace, -1);
+  for (const x of Tree.parentsOf(P(), F(), id)) add(P()[x].died, `${of(P()[x], 'Father', 'Mother', 'Parent')} ${nm(x)} died`);
+  for (const pr of Tree.partnersOf(P(), F(), id)) {
+    const o = P()[pr.id];
+    if (o) { add(pr.f.date, `Married ${nm(pr.id, o.name)}`, pr.f.place, 1); if (pr.f.status !== 'divorced') add(o.died, `${of(o, 'Husband', 'Wife', 'Partner')} ${nm(pr.id)} died`); }
+    for (const c of Tree.kidsOf(P(), pr.fid)) { const k = P()[c]; add(k.born, `${of(k, 'Son', 'Daughter', 'Child')} ${nm(c)} born`, k.birthplace, 2); if (k.died) add(k.died, `${of(k, 'Son', 'Daughter', 'Child')} ${nm(c)} died`); }
+  }
+  let last = '';
+  for (const [y, at] of recs['~' + id] || []) { const t = placeOf(at); if (!t || t === last || d && y === d.y) continue; last = t; out.push({ y, t: y + .3, h: 'Living in', at: t, rank: 1, res: true }); }
+  for (const r of recs[id] || []) if (!r[3] && /^(World War I|World War II|Civil War|Military record|Immigration|Revolutionary)/.test(r[0])) add(String(r[1]), { 'Military record': 'Army or navy record', 'Civil War record': 'Named in a Civil War record', 'Revolutionary War record': 'Named in a Revolutionary War record', 'Immigration record': 'Named in an immigration record', 'World War I draft card': 'Registered for the First World War draft', 'World War II draft card': 'Registered for the Second World War draft' }[r[0]] || r[0], r[2], 1);
+  const l = out.filter(e => (!b || e.t >= b.t || e.y === b.y && !(b.full && e.full)) && (!d || e.t <= d.t || e.y === d.y && !(d.full && e.full))).sort((x, y) => x.t - y.t || x.rank - y.rank);
+  add(p.died, 'Died', p.deathplace, 9); if (d) l.push(out.at(-1));
+  return l.map(e => ({ ...e, age: !b ? '' : b.full && e.full ? `age ${e.y - b.y - (e.t % 1 < b.t % 1 ? 1 : 0)}` : e.y > b.y ? `about ${e.y - b.y}` : '' }));
+}
+function life(id, all) {
+  const box = $('life'); if (!box || id !== sel) return;
+  const l = lifeOf(id), few = 7, long = l.length > few + 2 && !all, w = first(id);
+  if (l.length < 4) { box.innerHTML = ''; return; }
+  box.innerHTML = `<h3>${esc(w)}\u2019s life, year by year</h3><ol>${(long ? l.slice(0, few) : l).map(e => `<li><div><time>${e.y}${e.h !== 'Born' && e.age && e.age !== 'age 0' ? `<small>${e.age}</small>` : ''}</time><span>${e.h}${e.at ? (e.res ? ` ${esc(e.at)}` : `<small>${esc(e.at)}</small>`) : ''}</span></div></li>`).join('')}</ol>${long ? `<button data-life>Show the whole life (${l.length})</button>` : ''}`;
+}
 function records(id, all) {
-  const n = [...id].reduce((t, c) => t + c.charCodeAt(0), 0) % 64;
-  (recFiles[n] ||= new Promise(done => { const t = document.createElement('script'); t.src = `records/r${String(n).padStart(2, '0')}.js`; t.onload = t.onerror = done; document.head.append(t); })).then(() => {
+  recFile(id).then(() => {
+    if (!all) life(id);
     const box = $('recs'), l = recs[id]; if (!box || id !== sel || !l) return;
     const w = P()[id].name.split(' ')[0], own = l.filter(r => !r[3] || r[3][0] === '&'), more = l.filter(r => r[3] && r[3][0] !== '&'), few = 6, long = l.length > few + 2 && !all;
     const says = ([k, , , who]) => {
@@ -1213,6 +1249,8 @@ $('back').onclick = () => { if (sel) { if (zoom < .6) setZoom(.8); center(sel); 
 // The bar at the top of a card was only a picture of a handle. On a phone it works now: drag it
 // up, or tap it, to read the whole card, and drag it down to put the card away.
 (() => { const el = $('panel'); let sy = null, moved = false;
+  // once the name has scrolled away it stays in a bar beside the close button, so text never runs under the button
+  el.addEventListener('scroll', () => el.classList.toggle('down', el.scrollTop > (el.querySelector('h2')?.offsetTop || 0) + 10), { passive: true });
   el.addEventListener('pointerdown', e => { if (!e.target.closest('.grab')) return; sy = e.clientY; moved = false; });
   addEventListener('pointermove', e => { if (sy != null && Math.abs(e.clientY - sy) > 8) moved = true; });
   addEventListener('pointerup', e => { if (sy == null) return; const d = e.clientY - sy; sy = null;
@@ -1401,7 +1439,7 @@ $('totree').onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
 // ---------- Explore: things to do with the tree besides the chart
 // One section under the chart with a row of tabs. Only the open tab is ever worked out, and every
 // tab answers for whoever "Show relations to" names, the same person the side buttons answer for.
-const TABS = { album: 'Photo album', story: 'Stories', kin: 'How are we related?', fame: 'Famous names', sea: 'Who crossed the ocean', day: 'On this day', best: 'Family records', sheet: 'Share a picture' };
+const TABS = { album: 'Photo album', map: 'Where they lived', story: 'Stories', kin: 'How are we related?', fame: 'Famous names', sea: 'Who crossed the ocean', day: 'On this day', best: 'Family records', sheet: 'Share a picture' };
 const X = { tab: 'album', a: null, b: null, day: null, kind: 'people', all: false, who: null, key: '', blob: null };
 const first = i => P()[i].name.replace(/^(sir|lady|lord|dr\.?|rev\.?)\s+/i, '').split(' ')[0];
 const whose = i => `${first(i)}'s`;
@@ -1494,6 +1532,14 @@ const T = {
     ${list.length ? `<ul class="days">${list.slice(0, n).map(say).join('')}</ul>${list.length > n ? `<div class="acts">${xBtn('more', `Show all ${list.length}`)}</div>` : ''}` : `<p>Nothing is recorded in ${esc(whose(focus))} family for this day. The buttons go to the nearest day that has something.</p>`}
     <p class="fine">Closest relatives first.</p>`;
   },
+  map() {
+    return `<p id="mapsay" class="mapsay" aria-live="polite">Loading the map\u2026</p>
+    <div class="mapbar"><button data-x="mapplay" aria-pressed="false">Play</button><input id="mapy" type="range" min="1650" max="2020" step="5" value="${X.y ??= 1830}" aria-label="Year"><output id="mapn" for="mapy">${X.y}</output></div>
+    <div class="mapbox" id="mapbox"><svg id="mapsvg" role="img" aria-label="Map of where ${esc(whose(focus))} ancestors were living"><g id="mapland"></g><g id="mapway"></g><g id="mapdots"></g></svg><div class="mapzoom"><button data-x="mapin" aria-label="Zoom in">+</button><button data-x="mapout" aria-label="Zoom out">\u2212</button></div></div>
+    <div class="chips" id="mapgo">${Object.entries(REGION).map(([k, r]) => xBtn('map-' + k, r[0])).join('')}</div>
+    <div id="maplist"></div>
+    <p class="fine">Drawn from births, weddings, children\u2019s births, censuses and deaths. Between two records a person stays where they were last found. Ancestors whose link is not proven are left out, and so are places known only to a state or a country.</p>`;
+  },
   sea() {
     const list = [...ancestorsOf(focus)].filter(([i]) => { const p = P()[i], b = p.birthplace || '', e = p.deathplace || '', y = Tree.year(p.died) || Tree.year(p.born) + 40; return OLDW.test(b) && !NEWW.test(b) && NEWW.test(e) && y > 1600; }).sort((x, y) => x[1] - y[1]);
     if (!list.length) return `<p>No ancestor of ${esc(first(focus))} is recorded as born in Europe and buried in America yet.</p>`;
@@ -1545,6 +1591,80 @@ const T = {
   }
 };
 
+// ---------- the map: where the chosen person's ancestors were living, year by year
+// map.js holds the outlines, the places, and for each person a list of year, place, year, place.
+let geo = null, geoFile = null, mapWho = null, mapTimer = 0, mapPlace = -1;
+window.MAPDATA = o => { geo = o; };
+const REGION = { all: ['Whole map', 230, 311.1, 1230, 420], us: ['America', 300, 511.1, 265, 200], uk: ['Britain and Ireland', 1205, 281.1, 150, 165], de: ['German villages', 1409.6, 450.8, 7, 5.4] };
+function mapFit(k) { // a region, widened to the shape of the box it is shown in
+  const b = $('mapbox').getBoundingClientRect(), [, x, y, w, h] = REGION[k], r = b.width / b.height, W = Math.max(w, h * r), H = W / r;
+  X.vb = [x + w / 2 - W / 2, y + h / 2 - H / 2, W, H]; X.region = k; mapView();
+}
+function mapView() {
+  const v = X.vb; if (!v || !$('mapsvg')) return; $('mapsvg').setAttribute('viewBox', v.map(n => n.toFixed(2)).join(' '));
+  for (const b of $('mapgo').children) b.setAttribute('aria-pressed', b.dataset.x === 'map-' + X.region); mapDots();
+}
+function mapZoom(by, cx, cy) {
+  const v = X.vb, b = $('mapbox').getBoundingClientRect(), fx = cx === undefined ? .5 : (cx - b.left) / b.width, fy = cy === undefined ? .5 : (cy - b.top) / b.height, w = Math.min(1500, Math.max(6, v[2] * by)), h = w * b.height / b.width;
+  X.vb = [v[0] + (v[2] - w) * fx, v[1] + (v[3] - h) * fy, w, h]; X.region = ''; mapView();
+}
+function mapPeople() { // ancestors whose place on the tree is not in doubt, with the years they lived
+  const key = focus + '|' + Object.keys(P()).length; if (mapWho?.key === key) return mapWho.v;
+  const v = [];
+  for (const [i] of ancestorsOf(focus)) { const p = P()[i], t = geo.t[i], b = Tree.year(p.born), d = Tree.year(p.died); if (i !== focus && shaky(rel(i).path)) continue;
+    const from = b || t?.[0], to = d || Math.min(t ? Math.max(t[t.length - 2] + 10, (b || 0) + 60) : (b || 0) + 60, p.died ? 9999 : (b || 0) > 1925 || i === focus ? 9999 : (b || t?.[0] || 0) + 80); if (from) v.push({ i, from, to, t, c: hues(i).c[0] }); }
+  mapWho = { key, v }; return v;
+}
+const spot = (e, y) => { if (!e.t) return -1; let k = -1; for (let n = 0; n < e.t.length && e.t[n] <= y; n += 2) k = n; return k; };
+function mapDots() {
+  if (!geo || !$('mapdots')) return;
+  const y = X.y, at = new Map(), px = X.vb[2] / $('mapbox').getBoundingClientRect().width, live = mapPeople().filter(e => e.from <= y && e.to >= y); let lost = 0, ways = '';
+  for (const e of live) { const k = spot(e, y); if (k < 0) { lost++; continue; } const n = e.t[k + 1]; (at.get(n) || at.set(n, []).get(n)).push(e);
+    if (k && y - e.t[k] < 12) { const a = geo.p[e.t[k - 1]], b = geo.p[n], dx = b[0] - a[0], dy = b[1] - a[1]; if (Math.hypot(dx, dy) > px * 14) ways += `<path d="M${a[0]} ${a[1]}Q${a[0] + dx / 2 + dy * .16} ${a[1] + dy / 2 - Math.abs(dx) * .16} ${b[0]} ${b[1]}" stroke="${e.c}" stroke-width="${(2 * px).toFixed(2)}"/>`; } }
+  const l = []; for (const [n, es] of [...at].sort((a, b) => b[1].length - a[1].length)) { const [x, yy] = geo.p[n], hit = l.find(c => Math.hypot(geo.p[c[0]][0] - x, geo.p[c[0]][1] - yy) < px * (17 + 2.6 * Math.sqrt(c[1].length))); if (hit) { hit[1].push(...es); hit[2]++; } else l.push([n, [...es], 1]); }
+  l.sort((a, b) => b[1].length - a[1].length); X.maps = l; if (mapPlace >= 0 && !l.some(c => c[0] === mapPlace)) mapPlace = -1;
+  // a name goes beside its dot, on whichever side has room, and is left off if it would cover another dot or name
+  const vb = X.vb, taken = l.map(([n, es]) => { const [x, yy] = geo.p[n], r = (6 + 2.6 * Math.sqrt(es.length)) * px; return [x - r, yy - r, x + r, yy + r]; }), names = new Map();
+  for (const [n, es] of [...l.filter(c => c[0] === mapPlace), ...l.slice(0, vb[2] < 60 ? 14 : 8)]) { if (names.has(n)) continue; const [x, yy] = geo.p[n], r = (10 + 2.6 * Math.sqrt(es.length)) * px, w = geo.p[n][2].split(',')[0].length * 7 * px, own = taken[l.findIndex(c => c[0] === n)];
+    for (const side of [1, -1]) { const a = side > 0 ? x + r : x - r - w, box = [a, yy - 8 * px, a + w, yy + 8 * px]; if (a < vb[0] || a + w > vb[0] + vb[2] || taken.some(t => t !== own && t[0] < box[2] && t[2] > box[0] && t[1] < box[3] && t[3] > box[1])) continue; taken.push(box); names.set(n, side); break; } }
+  $('mapway').innerHTML = ways;
+  $('mapdots').innerHTML = l.map(([n, es]) => { const [x, yy] = geo.p[n], c = {}, side = names.get(n); es.forEach(e => c[e.c] = (c[e.c] || 0) + 1); const h = Object.entries(c).sort((a, b) => b[1] - a[1])[0][0], r = (4.5 + 2.6 * Math.sqrt(es.length)) * px;
+    return `<g data-spot="${n}"${n === mapPlace ? ' class="on"' : ''}><circle cx="${x}" cy="${yy}" r="${Math.max(r, 15 * px).toFixed(2)}" fill="transparent"/><circle class="dot" cx="${x}" cy="${yy}" r="${r.toFixed(2)}" fill="${h}" stroke-width="${(1.5 * px).toFixed(2)}"/>${es.length > 2 ? `<text x="${x}" y="${yy}" font-size="${(11 * px).toFixed(2)}" dy=".35em">${es.length}</text>` : ''}${side ? `<text class="where" x="${(x + side * (r + 4 * px)).toFixed(2)}"${side < 0 ? ' style="text-anchor:end"' : ''} y="${yy}" font-size="${(12.5 * px).toFixed(2)}" stroke-width="${(3 * px).toFixed(2)}" dy=".35em">${esc(geo.p[n][2].split(',')[0])}</text>` : ''}</g>`; }).join('');
+  $('mapn').textContent = y; $('mapy').value = y;
+  $('mapsay').innerHTML = live.length ? `In <b>${y}</b>, ${live.length} of ${esc(whose(focus))} known ancestors were alive${live.length - lost ? `, in ${at.size} place${at.size === 1 ? '' : 's'}` : ''}.${lost ? ` For ${lost} of them nobody recorded where.` : ''}` : `No ancestor of ${esc(first(focus))} is known from ${y}.`;
+  mapList();
+}
+function mapList() {
+  const l = X.maps || [], open = l.find(([n]) => n === mapPlace), n = X.all ? l.length : 6;
+  if (mapTimer) { $('maplist').innerHTML = ''; return; }
+  $('maplist').innerHTML = l.length ? `<ul class="spots">${(open ? [open, ...l.filter(x => x !== open)] : l).slice(0, n).map(([k, es, m]) => `<li><button data-spot="${k}" aria-expanded="${k === mapPlace}"><i style="background:${es[0].c}"></i><span>${esc(geo.p[k][2])}${m > 1 ? `<small>and ${m - 1} place${m > 2 ? 's' : ''} close by</small>` : ''}</span><b>${es.length}</b></button>${k === mapPlace ? `<ul>${es.sort((a, b) => near(a.i) - near(b.i)).map(e => `<li>${go(e.i)}<small>${esc(relText(e.i))}${Tree.year(P()[e.i].born) ? `, ${X.y - Tree.year(P()[e.i].born) ? 'about ' + (X.y - Tree.year(P()[e.i].born)) + ' years old' : 'born that year'}` : ''}${m > 1 ? `. ${esc(geo.p[e.t[spot(e, X.y) + 1]][2])}` : ''}</small></li>`).join('')}</ul>` : ''}</li>`).join('')}</ul>${l.length > n ? `<div class="acts">${xBtn('mapmore', `Show all ${l.length}`)}</div>` : ''}` : '';
+}
+function mapStop() { clearInterval(mapTimer); mapTimer = 0; const b = document.querySelector('[data-x=mapplay]'); if (b) { b.textContent = 'Play'; b.setAttribute('aria-pressed', 'false'); mapList(); } }
+function mapPlay() {
+  if (!geo || !X.vb) return;
+  if (mapTimer) return mapStop();
+  const f = Math.min(...mapPeople().filter(e => e.t).map(e => e.from)), start = Math.max(1650, Math.floor(f / 5) * 5); if (X.y >= 2000 || X.y < start) X.y = start; mapPlace = -1;
+  const b = document.querySelector('[data-x=mapplay]'); b.textContent = 'Pause'; b.setAttribute('aria-pressed', 'true');
+  mapTimer = setInterval(() => { if (X.tab !== 'map' || !$('mapy')) { clearInterval(mapTimer); mapTimer = 0; return; } X.y += 5; if (X.y >= 2020) { X.y = 2020; mapStop(); } mapDots(); }, 260); mapDots();
+}
+async function mapStart() {
+  if (!geo) await (geoFile ||= new Promise(done => { const t = document.createElement('script'); t.src = 'map.js'; t.onload = t.onerror = done; document.head.append(t); }));
+  if (X.tab !== 'map' || !$('mapsvg')) return; if (!geo) { geoFile = null; $('mapsay').textContent = 'The map did not load. Check the connection and open this tab again.'; return; }
+  // open on a year with something to show: 1830 if anyone is known from then, otherwise the fullest year
+  const placed = y => mapPeople().filter(e => e.from <= y && e.to >= y && spot(e, y) >= 0).length;
+  if (!placed(X.y)) { let best = 0; for (let y = 1650; y <= 2020; y += 5) { const n = placed(y); if (n > best) { best = n; X.y = y; } } if (!best) { $('mapsay').textContent = `Nobody has recorded where ${first(focus)}\u2019s family lived.`; for (const k of ['mapbox', 'mapgo']) $(k).hidden = true; document.querySelector('.mapbar').hidden = true; return; } }
+  $('mapland').innerHTML = `<path class="land" d="${geo.land}"/><path class="edge" d="${geo.bord}"/><path class="edge" d="${geo.states}"/>`;
+  X.vb && X.region === '' ? mapView() : mapFit(X.region || (onPhone() ? 'us' : 'all'));
+  $('mapy').addEventListener('input', e => { if (mapTimer) mapStop(); X.y = +e.target.value; mapPlace = -1; X.all = false; mapDots(); });
+  const box = $('mapbox'), on = new Map(); let moved = 0;
+  box.addEventListener('pointerdown', e => { if (e.target.closest('.mapzoom')) return; on.set(e.pointerId, e); if (on.size === 1) moved = 0; });
+  box.addEventListener('pointermove', e => { const was = on.get(e.pointerId); if (!was) return; const px = X.vb[2] / box.getBoundingClientRect().width, o = [...on.values()].find(x => x.pointerId !== e.pointerId);
+    if (o) { const d = z => Math.hypot(z.clientX - o.clientX, z.clientY - o.clientY); if (d(was) > 8 && d(e) > 8) mapZoom(d(was) / d(e), (e.clientX + o.clientX) / 2, (e.clientY + o.clientY) / 2); moved = 99; }
+    else { const dx = e.clientX - was.clientX, dy = e.clientY - was.clientY; moved += Math.hypot(dx, dy); if (moved > 5) { if (!box.hasPointerCapture(e.pointerId)) box.setPointerCapture(e.pointerId); X.vb[0] -= dx * px; X.vb[1] -= dy * px; X.region = ''; mapView(); } }
+    on.set(e.pointerId, e); });
+  for (const t of ['pointerup', 'pointercancel']) box.addEventListener(t, e => on.delete(e.pointerId));
+  box.addEventListener('click', e => { const g = e.target.closest('[data-spot]'); if (moved > 5 || !g) return; if (mapTimer) mapStop(); mapPlace = +g.dataset.spot; mapDots(); });
+}
 // Five generations, drawn left to right. Drawn on a canvas so it leaves the page as one picture.
 async function drawSheet(who) {
   try { await Promise.all([document.fonts.load('600 26px Figtree'), document.fonts.load('60px "Young Serif"')]); } catch {}
@@ -1597,17 +1717,23 @@ function explore(force) {
     el.addEventListener('focus', () => el.select());
     el.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { const q = el.value.trim().toLowerCase(); if (!q) return pk.close(); const r = search(q, 200); pk.open(r.named.concat(r.other)); }, 140); }); };
   if (X.tab === 'kin') { wire('kina', 'kinal', i => { X.a = i; explore(); }); wire('kinb', 'kinbl', i => { X.b = i; explore(); }); }
+  if (X.tab === 'map') mapStart();
   if (X.tab === 'sheet') { X.blob = null; wire('whoq', 'whol', i => { X.who = i; explore(); }); fillSheet(); }
 }
 const toChart = () => $('top').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 function setFocus(id) { dropLine(); opens.clear(); focus = id; store.set('focus', id); hits = new Set(); X.a = null; X.all = false; draw(); center(id); }
-function openTab(t) { X.tab = t; X.all = false; X.seen = true; explore(); }
+function openTab(t) { if (mapTimer) mapStop(); mapPlace = -1; X.tab = t; X.all = false; X.seen = true; explore(); }
 $('explore').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !P()) return; const d = b.dataset;
   if (d.tab) openTab(d.tab);
   else if (d.x === 'who') { scrollTo(0, 0); if (onPhone()) showTools(true); $('focusq').focus({ preventScroll: true }); $('focusq').select(); }
   else if (d.show) { pick(d.show, true); toChart(); }
   else if (d.look) lookAt(X.list, +d.look);
+  else if (d.x === 'mapplay') mapPlay();
+  else if (d.x === 'mapin' || d.x === 'mapout') { if (geo) mapZoom(d.x === 'mapin' ? .6 : 1.6); }
+  else if (d.x === 'mapmore') { X.all = true; mapList(); }
+  else if (d.x?.startsWith('map-')) { if (geo) mapFit(d.x.slice(4)); }
+  else if (d.spot) { mapPlace = mapPlace === +d.spot ? -1 : +d.spot; mapDots(); }
   else if (d.x === 'more') { X.all = true; explore(); }
   else if (d.x?.startsWith('kind-')) { X.kind = d.x.slice(5); X.all = false; explore(); }
   else if (d.x === 'dayback' || d.x === 'dayon') { const by = d.x === 'dayon' ? 1 : -1, v = days(), t = new Date(X.day); let n = 0;
@@ -1654,7 +1780,7 @@ $('viewer').addEventListener('click', e => {
 });
 $('viewer').addEventListener('keydown', e => { e.stopPropagation(); if (V.list.length > 1 && !$('vstage').classList.contains('big')) { if (e.key === 'ArrowRight') stepPic(1); if (e.key === 'ArrowLeft') stepPic(-1); } });
 $('viewer').addEventListener('close', () => { $('vimg').removeAttribute('src'); if (V.back?.isConnected) V.back.focus({ preventScroll: true }); });
-document.addEventListener('click', e => { if (e.target.closest('[data-recs]')) records(sel, true); });
+document.addEventListener('click', e => { if (e.target.closest('[data-recs]')) records(sel, true); if (e.target.closest('[data-life]')) life(sel, true); const rest = e.target.closest('[data-rest]'); if (rest) rest.parentNode.outerHTML = storyHtml(P()[sel].notes, true); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-pic]'); if (b && P()[sel]) lookAt(cardPics(P()[sel]).map(x => ({ i: sel, x })), +b.dataset.pic); });
 
 // On a phone the open card is pinned to the bottom of the screen. It belongs to the chart, so it
