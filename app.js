@@ -1032,6 +1032,9 @@ st.addEventListener('touchstart', e => { if (e.touches.length === 2) pinch = [ga
 st.addEventListener('touchmove', e => { if (pinch && e.touches.length === 2 && L) { e.preventDefault(); const r = st.getBoundingClientRect(); lastFit = false; setZoom(pinch[1] * gap(e.touches) / pinch[0], (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left, (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top); } }, { passive: false });
 st.addEventListener('touchend', () => pinch = null);
 st.addEventListener('scroll', () => { placeGens(); repaint(); }, { passive: true });
+// where the chart starts, so that on a tablet it can be exactly as tall as the screen that is left
+const topRo = new ResizeObserver(() => document.documentElement.style.setProperty('--top', Math.round(st.getBoundingClientRect().top + scrollY) + 'px'));
+[$('top'), $('tools'), $('chart')].forEach(x => topRo.observe(x));
 let seenW = 0; const ro = new ResizeObserver(() => { const w = st.clientWidth; if (L && lastFit && Math.abs(w - seenW) > 40) fit(fitAll); seenW = w; }); ro.observe(st);
 
 // ---------- Explore: things to do with the tree besides the chart

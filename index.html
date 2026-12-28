@@ -301,6 +301,18 @@ button.open{border:0;padding:0;margin:0;background:none;display:block;width:100%
 #vstage{overflow:auto;display:grid;place-items:center;padding:0 12px;touch-action:pan-x pan-y pinch-zoom}#vstage.big{place-items:start}#vimg{max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in;display:block;min-width:0;min-height:0}#vstage.big #vimg{max-width:none;max-height:none;cursor:zoom-out}
 #vstage:not(.big){grid-template:minmax(0,1fr)/minmax(0,1fr)}
 .vfoot{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:12px max(16px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-bottom))}#vcap{flex:1 1 260px;min-width:0}#vcap b{font-size:18px}#vcap span{color:#d9bfce}#vcap p{margin:2px 0 0;max-width:70ch;max-height:7.6em;overflow:auto}
+/* iPads and small laptops: one slim band of controls, and a chart that ends where the screen does.
+   --top is how far down the chart starts, measured in app.js. */
+@media(pointer:coarse){#hint{display:none}}
+@media(min-width:761px) and (max-width:1400px){
+  header .wrap{padding-block:12px 6px;align-items:baseline;flex-wrap:nowrap}h1{font-size:30px;line-height:1.15;flex:none;max-width:70%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#count{font-size:15px;flex:1 1 0;min-width:0;max-width:none;text-align:right}
+  .tools{gap:8px;padding-bottom:10px}.tools>label,.tools>.pick{flex:1 1 150px;max-width:none}.zoom{flex-wrap:nowrap}#hint{margin:0}
+  #stage{height:calc(100dvh - var(--top,300px) - 26px);min-height:360px}
+}
+@media(min-width:761px) and (max-width:999px){#stage{padding-bottom:54dvh}.zoom{width:100%;margin-left:0}.zoom button{flex:1 1 auto}#sides{flex:2 1 auto}}
+@media(min-width:1000px) and (max-width:1250px){.zoom{gap:4px}.zoom button{padding:6px 8px}.tools .pick input,.tools select{padding-inline:9px 6px}}
+.card span:nth-of-type(3){margin-right:36px}
+@media(min-width:1000px) and (max-width:1150px){main{grid-template-columns:minmax(0,1fr) 320px}}
 #vcount,.vbar button{white-space:nowrap}@media(max-width:600px){.vbar{gap:6px}#viewer .vbar button{padding:6px 10px;font-size:15px}}
 .album{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:20px 14px}
 .album button{border:0;padding:0;text-align:left;display:block;font-weight:400}.album img{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:50% 25%;border-radius:6px;display:block;margin-bottom:8px;background:var(--tint)}.album b{display:block;line-height:1.25}
@@ -325,5 +337,5 @@ button.open{border:0;padding:0;margin:0;background:none;display:block;width:100%
 <section><div class="wrap"><h2>Take the tree elsewhere</h2><p class="lead">GEDCOM is the format that genealogy sites import. Save the text into a file ending in .ged before you upload it.</p><div class="acts"><button id="copyged">Copy GEDCOM</button><button id="saveged" hidden>Save as text file</button></div></div></section>
 
 <dialog id="viewer" aria-label="Picture"><div class="vbar"><span id="vcount"></span><button id="vprev" aria-label="Previous picture">Previous</button><button id="vnext" aria-label="Next picture">Next</button><button id="vbig">Zoom</button><button id="vshut">Close</button></div><div id="vstage" tabindex="0"><img id="vimg" alt=""></div><div class="vfoot"><div id="vcap"></div><button id="vcard"></button></div></dialog>
-<script src="tree-data.js?v=32d248e0"></script><script src="offline.js?v=21459f51"></script><script src="layout.js?v=3c7ffe5e"></script><script src="app.js?v=a903cec2"></script>
+<script src="tree-data.js?v=09be843f"></script><script src="offline.js?v=21459f51"></script><script src="layout.js?v=3c7ffe5e"></script><script src="app.js?v=a05998d8"></script>
 </body></html>

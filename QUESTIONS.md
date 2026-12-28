@@ -123,7 +123,7 @@ No link to the tree has been found yet, so they are not shown.
 
 ## 31. When was Sienna Jade Webster born, and where?
 
-She is the first of her generation here.
+Daughter of Justin Webster and Myriam Cardenas.
 
 ## 32. Which town in Tennessee is Olivia from, and is Myriam from Tucson?
 
