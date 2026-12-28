@@ -21,8 +21,12 @@ button.go{background:var(--hot);border-color:var(--hot);color:var(--onhot)}
 .wrap{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
 header{background:var(--plum);color:#fff}
 header .wrap,.tools{max-width:none}
-header .wrap{padding-block:24px 14px;display:flex;flex-wrap:wrap;gap:8px 32px;align-items:end;justify-content:space-between}
-#count{font-size:17px;color:#f1d9e8}
+header .wrap{padding-block:16px 10px;display:flex;flex-wrap:wrap;gap:8px 32px;align-items:end;justify-content:space-between}
+/* how much of the tree is out, and the two buttons that change it */
+#more{position:absolute;left:50%;bottom:14px;translate:-50% 0;z-index:4;display:flex;align-items:center;gap:4px;max-width:calc(100% - 16px);padding:5px;border-radius:29px;background:#1d0b19f0;color:#fff;box-shadow:0 4px 18px #0009;white-space:nowrap}
+#gens:not(.off)~#more{margin-left:0}
+#more button{border:0;border-radius:24px;min-height:44px;padding:0 18px;background:#ffc93c;color:#2a1025;font-weight:700;font-size:16px}#more #foldall{background:#ffffff24;color:#fff}
+#count{font-size:15px;padding:0 12px;font-variant-numeric:tabular-nums}
 .tools{background:var(--plum);color:#fff;display:flex;flex-wrap:wrap;gap:10px;padding-bottom:14px;align-items:end}
 .tools label{font-size:14px;display:grid;gap:3px;flex:1 1 170px;max-width:300px}
 .tools input,.tools select{background:#fff;color:#2a1025;border:0;border-radius:6px;padding:6px 12px;font-size:16px;width:100%;color-scheme:light}
@@ -34,47 +38,47 @@ main{background:var(--plum)}
 #size{position:relative;margin:auto}#world{position:absolute;left:0;top:0;transform-origin:0 0}
 #world svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 .card{position:absolute;width:176px;height:124px;padding:0 11px;border:0;border-radius:5px;background:var(--card);color:#2a1025;text-align:left;font-weight:400;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 3px 0 #0004;transition:opacity .2s}
-.card i{flex:none;height:18px;margin:0 -11px 8px}
-.card b,.card span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
-.card b{font-size:18px}.card span{font-size:15px;color:#6d4b63}
-.card img{position:absolute;right:0;top:18px;width:62px;height:82px;object-fit:cover;object-position:50% 25%}.card.pic b,.card.pic span:nth-of-type(1),.card.pic span:nth-of-type(2){margin-right:58px}.card.pic b{white-space:normal;font-size:16px;line-height:1.15;max-height:37px}.card.pic span:nth-of-type(1){font-size:14px}
+.card i{flex:none;height:18px;margin:0 -11px 6px}
+/* the name may take two lines; everything under it is one line each */
+.card b,.card>span,.card .hd span{display:block;overflow:hidden;text-overflow:ellipsis}.card>span,.card .hd span{white-space:nowrap;line-height:18px;font-size:14.5px;color:#6d4b63}.card .hd{overflow:visible;margin-bottom:0}
+.card>span.hd{white-space:normal;overflow:visible;line-height:inherit;font-size:inherit;color:inherit}
+.card b{font-size:17px;line-height:20px;max-height:40px;overflow-wrap:break-word}.card>span.by{margin-right:40px}
+.card:has(.flag:not(.fame~.flag)) b,.card:has(.flag) b{margin-right:16px}.card:has(.fame) .hd{padding-left:16px}
+.card img{position:absolute;right:0;top:18px;width:60px;height:66px;object-fit:cover;object-position:50% 25%}.card.pic .hd{min-height:59px;margin-right:52px}.card.pic b{font-size:16px;line-height:19px;margin-right:0!important}
 .card.on{outline:4px solid #ffc93c;outline-offset:3px}.dim{opacity:.42}
 .card.hit{outline:3px solid #fff;outline-offset:3px}
 #world em{position:absolute;font:500 13px Figtree,sans-serif;color:#fff;transform:translate(-50%,-100%);white-space:nowrap}
 /* which colour is whose family; tap one to go there */
-#key{position:absolute;left:0;right:0;top:26px;height:38px;z-index:3;display:flex;gap:4px;align-items:center;padding:0 10px;background:#2a1226;overflow-x:auto;scrollbar-width:none}
+#key{position:absolute;left:0;right:0;top:40px;height:38px;z-index:3;display:flex;gap:4px;align-items:center;padding:0 10px;background:#2a1226;overflow-x:auto;scrollbar-width:none}
 #key::-webkit-scrollbar{display:none}
 #key button{flex:none;display:flex;align-items:center;gap:7px;height:100%;min-width:44px;padding:0 9px;border:0;border-radius:0;background:none;color:#fff;font:600 15px Figtree,sans-serif;cursor:pointer}
 #key button::before{content:'';width:16px;height:16px;border-radius:4px;background:var(--c)}#key button:hover{text-decoration:underline}
-#key span{flex:none;font-size:13px;color:#d9c3d2;margin-left:6px}
-#chart.keyed{padding-top:64px}#chart.keyed #back{top:74px}
-@media(max-width:999px){#key{top:22px;height:44px;padding:0 4px;gap:0}#key button{padding:0 8px}#chart.keyed{padding-top:66px}#chart.keyed #back{top:74px}}
-/* where a line would have to cross other families, a tab says who is at the other end */
-#world .hop{position:absolute;transform:translate(-50%,-100%);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 11px;border:0;border-radius:999px;background:#eadbe4;color:#2a1025;font:600 13px/1.25 Figtree,sans-serif;cursor:pointer;z-index:2}
-#world .hop:hover{background:#ffc93c}#world .hop.under{transform:translate(-50%,0)}#world .hop.under.beside{transform:none}#world .hop.side{transform:translate(0,-50%)}#world .hop.side.left{transform:translate(-100%,-50%)}
+#chart.keyed{padding-top:78px}#chart.keyed #back{top:88px}
+@media(max-width:999px){#key{top:36px;height:44px;padding:0 4px;gap:0}#key button{padding:0 8px}#chart.keyed{padding-top:80px}#chart.keyed #back{top:88px}}
 /* where a branch carries on past what is shown */
 #world .stub{position:absolute;transform:translate(-50%,0);height:36px;min-width:44px;padding:0 13px;border:2px solid #ffc93c;border-radius:18px;background:#3a1730;color:#ffe08a;font:700 18px/1 Figtree,sans-serif;white-space:nowrap;cursor:pointer;z-index:2}
 #world .stub.up{transform:translate(-50%,-100%)}#world .stub.by{transform:translate(16px,0)}#world .stub.by.up{transform:translate(16px,-100%)}
 #world .stub::after{content:'';position:absolute;inset:-12px -8px}
 #world .stub:hover,#world .stub:focus-visible{background:#ffc93c;color:#2a1025}#world .stub.shut{border-color:#ffffff80;color:#fff}
-#key button.foldall{margin-left:auto;color:#ffe08a}#key button.foldall::before{display:none}
 #gens.tiny b i,#gens.tiny b u{display:none}#gens.tiny b em{display:block;max-height:2.3em;overflow:hidden}
-#jump{display:none}#totree{display:none}
+#totree,#findbtn,#whobtn{display:none}
 #world em.joined{color:#efe4da;font:600 12px Figtree,sans-serif}
-#chart{display:flex;align-items:stretch;min-width:0;position:relative;padding-top:26px}
-@media(max-width:999px){#chart{padding-top:22px}}
+#chart{display:flex;align-items:stretch;min-width:0;position:relative;padding-top:40px}
+@media(max-width:999px){#chart{padding-top:36px}}
 /* On a chart that runs to six hundred thousand pixels it is easy to scroll away from the person
    you picked and have no idea which way they went. This appears only once they are off screen. */
 /* The whole chart is six hundred thousand pixels across, because the widest generation holds
    2,447 people and they have to stand somewhere. You cannot shrink that, but you can see it all
    at once: this strip is the chart end to end, with a bar wherever people stand, the part you
    are looking at boxed, and the person you picked marked. Tap or drag it to go there. */
-#mini{position:absolute;left:0;right:0;top:0;height:26px;width:100%;z-index:5;display:block;background:#1d0b19;border-bottom:1px solid #ffffff1f;cursor:crosshair;touch-action:none}
-#back{position:absolute;top:36px;right:12px;z-index:4;display:flex;align-items:center;gap:6px;max-width:min(62vw,280px);padding:9px 14px;border:0;border-radius:999px;background:#fff;color:#2a1025;font:600 14px/1.2 inherit;box-shadow:0 6px 20px #0008;cursor:pointer}
+#mini{position:absolute;left:0;right:0;top:0;height:40px;width:100%;z-index:5;display:block;background:#1d0b19;border-bottom:1px solid #ffffff1f;cursor:crosshair;touch-action:none}
+#back{position:absolute;top:50px;right:12px;z-index:4;display:flex;align-items:center;gap:6px;max-width:min(62vw,280px);padding:9px 14px;border:0;border-radius:999px;background:#fff;color:#2a1025;font:600 14px/1.2 inherit;box-shadow:0 6px 20px #0008;cursor:pointer}
 #back:hover{background:#ffe9f4}
 #back b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #back i{font-style:normal;opacity:.6;font-weight:400}
-@media(max-width:999px){#back{top:32px;right:8px;padding:10px 14px;font-size:14px}#mini{height:22px}}#chart #stage{flex:1 1 auto;min-width:0}#gens{position:relative;flex:0 0 112px;overflow:hidden;pointer-events:none;background:#2a1226}
+/* somebody with a name and nothing else yet */
+.card.bare{justify-content:center}.card.bare i{position:absolute;left:0;right:0;top:0;margin:0}.card.bare .hd{margin-top:18px}
+@media(max-width:999px){#back{top:46px;right:8px;padding:10px 14px;font-size:14px}#mini{height:36px}}#chart #stage{flex:1 1 auto;min-width:0}#gens{position:relative;flex:0 0 112px;overflow:hidden;pointer-events:none;background:#2a1226}
 #gens b{position:absolute;left:0;right:6px;transform:translateY(-50%);padding:4px 8px 4px 10px;border-radius:0 7px 7px 0;background:#1d0b19e6;color:#fff;font:600 12px Figtree,sans-serif;line-height:1.2;box-shadow:0 2px 0 #0003;overflow-wrap:break-word;hyphens:none}
 #gens b i{display:block;font:400 11px Figtree,sans-serif;opacity:.68;font-style:normal}
 #gens b em{display:block;font-style:normal}
@@ -92,10 +96,10 @@ main{background:var(--plum)}
 #note{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;color:#fff;padding:24px;font-size:18px}
 aside{background:var(--bg);color:var(--ink);padding:20px;overflow:auto}
 aside .lands{margin:0 0 14px}aside .lands p{display:flex;flex-wrap:wrap;gap:4px 12px;margin:4px 0 0}aside .lands b{font-weight:600}aside .aside{display:block;margin-top:6px;opacity:.75}
-aside .sw{height:30px;margin:-20px -20px 16px}
-aside h2{font-size:27px;padding-right:44px}.face{width:150px;height:180px;object-fit:cover;object-position:50% 25%;border-radius:6px;margin-bottom:14px;display:block}figure{margin:16px 0}figure img{width:100%;border-radius:4px;display:block}figcaption{font-size:14px;color:var(--soft);margin-top:5px}.story{white-space:pre-line;background:var(--tint);border-radius:5px;padding:12px 14px;margin:16px 0}.facts{color:var(--soft);margin-bottom:10px}.src{white-space:pre-line;font-size:15px;overflow-wrap:anywhere}
+aside .sw{height:12px;margin:-20px -20px 16px}
+aside h2{font-size:27px}.face{width:150px;height:180px;object-fit:cover;object-position:50% 25%;border-radius:6px;margin-bottom:14px;display:block}figure{margin:16px 0}figure img{width:100%;border-radius:4px;display:block}figcaption{font-size:14px;color:var(--soft);margin-top:5px}.story{white-space:pre-line;background:var(--tint);border-radius:5px;padding:12px 14px;margin:16px 0}.facts{color:var(--soft);margin-bottom:10px}.src{white-space:pre-line;font-size:15px;overflow-wrap:anywhere}
 aside .rel{font-size:17px;color:var(--hot);font-weight:600;margin-top:4px}
-#shut{position:absolute;right:8px;top:38px;border:0;font-size:24px;padding:0;width:44px}
+#shut{position:sticky;float:right;top:6px;z-index:3;margin:-6px -10px 0 6px;border:0;border-radius:50%;background:var(--tint);font-size:24px;line-height:1;padding:0;width:44px}
 aside dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 14px;margin:14px 0}
 dt{color:var(--soft)}dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}
 .blank{color:var(--soft);font-style:italic}
@@ -132,8 +136,6 @@ ol{padding-left:22px;margin:18px 0 0}ol li{padding:6px 0 6px 4px}
 @media(max-width:600px){.bars div{grid-template-columns:112px minmax(0,1fr) 62px;font-size:15px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td:empty{display:none}.stack td[data-l]::before{content:attr(data-l);display:block;font-size:14px;color:var(--soft)}.zoom{margin-left:0}.tools label{flex:1 1 140px}}
 @media(max-width:700px){#stage{height:clamp(420px,76vh,760px)}header .wrap{padding-block:14px 8px;gap:6px 18px}h1{font-size:30px;line-height:1.1}#count{font-size:15px}.tools{gap:7px;padding-bottom:10px}.tools label{font-size:13px;gap:2px}#gens{flex-basis:74px}#gens b u{display:none}.zoom{gap:5px}.zoom button{padding:6px 9px}}
 #opts{display:none;border-color:#ffffff8c;background:#ffffff1a;color:#fff;align-items:center;gap:7px;white-space:nowrap}
-#opts::after{content:"\25BE";font-size:12px;transition:transform .18s}
-#opts[aria-expanded=true]::after{transform:rotate(180deg)}
 @media(max-width:760px){
   /* The controls were eating more than half the screen before any of the tree showed.
      On a phone they fold away behind one button and the chart gets the room. */
@@ -147,9 +149,11 @@ ol{padding-left:22px;margin:18px 0 0}ol li{padding:6px 0 6px 4px}
   /* the selector carries body.showtools so it outranks the later #toolshut{display:none}; */
   /* without that the close bar rendered zero pixels tall and the sheet could not be shut */
   body.showtools #toolshut{display:block;position:sticky;top:-14px;z-index:4;order:-1;flex:0 0 100%;width:100%;margin:-14px 0 2px;background:var(--plum);color:#fff;border:0;border-bottom:1px solid #ffffff24;border-radius:0;padding:13px 14px;font:inherit;font-weight:700;font-size:16px;min-height:48px;text-align:right;box-shadow:0 6px 14px #1d0b1966}
-  header .wrap{padding-block:12px 10px;gap:4px 14px;align-items:center}
-  h1{font-size:23px;flex:1 1 100%}
-  #count{font-size:14px;flex:1 1 auto}
+  header .wrap{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;gap:0 8px!important;padding-block:8px;align-items:center}
+  h1{font-size:clamp(17px,5vw,21px);line-height:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-area:1/1}
+  #whobtn{display:block;grid-area:2/1;justify-self:start;max-width:100%;border:0;padding:10px 0 8px;margin:-10px 0 -8px;min-height:44px;position:relative;font-size:15px;font-weight:400;line-height:26px;color:#f1d9e8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#whobtn b{color:#ffe08a;font-weight:600}#whobtn b::after{content:' \25be'}
+  #findbtn,#opts{display:grid!important;place-items:center;grid-row:1/3;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:#ffffff1c;color:#fff}
+  #count{font-size:14px;padding:0 9px}#more{bottom:10px}#more button{padding:0 14px;font-size:15px}
   #tools{padding-top:4px;padding-bottom:12px}
   .tools label,.pick{flex:1 1 100%;max-width:none}
   /* Opening a card scrolls the chart up to the top of the screen. The header went with it, and
@@ -161,8 +165,9 @@ ol{padding-left:22px;margin:18px 0 0}ol li{padding:6px 0 6px 4px}
      far, or the person chosen simply cannot be lifted clear of it. On a short chart -- those
      nearby, one line -- the scroll ran out and the card sat half behind the panel. This is the
      room to finish the move. */
-  #stage{height:max(320px,calc(100dvh - 292px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)))}
-  /* the strip under the chart: always on screen, scrolls the page when swiped, leads down it */
+  #stage{height:max(320px,calc(100dvh - var(--top,150px) - 84px))}
+  /* the page always shows below the chart, so there is something to scroll it by */
+  section:first-of-type{padding-top:22px}
   /* The rail was taking a fifth of a 390px screen. Float it over the chart instead:
      the chips already carry their own dark background, so they stay readable. */
   #chart{position:relative}
@@ -196,7 +201,7 @@ ol{padding-left:22px;margin:18px 0 0}ol li{padding:6px 0 6px 4px}
 .opts button:hover,.opts button[aria-selected=true]{background:#f3e6ef}
 .opts .none{padding:10px;font-size:15px;color:#6b4c60}
 .opts .more{padding:8px 10px;font-size:13px;color:#6b4c60;border-top:1px solid #eadfe6}
-#world.mapmode rect.mark{cursor:pointer}
+#world.mapmode rect.mark{cursor:pointer}.tags{font-family:Figtree,sans-serif;font-weight:700;text-anchor:middle;pointer-events:none}
 #world.mapmode rect.mark.hit{stroke:#ffc93c;stroke-width:26}
 #world.mapmode rect.mark:hover{stroke:#ffc93c;stroke-width:4}
 #toolshut{display:none}
@@ -217,7 +222,7 @@ aside .grab{display:none}
   aside{max-height:52dvh}
   /* a tall card stops under the pinned header rather than sliding beneath it, which left its
      own handle unreachable */
-  aside.tall{max-height:calc(100dvh - 126px - env(safe-area-inset-top,0px))}
+  aside.tall{max-height:calc(100dvh - var(--top,150px))}
   aside{padding-top:0}aside .grab+.sw{margin-top:0}aside .grab{display:block;position:sticky;top:0;z-index:2;line-height:0;background:var(--bg);margin:0 -20px;padding:11px 0;text-align:center;cursor:grab;touch-action:none}
   aside .grab::before{content:'';display:inline-block;width:42px;height:5px;border-radius:3px;background:var(--soft);opacity:.45}
 }
@@ -236,10 +241,6 @@ aside .grab{display:none}
 .card .have s.only{width:3px;height:3px;border-radius:50%;border-width:0;background:currentColor;opacity:.9}
 .card .have[data-story]{color:#8a1b4e;background:#8a1b4e1a}
 .card.on .have,.card.hit .have{background:#2a102518}
-/* Zoomed far out the cards become plain coloured marks, which is the only way a chart of
-   8,800 people can be drawn at all. Say so, or it reads as a page that has broken. */
-#far{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:4;background:#1d0b19e8;color:#fff;border-radius:999px;padding:7px 14px;font-size:13px;box-shadow:0 4px 16px #0007;backdrop-filter:blur(3px);text-align:center;max-width:92%}
-#far b{font-weight:700}
 #chart{position:relative}
 #gens.tight b u,#gens.tight b s{display:none}
 #gens.tight b{font-size:11px;line-height:1.15}
@@ -268,14 +269,18 @@ aside .grab{display:none}
 .fameline.iffy{background:#f7f2e6;border-color:#ded0ad}
 
 @media(max-width:999px){body.offchart aside{visibility:hidden}body.offchart:not(.showtools) header{position:static}}
-.lines{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:14px}
-.lines button{border:1.5px solid var(--line);background:var(--tint);font-size:15px;padding:6px 8px}
-.lines button[aria-pressed=true]{background:#ffc93c;border-color:#ffc93c;color:#2a1025}
-#linebar{position:absolute;left:50%;translate:-50% 0;top:36px;z-index:4;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 16px);padding:4px 4px 4px 14px;border-radius:8px;background:#ffc93c;color:#2a1025;font-size:15px;line-height:1.25;box-shadow:0 4px 14px #0007}
+.linebox{margin:16px 0;clear:both}
+.light{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--tint);border-radius:8px;padding:10px 14px}
+.light svg{flex:none;fill:#e0a10a;stroke:#e0a10a;stroke-width:1.5}.light svg .o{fill:var(--soft);stroke:none;opacity:.35}.light b{display:block;font-size:17px;line-height:1.3}.light small{display:block;font-weight:400;font-size:14px;line-height:1.35;color:var(--soft)}
+.light[aria-pressed=true]{background:#ffc93c;border-color:#ffc93c;color:#2a1025}.light[aria-pressed=true] small{color:#5c3f12}.light[aria-pressed=true] svg{fill:#2a1025;stroke:#2a1025}
+.alt{display:flex;margin-top:8px;border:1.5px solid var(--line);border-radius:8px;overflow:hidden}.alt button{flex:1 1 auto;border:0;border-radius:0;padding:6px 6px;font-size:15px}.alt button+button{border-left:1.5px solid var(--line)}.alt button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.near{border:0;padding:6px 0;text-align:left;text-decoration:underline;text-underline-offset:3px}.near small{display:block;font-weight:400;color:var(--soft);font-size:14px;text-decoration:none}
+#namesmore{margin-top:26px}#namesmore p{margin-top:14px;color:var(--soft)}
+#chart.keyed #linebar{top:86px}#linebar{position:absolute;left:50%;translate:-50% 0;top:50px;z-index:4;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 16px);padding:4px 4px 4px 14px;border-radius:8px;background:#ffc93c;color:#2a1025;font-size:15px;line-height:1.25;box-shadow:0 4px 14px #0007}
 #linebar button{border:0;background:#2a1025;color:#fff;font-size:14px;padding:6px 12px;flex:none}
-@media(max-width:999px){#linebar{top:27px;padding:3px 3px 3px 12px}#linebar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#linebar button{padding:4px 10px}#linebar:not([hidden])~#back{top:86px}
-  header .wrap{flex-wrap:wrap;align-items:center;gap:6px 12px}h1{flex:1 0 100%}#count{flex:1 1 0;max-width:none;line-height:1.3;font-size:16px}#opts{flex:none}
-  aside .face{float:left;width:92px;height:112px;margin:0 14px 10px 0}aside .lines{clear:both;padding-top:2px}}
+@media(max-width:999px){#linebar{top:41px;padding:3px 3px 3px 12px}#linebar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#linebar button{padding:4px 10px}#chart.keyed #linebar{top:85px}#chart.keyed #linebar:not([hidden])~#back,#linebar:not([hidden])~#back{top:136px}main:not(.solo) #linebar{display:none}
+  header .wrap{flex-wrap:wrap;align-items:center;gap:6px 12px}h1{flex:1 0 100%}#opts{flex:none}}
+aside .face{float:left;width:92px;height:112px;margin:0 14px 10px 0}aside dl{clear:both}#panel .open:has(.face){float:left;width:auto}#panel .open .face{float:none}
 /* Explore */
 #xwho b{color:var(--ink)}#xwho button{font-size:15px;padding:5px 12px;margin-top:4px}
 #xtabs{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 24px}
@@ -300,6 +305,7 @@ aside .grab{display:none}
 .sea,.best{list-style:none;margin:24px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:26px 32px}
 .sea dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;margin:8px 0 0}
 .best h3{font-size:18px;color:var(--soft)}.best strong{display:block;font:400 34px/1.15 "Young Serif",Georgia,serif;margin:4px 0 6px}.best p{font-size:16px;color:var(--soft);margin-top:4px}
+.stories{list-style:none;margin:22px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:26px 36px}.stories li{display:flex;gap:16px;align-items:start}.stories img{flex:none;width:84px;height:100px;object-fit:cover;object-position:50% 25%;border-radius:6px}.stories p{font-size:16px;margin-top:6px}.stories small b{color:var(--hot)}
 .album .paper img{object-fit:contain;background:#fff;object-position:50% 50%;border:1px solid var(--line)}
 button.open{border:0;padding:0;margin:0;background:none;display:block;width:100%;cursor:zoom-in;min-height:0}button.open:has(.face){width:auto;float:inherit}
 #viewer{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#160912;color:#f6e9f2}
@@ -312,44 +318,39 @@ button.open{border:0;padding:0;margin:0;background:none;display:block;width:100%
 /* iPads and small laptops: one slim band of controls, and a chart that ends where the screen does.
    --top is how far down the chart starts, measured in app.js. */
 @media(pointer:coarse){#hint{display:none}#world .stub{height:46px;min-width:60px;border-radius:23px;font-size:23px;padding:0 15px}#world .stub::after{inset:-17px -10px}}
-@media(min-width:761px) and (max-width:1400px){
-  header .wrap{padding-block:12px 6px;align-items:baseline;flex-wrap:nowrap}h1{font-size:30px;line-height:1.15;flex:none;max-width:70%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#count{font-size:15px;flex:1 1 0;min-width:0;max-width:none;text-align:right}
+@media(min-width:761px){
+  header .wrap{padding-block:12px 6px;align-items:baseline;flex-wrap:nowrap}h1{font-size:30px;line-height:1.15;flex:none;max-width:70%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .tools{gap:8px;padding-bottom:10px}.tools>label,.tools>.pick{flex:1 1 150px;max-width:none}.zoom{flex-wrap:nowrap}#hint{margin:0}
-  #stage{height:calc(100dvh - var(--top,300px) - 26px);min-height:360px}
+  #stage{height:calc(100dvh - var(--top,300px) - 84px);min-height:360px}section:first-of-type{padding-top:22px}
 }
 @media(max-width:999px){main:not(.solo) #stage{padding-bottom:54dvh}
-  #jump{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px 16px;background:var(--plum);color:#fff}
-  #jump span{flex:1 0 100%;font-size:15px}#jump button{flex:1 1 auto;min-height:44px;padding:6px 12px;border:1.5px solid #ffffff59;border-radius:6px;background:#ffffff14;color:#fff;font-weight:600;font-size:16px}
   body.offchart #totree{display:block;position:fixed;z-index:9;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));min-height:48px;padding:0 18px;border:0;border-radius:24px;background:#ffc93c;color:#2a1025;font-weight:700;box-shadow:0 4px 16px #0006}}
-@media(min-width:761px) and (max-width:999px){#stage{height:calc(100dvh - var(--top,300px) - 82px)}#jump{flex-wrap:nowrap}#jump span{flex:none;margin-right:8px}.zoom{width:100%;margin-left:0}.zoom button{flex:1 1 auto}#sides{flex:2 1 auto}}
+@media(min-width:761px) and (max-width:999px){#stage{height:calc(100dvh - var(--top,300px) - 84px)}.zoom{width:100%;margin-left:0}.zoom button{flex:1 1 auto}#sides{flex:2 1 auto}}
 @media(min-width:1000px) and (max-width:1250px){.zoom{gap:4px}.zoom button{padding:6px 8px}.tools .pick input,.tools select{padding-inline:9px 6px}}
-.card span:nth-of-type(3){margin-right:36px}
 @media(min-width:1000px) and (max-width:1150px){main{grid-template-columns:minmax(0,1fr) 320px}}
 #vcount,.vbar button{white-space:nowrap}@media(max-width:600px){.vbar{gap:6px}#viewer .vbar button{padding:6px 10px;font-size:15px}}
 .album{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:20px 14px}
 .album button{border:0;padding:0;text-align:left;display:block;font-weight:400}.album img{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:50% 25%;border-radius:6px;display:block;margin-bottom:8px;background:var(--tint)}.album b{display:block;line-height:1.25}
 #sheetimg{display:block;width:100%;max-width:1000px;aspect-ratio:4/3;border-radius:6px;background:var(--plum)}
 </style></head><body>
-<header id="top"><div class="wrap"><h1>Ramsey Weber family tree</h1><p id="count"></p><button id="opts" aria-expanded="false" aria-controls="tools">Search &amp; options</button></div></header>
+<header id="top"><div class="wrap"><h1>Ramsey Weber family tree</h1><button id="whobtn" title="Choose whose family this is"><span>Relations to</span> <b id="whoname"></b></button><button id="findbtn" aria-label="Find someone"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button><button id="opts" aria-label="Options" aria-expanded="false" aria-controls="tools"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/></svg></button></div></header>
 <div id="scrim" hidden></div>
 <div class="tools wrap" id="tools"><button id="toolshut" type="button" hidden>✕ Close</button>
 <div class="pick"><label for="find">Find someone <span id="found"></span></label><input id="find" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="findlist" aria-autocomplete="list" placeholder="Name, place or year"><ul id="findlist" class="opts" role="listbox" aria-label="Matches" hidden></ul></div>
-<div class="pick"><label for="focusq">Show relations to</label><input id="focusq" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="focuslist" aria-autocomplete="list" placeholder="Anyone on the tree"><ul id="focuslist" class="opts" role="listbox" aria-label="People" hidden></ul></div>
+<div class="pick"><label for="focusq">Show relations to</label><input id="focusq" type="text" required aria-required="true" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="focuslist" aria-autocomplete="list" placeholder="Anyone on the tree"><ul id="focuslist" class="opts" role="listbox" aria-label="People" hidden></ul></div>
 <label>People on the chart<select id="view"><option value="all">Everyone</option><option value="full">Every card at once</option><option value="line">Direct ancestors</option><option value="near">Closer family</option><option value="wide">Wider family</option></select></label>
 <div class="zoom"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="fit">Fit</button><button id="genbtn" aria-pressed="true">Generations</button><span id="sides"></span></div>
-<p id="hint">Tip: click anyone, then use <kbd>↑</kbd> for a parent, <kbd>↓</kbd> for a child, <kbd>←</kbd><kbd>→</kbd> for brothers and sisters, <kbd>Esc</kbd> to close. A mark in the corner of a card means a photograph or a story.</p>
 </div>
-<main id="main" class="solo"><div id="chart"><canvas id="mini" title="Where everyone stands across the whole chart. Tap or drag to go there."></canvas><div id="key" hidden></div><div id="linebar" hidden></div><button id="back" hidden></button><div id="toast" role="status" hidden><span></span></div><div id="gens" aria-hidden="true"></div><div id="stage" tabindex="0" aria-label="Family tree chart, scroll or drag to move"><div id="size"><div id="world"></div></div><div id="note" role="status">Opening the tree…</div><div id="far" hidden aria-live="polite"></div></div></div>
+<main id="main" class="solo"><div id="chart"><canvas id="mini" title="Where everyone stands across the whole chart. Tap or drag to go there."></canvas><div id="key" hidden></div><div id="linebar" hidden></div><button id="back" hidden></button><div id="toast" role="status" hidden><span></span></div><div id="gens" aria-hidden="true"></div><div id="stage" tabindex="0" aria-label="Family tree chart, scroll or drag to move"><div id="size"><div id="world"></div></div><div id="note" role="status">Opening the tree…</div></div><div id="more"><button id="foldall" data-fold="all" hidden>Fold up</button><span id="count"></span><button id="openmore" hidden>Open more</button></div></div>
 <aside id="panel" hidden aria-label="Selected person"></aside></main>
-<nav id="jump" aria-label="More on this page"><span>More below the tree</span><button data-to="#explore" data-at="album">Photographs</button><button data-to="#names-top">Last names</button><button data-to="#explore" data-at="kin">Explore</button></nav>
 <button id="totree">Back to the tree</button>
 
 <section id="explore"><div class="wrap"><h2>Explore the family</h2><p id="xwho" class="lead"></p><div id="xtabs" role="tablist" aria-label="Ways to explore"></div><div id="xbody" role="tabpanel"></div></div></section>
 
-<section class="tint" id="names-top"><div class="wrap"><h2>What the surnames mean</h2><p class="lead">A surname's origin says nothing certain about your own line. It only shows where the name began.</p><div class="names" id="names"></div></div></section>
+<section class="tint" id="names-top"><div class="wrap"><h2 id="nameshead">What the surnames mean</h2><p class="lead" id="nameslead"></p><div class="names" id="names"></div><div id="namesmore"></div></div></section>
 
 <section><div class="wrap"><h2>Take the tree elsewhere</h2><p class="lead">GEDCOM is the format that genealogy sites import. Save the text into a file ending in .ged before you upload it.</p><div class="acts"><button id="copyged">Copy GEDCOM</button><button id="saveged" hidden>Save as text file</button></div></div></section>
 
 <dialog id="viewer" aria-label="Picture"><div class="vbar"><span id="vcount"></span><button id="vprev" aria-label="Previous picture">Previous</button><button id="vnext" aria-label="Next picture">Next</button><button id="vbig">Zoom</button><button id="vshut">Close</button></div><div id="vstage" tabindex="0"><img id="vimg" alt=""></div><div class="vfoot"><div id="vcap"></div><button id="vcard"></button></div></dialog>
-<script src="tree-data.js?v=7fdee996"></script><script src="offline.js?v=21459f51"></script><script src="layout.js?v=7a0ccb17"></script><script src="app.js?v=b386e7a4"></script>
+<script src="tree-data.js?v=0b196a2f"></script><script src="offline.js?v=21459f51"></script><script src="layout.js?v=3b8280ba"></script><script src="app.js?v=e08b2449"></script>
 </body></html>

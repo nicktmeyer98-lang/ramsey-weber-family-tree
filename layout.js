@@ -82,7 +82,7 @@ const Tree = (() => {
   function layout(P, F, home) {
     const n = Object.keys(P).length, one = arrange(P, F, home, false);
     if (n > 2500 || !P[home]) return one;
-    const two = arrange(P, F, home, true), cost = l => { let q = l.w * 2 + l.cut.size * 6000; for (const f in l.join) for (const k of l.kids[f]) { const d = Math.abs(l.join[f].x - l.pos[k].x); q += d + Math.max(0, d - 1200) * 2; } return q; };
+    const two = arrange(P, F, home, true), cost = l => { let q = l.w * 2 + (l.cut.size + l.faint.size) * 3000; for (const f in l.join) for (const k of l.kids[f]) { const d = Math.abs(l.join[f].x - l.pos[k].x); q += d + Math.max(0, d - 1200) * 2; } return q; };
     return cost(two) < cost(one) ? two : one;
   }
   function arrange(P, F, home, centred) {
@@ -298,6 +298,8 @@ const Tree = (() => {
         for (const m of order) {
           const fid = P[m].parents, d = side(m); if (!F[fid]) continue;
           const pu = fpar[fid].map(x => unit[x]).find(v => !done.has(v)); let T;
+          // somebody's other marriages go on the outside, clear of the lines coming down to this couple
+          if (pu && pu.m.length > 2 && (famAt(pu, fid) - (pu.m.length - 1) / 2) * d > 0) turn(pu);
           if (pu) { T = down(pu, m, d); T = climb(pu, T, d); }
           else if (!has(fid)) { // brothers and sisters with no parents recorded stand beside each other
             T = { c: {}, u: [], at: 0 }; for (const c of kids[fid]) { const v = unit[c]; if (done.has(v)) continue; const s = down(v); let by = 0; for (const g in s.c) if (T.c[g]) by = Math.max(by, T.c[g][1] + SG - s.c[g][0]); slide(s, by); join2(T.c, s.c); T.u.push(...s.u); } if (!T.u.length) continue; }
@@ -331,7 +333,15 @@ const Tree = (() => {
       for (const fid of u.dn) add(avg(kids[fid]) - (fx(fid) - u.x), 1);
       for (const e of u.mt) add(px(e.o) - (px(e.m) - u.x), 1);
       return n ? s / n : u.x; };
-    if (centred) for (let it = 0, n = ids.length > 400 ? 40 : 160; it < n; it++) for (const r of it % 2 ? rows : [...rows].reverse()) place(r, r.map(pull));
+    // wherever a straight line could be drawn down the chart through nothing but empty room, the two
+    // halves are slid together until something on one row or another would touch
+    const squeeze = () => { const all = rows.flat().sort((p, q) => p.x - q.x), last = rows.map(() => null), nx = rows.map(r => r.slice().sort((p, q) => p.x - q.x)), at = rows.map(() => 0); let off = 0;
+      for (const u of all) { let s = Infinity;
+        for (let g = 0; g < rows.length; g++) { const v = nx[g]?.[at[g]]; if (v && last[g] != null) s = Math.min(s, v.x - v.w / 2 - off - last[g] - SG); }
+        if (s > 0 && isFinite(s)) off += s;
+        u.x -= off; last[u.gen] = u.x + u.w / 2; at[u.gen]++; } };
+    if (centred) for (let k = 0, n = ids.length > 400 ? 6 : 14; k < n; k++) { for (let it = 0; it < 12; it++) for (const r of it % 2 ? rows : [...rows].reverse()) place(r, r.map(pull)); squeeze(); }
+    else if (ids.length > 1200) squeeze();
     for (let it = 0, n = ids.length > 1200 ? 0 : centred ? 4 : 20; it < n; it++) for (const r of it % 2 ? rows : [...rows].reverse()) place(r, r.map(want));
     const xs = rows.flat(), left = Math.min(...xs.map(u => u.x - u.w / 2)) - PAD; xs.forEach(u => u.x -= left);
     const pos = {}; ids.forEach(i => pos[i] = { x: px(i), y: PAD + gen[i] * (H + RG) });
@@ -341,16 +351,16 @@ const Tree = (() => {
     // One line per family: a stem down from the couple, a bar, and a drop to each child. Lines
     // inside a family never cross another family's. What is left are the people who married in
     // from a family elsewhere on the chart. If that line would have to run a long way or through
-    // several other families, it is not drawn. `cut` lists those people, and the page puts a tab
-    // naming the parents on their card instead.
+    // several other families it is drawn faintly (`faint`), and on the chart of everybody, where it
+    // would run for miles, only when that person is picked (`cut`).
     const own = (fid, k) => { const t = unit[k].top; return !t ? !has(fid) : fpar[fid].some(x => unit[x] === t); };
-    const gaps = {}, cut = new Set(), lane = {};
+    const gaps = {}, cut = new Set(), faint = new Set(), lane = {};
     for (const [fid] of fams) if (join[fid]) for (const k of kids[fid]) (gaps[gen[k]] ||= []).push({ fid, k, a: join[fid].x, b: pos[k].x, own: own(fid, k) });
     for (const g in gaps) {
       const E = gaps[g];
       if (ids.length > 60) for (const e of E) { if (e.own) continue; const d = Math.abs(e.a - e.b); if (d < 500) continue;
         let n = 0; for (const o of E) if (o.fid !== e.fid && (o.a - e.a) * (o.b - e.b) < 0) n++;
-        if (d > 6000 || n > 1 || d > 2500 && n) { e.cut = true; cut.add(e.k); } }
+        if (d > 6000 || n > 1 || d > 2500 && n) { if (ids.length > 2500) { e.cut = true; cut.add(e.k); } else faint.add(e.k); } }
       const B = {}; for (const e of E) if (!e.cut) { const q = B[e.fid] ||= { fid: e.fid, a: e.a, l: e.a, r: e.a, d: [] }; q.l = Math.min(q.l, e.b); q.r = Math.max(q.r, e.b); q.d.push(e.b); }
       const bars = Object.values(B).sort((p, q) => p.l - q.l); 
       bars.forEach((q, i) => { q.near = []; for (let j = i - 1; j >= 0 && i - j < 400; j--) if (bars[j].r > q.l - 12) { q.near.push(bars[j]); bars[j].near.push(q); } });
@@ -368,7 +378,7 @@ const Tree = (() => {
         const top = Math.max(...grp.map(o => o.v)); for (const o of grp) o.v = top ? o.v / top : .5; }
       for (const q of bars) (lane[q.fid] ||= {})[g] = q.v;
     }
-    return { pos, join, kids, cut, lane, gen, w: Math.max(...xs.map(u => u.x + u.w / 2)) + PAD, h: PAD * 2 + rows.length * (H + RG) - RG, rows: rows.length };
+    return { pos, join, kids, cut, faint, lane, gen, w: Math.max(...xs.map(u => u.x + u.w / 2)) + PAD, h: PAD * 2 + rows.length * (H + RG) - RG, rows: rows.length };
   }
 
   // Where each line of ancestry reaches back to, as shares of one person's ancestry.

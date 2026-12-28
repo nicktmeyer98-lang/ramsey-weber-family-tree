@@ -73,7 +73,7 @@ A Falkenburg family lived in Jamestown at the same time, but no record ties them
 
 They come from a Find a Grave entry, not an original record. The family remembers him dying in Indianapolis.
 
-## 18. Is Patty the mother of Debbie Shirley, Pam Lindamood and Peggy Hockett, and do they have children?
+## 18. Is Patty the mother of Debby Shirley, Pam Lindamood and Peggy Hockett, and do they have children?
 
 They are shown under Ralph Jr. alone until that is confirmed.
 
