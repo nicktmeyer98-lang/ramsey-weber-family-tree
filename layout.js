@@ -75,7 +75,17 @@ const Tree = (() => {
   }
 
   const W = 176, H = 124, CG = 84, SG = 30, RG = 112, PAD = 60;
+  // Two ways to set out a chart. `families` keeps each ancestor's whole family together and works
+  // outwards, which is the only thing that holds up with thousands of people. `centred` puts every
+  // couple straight above the child they are there for, so nothing floats off on its own, and is
+  // better on a chart of a few hundred. Small charts are laid out both ways and the better one kept.
   function layout(P, F, home) {
+    const n = Object.keys(P).length, one = arrange(P, F, home, false);
+    if (n > 2500 || !P[home]) return one;
+    const two = arrange(P, F, home, true), cost = l => { let q = l.w * 2 + l.cut.size * 6000; for (const f in l.join) for (const k of l.kids[f]) { const d = Math.abs(l.join[f].x - l.pos[k].x); q += d + Math.max(0, d - 1200) * 2; } return q; };
+    return cost(two) < cost(one) ? two : one;
+  }
+  function arrange(P, F, home, centred) {
     // Sorting by age read and parsed each birth date again on every comparison, which is some
     // hundreds of thousands of regular expressions on a tree this size. Read each one once.
     const yr = {}; for (const k in P) yr[k] = year(P[k].born) || 9999;
@@ -259,8 +269,70 @@ const Tree = (() => {
       shift(c, by); settle(u, by);
       for (const d of u.d ? [u.d] : [-1, 1]) for (const g in c) { const e = edge[d][g]; edge[d][g] = e ? [Math.min(e[0], c[g][0]), Math.max(e[1], c[g][1])] : [...c[g]]; }
     }
+    if (centred) {
+      const done = new Set(), join2 = (A, B) => { for (const g in B) A[g] = A[g] ? [Math.min(A[g][0], B[g][0]), Math.max(A[g][1], B[g][1])] : [...B[g]]; return A; };
+      const slide = (S, by) => { shift(S.c, by); for (const u of S.u) u.x += by; };
+      // how far S must move to clear B on the side it is on
+      const clash = (B, S, d) => { let m = 0; for (const g in S) if (B[g]) m = Math.max(m, d < 0 ? S[g][1] + SG - B[g][0] : B[g][1] + SG - S[g][0]); return m; };
+      // a couple with everyone who comes down from them and is not on the chart yet. `hold` is the
+      // child already standing on the inner side, whose place is kept so the couple is centred over all of them
+      const down = (u, hold, d) => {
+        done.add(u); u.x = 0; const S = { c: {}, u: [u] }, fs = u.dn; let t = 0, n = 0, at = null;
+        const subs = [];
+        for (const fid of fs) for (const c of kids[fid]) { const v = unit[c]; if (c === hold) { subs.push({ hold: true, fid }); continue; } if (done.has(v)) continue;
+          if (v.m.length === 2 && F[P[v.m[v.ix[c] ? 0 : 1]].parents] === undefined && v.ix[c] === 1) turn(v); subs.push({ s: down(v), c, fid }); }
+        if (hold) subs.sort((p, q) => d < 0 ? !!p.hold - !!q.hold : !!q.hold - !!p.hold);
+        const C = {};
+        for (const q of subs) {
+          if (q.hold) { const g = u.gen + 1, x = C[g] ? C[g][1] + SG + W / 2 : 0; at = x; join2(C, { [g]: [x - W / 2, x + W / 2] }); t += x; n++; continue; }
+          let by = -Infinity; for (const g in q.s.c) if (C[g]) by = Math.max(by, C[g][1] + SG - q.s.c[g][0]); if (!isFinite(by)) by = 0;
+          slide(q.s, by); join2(C, q.s.c); S.u.push(...q.s.u); t += px(q.c); n++; }
+        const mid = n ? t / n : 0; for (const v of S.u) if (v !== u) v.x -= mid; S.at = at == null ? 0 : at - mid;
+        for (const q of subs) if (q.s) join2(S.c, shift(q.s.c, -mid));
+        join2(S.c, { [u.gen]: [-u.w / 2, u.w / 2] }); return S;
+      };
+      const climb = (u, S, d0) => {
+        const mid = (u.m.length - 1) / 2, side = m => u.m.length === 1 ? d0 || -1 : u.ix[m] < mid || u.ix[m] === mid && d0 < 0 ? -1 : 1;
+        const order = [...u.m].sort((p, q) => Math.abs(u.ix[p] - mid) - Math.abs(u.ix[q] - mid));
+        const got = { '-1': [], 1: [] };
+        for (const m of order) {
+          const fid = P[m].parents, d = side(m); if (!F[fid]) continue;
+          const pu = fpar[fid].map(x => unit[x]).find(v => !done.has(v)); let T;
+          if (pu) { T = down(pu, m, d); T = climb(pu, T, d); }
+          else if (!has(fid)) { // brothers and sisters with no parents recorded stand beside each other
+            T = { c: {}, u: [], at: 0 }; for (const c of kids[fid]) { const v = unit[c]; if (done.has(v)) continue; const s = down(v); let by = 0; for (const g in s.c) if (T.c[g]) by = Math.max(by, T.c[g][1] + SG - s.c[g][0]); slide(s, by); join2(T.c, s.c); T.u.push(...s.u); } if (!T.u.length) continue; }
+          else continue;
+          slide(T, px(m) - T.at); let by = clash(S.c, T.c, d); for (const o of got[d]) by = Math.max(by, clash(o.c, T.c, d)); slide(T, d * by); got[d].push(T);
+        }
+        // what stands over the husband and what stands over the wife push each other apart evenly
+        let v = 0; for (const l of got[-1]) for (const r of got[1]) v = Math.max(v, clash(l.c, r.c, 1));
+        for (const l of got[-1]) slide(l, -v / 2); for (const r of got[1]) slide(r, v / 2);
+        for (const T of [...got[-1], ...got[1]]) { join2(S.c, T.c); S.u.push(...T.u); }
+        return S;
+      };
+      // start from the first couple above the starting person with family on both sides, so that
+      // his people go one way, hers the other, and their children stay between
+      let u0 = unit[home];
+      for (const been = new Set([u0]);;) { const o = u0.m.map(m => P[m].parents).filter(f => F[f] && fpar[f].length); if (o.length !== 1) break;
+        const v = unit[fpar[o[0]][0]]; if (been.has(v)) break; been.add(v); u0 = v; }
+      const S = climb(u0, down(u0), -1), all = S.c;
+      for (let i = 0; i < S.u.length; i++) for (const m of S.u[i].m) if (F[P[m].parents] && fpar[P[m].parents].some(x => !done.has(unit[x]))) {
+        // the parents of somebody who married in
+        const pu = fpar[P[m].parents].map(x => unit[x]).find(v => !done.has(v)), d = S.u[i].x < u0.x ? -1 : 1;
+        const T = climb(pu, down(pu, m, d), d); slide(T, px(m) - T.at); slide(T, d * clash(all, T.c, d)); join2(all, T.c); S.u.push(...T.u); }
+      for (const u of allU) if (!done.has(u)) { const T = climb(u, down(u), 1); slide(T, clash(all, T.c, 1)); join2(all, T.c); S.u.push(...T.u); }
+      rows.forEach(r => r.sort((p, q) => p.x - q.x));
+    }
     rows.forEach(r => place(r, r.map(u => u.x)));
-    for (let it = 0, n = ids.length > 1200 ? 0 : 20; it < n; it++) for (const r of it % 2 ? rows : [...rows].reverse()) place(r, r.map(want));
+    // on a centred chart every line is first treated as a spring, which draws brothers and sisters
+    // who were set far apart back towards each other
+    const pull = u => { let s = 0, n = 0; const add = (x, w) => { s += x * w; n += w; };
+      for (const e of u.up) add((e.fid ? fx(e.fid) : avg(e.o)) - (px(e.m) - u.x), 1);
+      for (const fid of u.dn) add(avg(kids[fid]) - (fx(fid) - u.x), 1);
+      for (const e of u.mt) add(px(e.o) - (px(e.m) - u.x), 1);
+      return n ? s / n : u.x; };
+    if (centred) for (let it = 0, n = ids.length > 400 ? 40 : 160; it < n; it++) for (const r of it % 2 ? rows : [...rows].reverse()) place(r, r.map(pull));
+    for (let it = 0, n = ids.length > 1200 ? 0 : centred ? 4 : 20; it < n; it++) for (const r of it % 2 ? rows : [...rows].reverse()) place(r, r.map(want));
     const xs = rows.flat(), left = Math.min(...xs.map(u => u.x - u.w / 2)) - PAD; xs.forEach(u => u.x -= left);
     const pos = {}; ids.forEach(i => pos[i] = { x: px(i), y: PAD + gen[i] * (H + RG) });
     const join = {}; fams.forEach(([fid, f]) => { const p = P[f.a] ? f.a : P[f.b] ? f.b : null; if (p) join[fid] = { x: fx(fid), y: pos[p].y + (P[f.a] && P[f.b] ? H / 2 : H) }; else if (kids[fid].length) join[fid] = { x: fx(fid), y: pos[kids[fid][0]].y - 46 }; });
@@ -337,6 +409,6 @@ const Tree = (() => {
     st.set(id, out); return out;
   }
 
-  return { partnersOf, parentsOf, kidsOf, relation, weave, heritage, layout, year, W, H, RG, PAD };
+  return { arrange, partnersOf, parentsOf, kidsOf, relation, weave, heritage, layout, year, W, H, RG, PAD };
 })();
 if (typeof module !== 'undefined') module.exports = Tree;

@@ -52,6 +52,14 @@ main{background:var(--plum)}
 /* where a line would have to cross other families, a tab says who is at the other end */
 #world .hop{position:absolute;transform:translate(-50%,-100%);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 11px;border:0;border-radius:999px;background:#eadbe4;color:#2a1025;font:600 13px/1.25 Figtree,sans-serif;cursor:pointer;z-index:2}
 #world .hop:hover{background:#ffc93c}#world .hop.under{transform:translate(-50%,0)}#world .hop.under.beside{transform:none}#world .hop.side{transform:translate(0,-50%)}#world .hop.side.left{transform:translate(-100%,-50%)}
+/* where a branch carries on past what is shown */
+#world .stub{position:absolute;transform:translate(-50%,0);height:36px;min-width:44px;padding:0 13px;border:2px solid #ffc93c;border-radius:18px;background:#3a1730;color:#ffe08a;font:700 18px/1 Figtree,sans-serif;white-space:nowrap;cursor:pointer;z-index:2}
+#world .stub.up{transform:translate(-50%,-100%)}#world .stub.by{transform:translate(16px,0)}#world .stub.by.up{transform:translate(16px,-100%)}
+#world .stub::after{content:'';position:absolute;inset:-12px -8px}
+#world .stub:hover,#world .stub:focus-visible{background:#ffc93c;color:#2a1025}#world .stub.shut{border-color:#ffffff80;color:#fff}
+#key button.foldall{margin-left:auto;color:#ffe08a}#key button.foldall::before{display:none}
+#gens.tiny b i,#gens.tiny b u{display:none}#gens.tiny b em{display:block;max-height:2.3em;overflow:hidden}
+#jump{display:none}#totree{display:none}
 #world em.joined{color:#efe4da;font:600 12px Figtree,sans-serif}
 #chart{display:flex;align-items:stretch;min-width:0;position:relative;padding-top:26px}
 @media(max-width:999px){#chart{padding-top:22px}}
@@ -153,8 +161,8 @@ ol{padding-left:22px;margin:18px 0 0}ol li{padding:6px 0 6px 4px}
      far, or the person chosen simply cannot be lifted clear of it. On a short chart -- those
      nearby, one line -- the scroll ran out and the card sat half behind the panel. This is the
      room to finish the move. */
-  #stage{height:calc(100dvh - 164px - env(safe-area-inset-top,0px));min-height:380px;padding-bottom:54dvh}
-  body.showtools #stage{height:calc(100dvh - 210px - env(safe-area-inset-top,0px))}
+  #stage{height:max(320px,calc(100dvh - 292px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)))}
+  /* the strip under the chart: always on screen, scrolls the page when swiped, leads down it */
   /* The rail was taking a fifth of a 390px screen. Float it over the chart instead:
      the chips already carry their own dark background, so they stay readable. */
   #chart{position:relative}
@@ -303,13 +311,17 @@ button.open{border:0;padding:0;margin:0;background:none;display:block;width:100%
 .vfoot{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:12px max(16px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-bottom))}#vcap{flex:1 1 260px;min-width:0}#vcap b{font-size:18px}#vcap span{color:#d9bfce}#vcap p{margin:2px 0 0;max-width:70ch;max-height:7.6em;overflow:auto}
 /* iPads and small laptops: one slim band of controls, and a chart that ends where the screen does.
    --top is how far down the chart starts, measured in app.js. */
-@media(pointer:coarse){#hint{display:none}}
+@media(pointer:coarse){#hint{display:none}#world .stub{height:46px;min-width:60px;border-radius:23px;font-size:23px;padding:0 15px}#world .stub::after{inset:-17px -10px}}
 @media(min-width:761px) and (max-width:1400px){
   header .wrap{padding-block:12px 6px;align-items:baseline;flex-wrap:nowrap}h1{font-size:30px;line-height:1.15;flex:none;max-width:70%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#count{font-size:15px;flex:1 1 0;min-width:0;max-width:none;text-align:right}
   .tools{gap:8px;padding-bottom:10px}.tools>label,.tools>.pick{flex:1 1 150px;max-width:none}.zoom{flex-wrap:nowrap}#hint{margin:0}
   #stage{height:calc(100dvh - var(--top,300px) - 26px);min-height:360px}
 }
-@media(min-width:761px) and (max-width:999px){#stage{padding-bottom:54dvh}.zoom{width:100%;margin-left:0}.zoom button{flex:1 1 auto}#sides{flex:2 1 auto}}
+@media(max-width:999px){main:not(.solo) #stage{padding-bottom:54dvh}
+  #jump{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px 16px;background:var(--plum);color:#fff}
+  #jump span{flex:1 0 100%;font-size:15px}#jump button{flex:1 1 auto;min-height:44px;padding:6px 12px;border:1.5px solid #ffffff59;border-radius:6px;background:#ffffff14;color:#fff;font-weight:600;font-size:16px}
+  body.offchart #totree{display:block;position:fixed;z-index:9;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));min-height:48px;padding:0 18px;border:0;border-radius:24px;background:#ffc93c;color:#2a1025;font-weight:700;box-shadow:0 4px 16px #0006}}
+@media(min-width:761px) and (max-width:999px){#stage{height:calc(100dvh - var(--top,300px) - 82px)}#jump{flex-wrap:nowrap}#jump span{flex:none;margin-right:8px}.zoom{width:100%;margin-left:0}.zoom button{flex:1 1 auto}#sides{flex:2 1 auto}}
 @media(min-width:1000px) and (max-width:1250px){.zoom{gap:4px}.zoom button{padding:6px 8px}.tools .pick input,.tools select{padding-inline:9px 6px}}
 .card span:nth-of-type(3){margin-right:36px}
 @media(min-width:1000px) and (max-width:1150px){main{grid-template-columns:minmax(0,1fr) 320px}}
@@ -323,19 +335,21 @@ button.open{border:0;padding:0;margin:0;background:none;display:block;width:100%
 <div class="tools wrap" id="tools"><button id="toolshut" type="button" hidden>✕ Close</button>
 <div class="pick"><label for="find">Find someone <span id="found"></span></label><input id="find" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="findlist" aria-autocomplete="list" placeholder="Name, place or year"><ul id="findlist" class="opts" role="listbox" aria-label="Matches" hidden></ul></div>
 <div class="pick"><label for="focusq">Show relations to</label><input id="focusq" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="focuslist" aria-autocomplete="list" placeholder="Anyone on the tree"><ul id="focuslist" class="opts" role="listbox" aria-label="People" hidden></ul></div>
-<label>People on the chart<select id="view"><option value="all">Everyone</option><option value="line">Direct ancestors</option><option value="near">Closer family</option><option value="wide">Wider family</option></select></label>
+<label>People on the chart<select id="view"><option value="all">Everyone</option><option value="full">Every card at once</option><option value="line">Direct ancestors</option><option value="near">Closer family</option><option value="wide">Wider family</option></select></label>
 <div class="zoom"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="fit">Fit</button><button id="genbtn" aria-pressed="true">Generations</button><span id="sides"></span></div>
 <p id="hint">Tip: click anyone, then use <kbd>↑</kbd> for a parent, <kbd>↓</kbd> for a child, <kbd>←</kbd><kbd>→</kbd> for brothers and sisters, <kbd>Esc</kbd> to close. A mark in the corner of a card means a photograph or a story.</p>
 </div>
 <main id="main" class="solo"><div id="chart"><canvas id="mini" title="Where everyone stands across the whole chart. Tap or drag to go there."></canvas><div id="key" hidden></div><div id="linebar" hidden></div><button id="back" hidden></button><div id="toast" role="status" hidden><span></span></div><div id="gens" aria-hidden="true"></div><div id="stage" tabindex="0" aria-label="Family tree chart, scroll or drag to move"><div id="size"><div id="world"></div></div><div id="note" role="status">Opening the tree…</div><div id="far" hidden aria-live="polite"></div></div></div>
 <aside id="panel" hidden aria-label="Selected person"></aside></main>
+<nav id="jump" aria-label="More on this page"><span>More below the tree</span><button data-to="#explore" data-at="album">Photographs</button><button data-to="#names-top">Last names</button><button data-to="#explore" data-at="kin">Explore</button></nav>
+<button id="totree">Back to the tree</button>
 
 <section id="explore"><div class="wrap"><h2>Explore the family</h2><p id="xwho" class="lead"></p><div id="xtabs" role="tablist" aria-label="Ways to explore"></div><div id="xbody" role="tabpanel"></div></div></section>
 
-<section class="tint"><div class="wrap"><h2>What the surnames mean</h2><p class="lead">A surname's origin says nothing certain about your own line. It only shows where the name began.</p><div class="names" id="names"></div></div></section>
+<section class="tint" id="names-top"><div class="wrap"><h2>What the surnames mean</h2><p class="lead">A surname's origin says nothing certain about your own line. It only shows where the name began.</p><div class="names" id="names"></div></div></section>
 
 <section><div class="wrap"><h2>Take the tree elsewhere</h2><p class="lead">GEDCOM is the format that genealogy sites import. Save the text into a file ending in .ged before you upload it.</p><div class="acts"><button id="copyged">Copy GEDCOM</button><button id="saveged" hidden>Save as text file</button></div></div></section>
 
 <dialog id="viewer" aria-label="Picture"><div class="vbar"><span id="vcount"></span><button id="vprev" aria-label="Previous picture">Previous</button><button id="vnext" aria-label="Next picture">Next</button><button id="vbig">Zoom</button><button id="vshut">Close</button></div><div id="vstage" tabindex="0"><img id="vimg" alt=""></div><div class="vfoot"><div id="vcap"></div><button id="vcard"></button></div></dialog>
-<script src="tree-data.js?v=7fdee996"></script><script src="offline.js?v=21459f51"></script><script src="layout.js?v=3c7ffe5e"></script><script src="app.js?v=a05998d8"></script>
+<script src="tree-data.js?v=7fdee996"></script><script src="offline.js?v=21459f51"></script><script src="layout.js?v=7a0ccb17"></script><script src="app.js?v=b386e7a4"></script>
 </body></html>

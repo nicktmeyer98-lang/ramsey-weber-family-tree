@@ -2,10 +2,10 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const D = { people: null, families: null, names: {}, questions: {}, log: {}, meta: {} }, A = {}, O = {};
-let view = 'near', VP = {}; let db = null, sel = null, zoom = 1, L = null, focus = null, opened = false, lastFit = true;
+let view = 'all', VP = {}; let db = null, sel = null, zoom = 1, L = null, focus = null, opened = false, lastFit = true;
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
-// the page opens on the closest family, unless the reader last chose otherwise
-if (['all', 'wide', 'near', 'line'].includes(store.get('view'))) view = store.get('view');
+// the page opens on the folded-up tree, unless the reader last chose otherwise
+if (['all', 'full', 'wide', 'near', 'line'].includes(store.get('view'))) view = store.get('view');
 // ---------- colours
 // Every surname used to have a colour of its own. With hundreds of surnames and two dozen colours
 // that came to mean nothing. There are four colours now, one for the family of each grandparent of
@@ -46,8 +46,8 @@ const band = id => { const h = hues(id); return bands(h.born ? h.c : h.c.map(x =
 const surHue = n => kinds().sur[n] || PLAIN;
 function keyBar() {
   const el = $('key'), k = kinds(), on = k.lines.filter(l => L.pos[l.id]);
-  el.hidden = on.length < 2; $('chart').classList.toggle('keyed', !el.hidden); if (el.hidden) return;
-  el.innerHTML = on.map(l => `<button data-go="${esc(l.id)}" style="--c:${l.hue}" title="${esc(P()[l.id].name)}'s family. Tap to go there.">${esc(l.name)}</button>`).join('') + '<span>paler = married in</span>';
+  el.hidden = on.length < 2 && !opens.size; $('chart').classList.toggle('keyed', !el.hidden); if (el.hidden) return;
+  el.innerHTML = on.map(l => `<button data-go="${esc(l.id)}" style="--c:${l.hue}" title="${esc(P()[l.id].name)}'s family. Tap to go there.">${esc(l.name)}</button>`).join('') + '<span>paler = married in</span>' + (opens.size && !onlyLine && view !== 'full' ? '<button data-fold="all" class="foldall">Fold everything back up</button>' : '');
 }
 
 // ---------- tree
@@ -134,9 +134,62 @@ function sideBtns() {
   const el = $('sides'), ss = sideSets();
   el.innerHTML = ss.length === 2 ? ss.map(sd => `<button data-side="${esc(sd.id)}" aria-pressed="${!sideOff(sd.id)}" title="${sd.set.size} people">${esc(sd.name)}'s side</button>`).join('') : '';
 }
+// ---------- branches that open and fold
+// Everybody at once cannot be drawn compactly: the fullest generation alone is half a million
+// pixels wide. So the chart starts as a small tree that is all joined together, and wherever the
+// family carries on there is a + with the number of people beyond it. `opens` holds what has been
+// opened: a key for the button, the card it hangs from, and who it brought in.
+const opens = new Map(); let stubs = [];
+// the people one step away from somebody
+function beside(id) {
+  const o = Tree.parentsOf(P(), F(), id), f = P()[id].parents;
+  if (f && !o.length) o.push(...Tree.kidsOf(P(), f));
+  for (const pr of Tree.partnersOf(P(), F(), id)) { if (P()[pr.id]) o.push(pr.id); o.push(...Tree.kidsOf(P(), pr.fid)); }
+  return o;
+}
+function stubCalc() {
+  if (view === 'full' || onlyLine) return [];
+  const all = visible('full'), got = new Map(), seen = new Set(), q = [];
+  const seed = (key, at, fid, ids) => { for (const x of ids) if (all[x] && !VP[x] && !seen.has(x)) { seen.add(x); if (!got.has(key)) got.set(key, { key, at, fid, n: 0, rings: [] }); q.push([x, 0, got.get(key)]); } };
+  for (const id in VP) for (const pr of Tree.partnersOf(P(), F(), id)) seed(VP[pr.id] ? 'd:' + pr.fid : 'p:' + id, id, VP[pr.id] ? pr.fid : null, [pr.id, ...Tree.kidsOf(P(), pr.fid)]);
+  for (const id in VP) { const o = Tree.parentsOf(P(), F(), id); seed('u:' + id, id, null, o.length ? o : P()[id].parents ? Tree.kidsOf(P(), P()[id].parents) : []); }
+  for (let i = 0; i < q.length; i++) { const [x, d, s] = q[i]; s.n++; (s.rings[d] ||= []).push(x); for (const y of beside(x)) if (all[y] && !VP[y] && !seen.has(y)) { seen.add(y); q.push([y, d + 1, s]); } }
+  // a side of the family that is switched off is one more branch to open
+  for (const sd of sideSets()) if (VP[sd.id] && sideOff(sd.id) && sd.set.size > 1) got.set('u:' + sd.id, { key: 'u:' + sd.id, at: sd.id, side: true, n: sd.set.size - 1, rings: [] });
+  return [...got.values()];
+}
+// keep a card where it is on the screen while the chart around it changes
+function holding(id, change) {
+  const st = $('stage'), a = L?.pos[id]; change(); const b = L?.pos[id];
+  if (a && b) { st.scrollLeft += (b.x - a.x) * zoom; st.scrollTop += (b.y - a.y) * zoom; paint(true); placeGens(); miniPaint(); }
+}
+function openStub(key) {
+  const s = stubs.find(x => x.key === key); if (!s) return;
+  if (s.side) { store.set('side:' + s.at, 'on'); lastFit = false; holding(s.at, draw); return; }
+  // a ring at a time, but enough of them that one tap is worth making
+  const ids = []; for (const g of s.rings) { if (ids.length && ids.length + g.length > 26) break; ids.push(...g); }
+  const was = opens.get(key); lastFit = false;
+  holding(s.at, () => { opens.set(key, { at: s.at, ids: was ? was.ids.concat(ids) : ids }); draw(); });
+}
+function foldStub(key) {
+  const at = opens.get(key)?.at; lastFit = false;
+  const go = () => { if (key === 'all') opens.clear(); else opens.delete(key); if (sel && !(sel in visible())) sel = null; draw(); };
+  if (at) holding(at, go); else { go(); fit(); }
+}
+// open the way to somebody who is not out yet: everyone between, both parents at each step, and
+// their own household
+function openTo(id) {
+  const path = rel(id).path || [], ids = new Set(path); if (!path.length) return false;
+  for (const x of path) Tree.parentsOf(P(), F(), x).forEach(y => ids.add(y));
+  for (const pr of Tree.partnersOf(P(), F(), id)) { if (P()[pr.id]) ids.add(pr.id); Tree.kidsOf(P(), pr.fid).forEach(k => ids.add(k)); }
+  const old = [...opens.keys()].filter(k => k.startsWith('to:')); if (old.length > 5) opens.delete(old[0]);
+  opens.set('to:' + id, { at: focus, ids: [...ids] }); return id in visible();
+}
+function reveal(id) { if (id in visible() || openTo(id)) return; if (id in visible('full')) { view = 'full'; $('view').value = view; } }
+
 function visible(v = view) {
   const off = hiddenSide(), cut = o => off.size ? Object.fromEntries(Object.entries(o).filter(([i]) => !off.has(i))) : o;
-  if (v === 'all') return cut(P());
+  if (v === 'full') return cut(P());
   const keep = new Set([focus]), up = new Map([[focus, 0]]), q = [focus], add = i => P()[i] && keep.add(i);
   while (q.length) { const x = q.shift(); for (const y of Tree.parentsOf(P(), F(), x)) if (!up.has(y)) { up.set(y, up.get(x) + 1); q.push(y); } }
   if (v === 'line') { up.forEach((_, i) => add(i)); if (P()[focus].parents) Tree.kidsOf(P(), P()[focus].parents).forEach(add); }
@@ -147,9 +200,11 @@ function visible(v = view) {
     const done = new Set(), stack = [];
     const down = () => { while (stack.length) { const i = stack.pop(); if (done.has(i)) continue; done.add(i); add(i);
       for (const x of Tree.partnersOf(P(), F(), i)) { add(x.id); for (const k of Tree.kidsOf(P(), x.fid)) if (!done.has(k)) stack.push(k); } } };
-    up.forEach((g, i) => { if (g <= (v === 'wide' ? 5 : 3)) { stack.push(i); down(); } });
+    up.forEach((g, i) => { if (g <= (v === 'wide' ? 5 : v === 'all' ? 2 : 3)) { stack.push(i); down(); } });
   }
+  if (v === 'all') up.forEach((g, i) => { if (g <= 5) add(i); });
   Tree.partnersOf(P(), F(), focus).forEach(x => { add(x.id); Tree.kidsOf(P(), x.fid).forEach(add); });
+  if (v === view) for (const o of opens.values()) if (keep.has(o.at)) o.ids.forEach(add);
   return cut(Object.fromEntries(Object.entries(P()).filter(([i]) => keep.has(i))));
 }
 // The heading is the birth surnames of the parents of whoever relations are shown from, father's
@@ -255,11 +310,12 @@ $('gens').onclick = e => {
 };
 function placeGens() {
   const el = $('gens'), st = $('stage'); if (!el.firstChild) return;
-  el.classList.toggle('tight', ROW() * zoom < 34);
   el.classList.toggle('off', store.get('gens') === 'off');
   // the rail is beside the chart, not over it, so rows are placed against the stage's own scroll
   const off = $('size').offsetTop - st.scrollTop;
-  for (const b of el.children) b.style.top = (+b.dataset.y * zoom + off) + 'px';
+  // zoomed far out there is no room for every name, so only as many as fit are shown
+  const tiny = ROW() * zoom < 60; el.classList.toggle('tiny', tiny); let last = -99;
+  for (const b of el.children) { const y = +b.dataset.y * zoom + off; b.style.top = y + 'px'; const no = tiny && y - last < 30; b.style.visibility = no ? 'hidden' : ''; if (!no) last = y; }
 }
 // ---------- drawing
 // This chart used to rebuild every card and every thread on every draw. At 8,800 people that
@@ -272,7 +328,7 @@ let layoutSig = '', famBox = {}, painted = '', hits = new Set(), DETAIL = 0.34;
 
 // kept by signature, and thrown away whenever the people or families change under them
 const LAYOUTS = new Map(); let lastCard = null;
-function structSig() { return `${Object.keys(P()).length}|${view}|${focus}|${[...hiddenSide()].sort().join(',')}|${onlyLine ? (upOnly ? 'up' : 'only') + lineOf : ''}`; }
+function structSig() { return `${Object.keys(P()).length}|${view}|${focus}|${[...opens].map(([k, o]) => k + o.ids.length).join()}|${[...hiddenSide()].sort().join(',')}|${onlyLine ? (upOnly ? 'up' : 'only') + lineOf : ''}`; }
 const overlaps = (b, r) => b[0] < r[2] && b[2] > r[0] && b[1] < r[3] && b[3] > r[1];
 
 // the rectangle of the chart now on screen, in chart units, with a margin either side so that
@@ -467,6 +523,18 @@ function paint(force) {
     }
   }
 
+  // where a branch carries on, and the way to put it back once it is open
+  if (detail && !onlyLine) {
+    const where = (key, at) => { const q = L.pos[at], up = key[0] === 'u', j = key[0] === 'd' && L.join[key.slice(2)]; return q && [j ? j.x : q.x, up ? q.y - 9 : (j && F()[key.slice(2)] ? Math.max(...[F()[key.slice(2)].a, F()[key.slice(2)].b].map(i => L.pos[i]?.y ?? 0)) : q.y) + Tree.H + 7, up]; };
+    const out = w => !w || w[0] < r[0] || w[0] > r[2] || w[1] < r[1] || w[1] > r[3], some = new Set(stubs.map(x => x.key));
+    for (const x of stubs) { const w = where(x.key, x.at); if (out(w)) continue;
+      const busy = !w[2] && (x.key[0] === 'd' ? (L.kids[x.key.slice(2)] || []).length : Tree.partnersOf(P(), F(), x.at).some(p => (L.kids[p.fid] || []).length));
+      const say = `Open ${x.n.toLocaleString()} more ${x.n === 1 ? 'relative' : 'relatives'} ${w[2] ? 'above' : 'below'} ${P()[x.at].name}`;
+      labels += `<button class="stub${w[2] ? ' up' : ''}${busy ? ' by' : ''}" data-open="${esc(x.key)}" data-at="${esc(x.at)}" style="left:${w[0]}px;top:${w[1]}px" title="${esc(say)}" aria-label="${esc(say)}">+${x.n.toLocaleString()}</button>`; }
+    for (const [key, o] of opens) { if (some.has(key) || key.startsWith('to:') || !L.pos[o.at]) continue; const w = where(key, o.at); if (out(w)) continue;
+      labels += `<button class="stub shut by${w[2] ? ' up' : ''}" data-fold="${esc(key)}" style="left:${w[0]}px;top:${w[1]}px" title="Fold this branch back up" aria-label="Fold this branch back up">\u2212</button>`; }
+  }
+
   let cards = '', shown = 0;
   if (detail) {
     for (const id in L.pos) {
@@ -523,12 +591,12 @@ function draw() {
   if (sel && !P()[sel]) sel = null;
   // somebody opened who is not in the line being shown: the line gives way, not the person
   if (onlyLine && (!P()[lineOf] || sel && sel !== lineOf && !VP[sel])) dropLine();
-  if (view !== 'all' && sel && !(sel in visible())) { view = 'all'; $('view').value = view; }
   if (!linkRead) linkRead = readLink();
 
   // the records themselves are replaced wholesale whenever the store sends an update, so a kept
   // layout is only good while the very same people and families are in hand
   if (LAYOUTS.p !== P() || LAYOUTS.f !== F()) { LAYOUTS.clear(); LAYOUTS.p = P(); LAYOUTS.f = F(); }
+  if (sel) reveal(sel);
   const sig = structSig();
   if (sig !== layoutSig || !L) {
     layoutSig = sig;
@@ -536,17 +604,17 @@ function draw() {
     // view back to one already seen used to do all of it again. Hold the last few by their
     // signature, so going from this line to everyone and back is instant.
     const hit = LAYOUTS.get(sig);
-    if (hit) { ({ L, VP, famBox } = hit); }
+    if (hit) { ({ L, VP, famBox, stubs } = hit); }
     else {
-      VP = visible();
+      VP = visible(onlyLine ? 'full' : view);
       if (onlyLine && VP[lineOf]) {
         // narrow the chart to this one line, so it can be read without scrolling past everyone else
         const keep = lineage(lineOf, upOnly).who; const cut = {};
         for (const i of keep) if (VP[i]) cut[i] = VP[i];
         if (Object.keys(cut).length > 1) VP = cut;
       }
-      L = Tree.layout(VP, F(), focus); famBox = boxes();
-      LAYOUTS.set(sig, { L, VP, famBox });
+      L = Tree.layout(VP, F(), focus); famBox = boxes(); stubs = stubCalc();
+      LAYOUTS.set(sig, { L, VP, famBox, stubs });
       // three is enough to cover this line, those nearby and everyone, and keeps the phone's
       // memory in hand: each one holds a place for every person on the chart
       for (const k of LAYOUTS.keys()) { if (LAYOUTS.size <= 3) break; LAYOUTS.delete(k); }
@@ -574,7 +642,7 @@ function fit(all) {
   // A .72 floor keeps cards readable on a desktop, but on a phone the stage is ~300px wide,
   // so .72 shows barely two cards and the chart reads as fragments. Drop the floor on narrow screens.
   const floor = st.clientWidth < 560 ? .52 : .72;
-  lastFit = true; fitAll = !!all; setZoom(all ? whole : Math.max(whole, floor)); if (!all) center(sel || focus);
+  lastFit = true; fitAll = !!all; setZoom(all ? whole : Math.max(whole, floor)); if (!all || whole < zoom) center(sel || focus);
 }
 function center(id, again) { const q = L?.pos[id], st = $('stage'); if (!q) return;
   const sheet = sel && getComputedStyle($('panel')).position === 'fixed';
@@ -596,7 +664,7 @@ function center(id, again) { const q = L?.pos[id], st = $('stage'); if (!q) retu
     bot = Math.min(box.bottom, innerHeight - Math.min(pn.scrollHeight || mh, mh)); }
   const h = Math.max(140, bot - top);
   st.scrollTo({ left: q.x * zoom - st.clientWidth / 2 + $('size').offsetLeft,
-    top: (q.y + Tree.H / 2) * zoom - h * (sheet ? .5 : .62) - (top - box.top) + $('size').offsetTop, behavior: 'auto' });
+    top: (q.y + Tree.H / 2) * zoom - h * (sheet ? .5 : view === 'all' && id === focus ? .78 : .62) - (top - box.top) + $('size').offsetTop, behavior: 'auto' });
   // the card's height is only final once the browser has laid it out, and until then the strip
   // of chart above it measures wrong, so take the measurement again on the next frame
   if (sheet && !again) requestAnimationFrame(() => center(id, true)); }
@@ -609,7 +677,7 @@ function pick(id, move) {
     if (sd.length) sd.forEach(x => store.set('side:' + x.id, 'on'));
     else toast(`${P()[id].name} is not in ${P()[focus].name.split(' ')[0]}'s family lines, so there is no card on this chart. Change "Show relations to" to see them.`);
   }
-  if (!VP[id]) { if (onlyLine) dropLine(); if (!(id in visible())) { view = 'all'; $('view').value = view; } }
+  if (!VP[id]) { if (onlyLine) dropLine(); reveal(id); }
   // Choosing someone changes which cards are lit, not where anyone stands. Rebuild the layout
   // only when the structure itself changed; otherwise move to the person and repaint what is
   // on screen, which is a few hundred cards rather than every one of them.
@@ -674,7 +742,7 @@ let listSig = '';
 function lists() {
   const ids = Object.keys(P()), n = ids.length;
   const old = Math.min(...ids.map(i => Tree.year(P()[i].born) || 9999)), on = Object.keys(VP).length;
-  $('count').textContent = onlyLine ? `${on.toLocaleString()} ${on === 1 ? 'person' : 'people'} in ${P()[lineOf].name.split(' ')[0]}'s line` : sideSets().length === 2 ? `Showing ${on.toLocaleString()} ${on === 1 ? 'person' : 'people'} from ${P()[focus].name.split(' ')[0]}'s family` : on < n ? `Showing ${on.toLocaleString()} of ${n.toLocaleString()} people` : `${n.toLocaleString()} people across ${L.rows} generations${old < 9999 ? `, back to ${old}` : ''}`;
+  $('count').textContent = onlyLine ? `${on.toLocaleString()} ${on === 1 ? 'person' : 'people'} in ${P()[lineOf].name.split(' ')[0]}'s line` : view !== 'full' && stubs.length ? `${on.toLocaleString()} of ${Object.keys(visible('full')).length.toLocaleString()} people shown. Tap + for more` : sideSets().length === 2 ? `Showing ${on.toLocaleString()} ${on === 1 ? 'person' : 'people'} from ${P()[focus].name.split(' ')[0]}'s family` : on < n ? `Showing ${on.toLocaleString()} of ${n.toLocaleString()} people` : `${n.toLocaleString()} people across ${L.rows} generations${old < 9999 ? `, back to ${old}` : ''}`;
 
   wirePickers();
   if (document.activeElement !== $('focusq')) $('focusq').value = P()[focus] ? P()[focus].name : '';
@@ -684,7 +752,7 @@ function lists() {
   const sig = `${n}|${focus}|${hiddenSide().size}`;
   if (listSig !== sig) {
     listSig = sig;
-    for (const o of $('view').options) { const k = Object.keys(visible(o.value)).length; o.dataset.t ??= o.textContent; o.textContent = `${o.value === 'all' ? wholeName() : o.dataset.t} (${k.toLocaleString()})`; }
+    for (const o of $('view').options) { const k = Object.keys(visible(o.value === 'all' ? 'full' : o.value)).length; o.dataset.t ??= o.textContent; o.textContent = `${o.value === 'all' ? wholeName() : o.value === 'full' ? 'Every card at once' : o.dataset.t} (${k.toLocaleString()})`; }
   }
   $('view').value = view;
   explore();
@@ -704,7 +772,7 @@ function readLink() {
   const f = h.get('f'), p = h.get('p'), v = h.get('v');
   if (P()[f]) focus = f;
   if (P()[p]) sel = p;
-  if (['all', 'wide', 'near', 'line'].includes(v)) view = v;
+  if (['all', 'full', 'wide', 'near', 'line'].includes(v)) view = v;
   if (h.has('off')) {
     const off = new Set(h.get('off').split(',').filter(Boolean));
     for (const sd of sideSets()) store.set('side:' + sd.id, off.has(sd.id) ? 'off' : 'on');
@@ -736,7 +804,7 @@ addEventListener('popstate', () => {
   const h = new URLSearchParams(location.hash.slice(1)), p = h.get('p'), f = h.get('f'), v = h.get('v');
   lastHref = location.href;
   if (f && P()[f]) focus = f;
-  if (['all', 'wide', 'near', 'line'].includes(v)) view = v;
+  if (['all', 'full', 'wide', 'near', 'line'].includes(v)) view = v;
   sel = p && P()[p] ? p : null;
   draw(); if (sel) center(sel);
 });
@@ -776,7 +844,8 @@ document.addEventListener('click', e => {
   const mk = e.target.closest?.('rect.mark');
   if (mk && !moved) { pick(mk.dataset.id, true); return; }
   const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
-  if (d.id && !moved) pick(d.id, matchMedia('(max-width:999px)').matches); else if (d.go) pick(d.go, true);
+  if (d.open) { if (!moved) openStub(d.open); } else if (d.fold) { if (!moved) foldStub(d.fold); }
+  else if (d.id && !moved) pick(d.id, matchMedia('(max-width:999px)').matches); else if (d.go) pick(d.go, true);
   else if (d.line) setLine(d.line, sel);
   else if (d.do === 'sheet') { X.who = sel; openTab('sheet'); $('explore').scrollIntoView(); }
   else if (d.do === 'focus') { const id = sel; setFocus(id); toast(`Every card now says how it is related to ${P()[id].name.split(' ')[0]}.`); }
@@ -874,7 +943,7 @@ $('back').onclick = () => { if (sel) { if (zoom < .6) setZoom(.8); center(sel); 
     else if (!moved) el.classList.toggle('tall');
     if (sel) requestAnimationFrame(() => center(sel)); });
 })();
-$('view').onchange = e => { view = e.target.value; store.set('view', view); if (!(sel in visible())) sel = null; e.target.blur(); draw(); fit(view !== 'all'); shutTools(); };
+$('view').onchange = e => { view = e.target.value; store.set('view', view); opens.clear(); e.target.blur(); draw(); fit(view !== 'all' && view !== 'full'); shutTools(); };
 // Searching only names wasted most of what is in here. A person carries places, years, work and
 // often a long research note, so the box now looks at all of it. Name matches still rank first,
 // so typing a name behaves exactly as before; typing "Wayne County" or "1869" now works too.
@@ -1000,7 +1069,7 @@ addEventListener('keydown', e => {
 });
 $('in').onclick = () => { if (L) { lastFit = false; setZoom(zoom * 1.2); } }; $('out').onclick = () => { if (L) { lastFit = false; setZoom(zoom / 1.2); } }; $('fit').onclick = () => fit(true);
 $('sides').onclick = e => { const b = e.target.closest('[data-side]'); if (!b) return;
-  const k = 'side:' + b.dataset.side; store.set(k, sideOff(b.dataset.side) ? 'on' : 'off'); lastFit = true; draw(); fit(true); };
+  const k = 'side:' + b.dataset.side; store.set(k, sideOff(b.dataset.side) ? 'on' : 'off'); lastFit = true; draw(); fit(view !== 'all' && view !== 'full'); };
 function showTools(on) {
   $('opts').setAttribute('aria-expanded', String(on));
   document.body.classList.toggle('showtools', on);
@@ -1036,6 +1105,12 @@ st.addEventListener('scroll', () => { placeGens(); repaint(); }, { passive: true
 const topRo = new ResizeObserver(() => document.documentElement.style.setProperty('--top', Math.round(st.getBoundingClientRect().top + scrollY) + 'px'));
 [$('top'), $('tools'), $('chart')].forEach(x => topRo.observe(x));
 let seenW = 0; const ro = new ResizeObserver(() => { const w = st.clientWidth; if (L && lastFit && Math.abs(w - seenW) > 40) fit(fitAll); seenW = w; }); ro.observe(st);
+
+// Below the chart there is a whole page. On a phone every swipe that starts on the chart moves the
+// chart, so there is always a strip under it to take hold of, with the ways down.
+$('jump').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (sel && onPhone()) { sel = null; draw(); }
+  if (b.dataset.at) openTab(b.dataset.at); document.querySelector(b.dataset.to).scrollIntoView({ behavior: 'smooth' }); };
+$('totree').onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
 
 // ---------- Explore: things to do with the tree besides the chart
 // One section under the chart with a row of tabs. Only the open tab is ever worked out, and every
