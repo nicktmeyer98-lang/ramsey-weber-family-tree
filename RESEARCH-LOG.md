@@ -66,6 +66,10 @@ The same evening he found the index entry, Nicholas opened it and sent the regis
 
 Record: https://civilrecords.irishgenealogy.ie/
 
+### One census night, 31 March 1901
+
+Nicholas walked the National Archives down to the townland and found both households in the same list. House 18: Cornelious Kelleher 60, Bessie 52, Hannah 23, Lizzie 16, Norah Cashman 86. House 1: Charles ONeill 33, boarding with James Ahern 37 and Margret Ahern 36. The census was taken five months before the wedding, which is why it is worth so much -- it catches Hannah unmarried under her father's roof and Charles lodging across a village of 108 people. It gave Hannah a birth year, Cornelius a birth year, Charles a birth year, Hannah a sister, and Bessie, who had not existed on this tree at all. It also took the air out of one of this tree's own guesses: Jeremiah Ahern witnessing the wedding had been noted as a possible thread back to Katherine Ahern, and the census shows Charles simply lodged with Aherns and had a Jeremiah Ahern for a neighbour. A flatter explanation, and the right one.
+
 ### Checked and empty: the WikiTree Kelleher directory
 
 Three hundred of the 1,095 Kelleher profiles on WikiTree, read in full on 28 December 2026 looking for Hannah. Not one Kelleher of Mogeely, Castlemartyr, Ladysbridge, Midleton or Youghal is in it. Its Cork Kellehers are Millstreet, Macroom, Banteer, Ballyvourney, Dangansallach, Rathcormack, Fermoy, Inishannon, Coolavokig and Kilgullane -- west, north and mid Cork, none of it Imokilly. Kelleher is a Muskerry and Duhallow name far more than an east Cork one, which is worth knowing: Hannah may have come into Imokilly from outside it.
