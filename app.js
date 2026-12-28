@@ -160,11 +160,17 @@ function genName(d, who) {
 }
 function gens() {
   const el = $('gens'); if (!L || !P()[focus]) { el.innerHTML = ''; return; }
+  // The rail names each row by its distance from the starting person -- parents, grandparents.
+  // Narrowing the chart to who someone came from leaves the starting person off it, since they
+  // are a descendant, and the rail then had nobody to count from. Fall back to whoever the chart
+  // was narrowed to, and failing that to anyone on it.
+  const anchor = L.pos[focus] ? focus : (sel && L.pos[sel] ? sel : Object.keys(L.pos)[0]);
+  if (!anchor) { el.innerHTML = ''; return; }
   el.setAttribute('aria-hidden', 'false');
-  const rowOf = id => Math.round((L.pos[id].y - Tree.PAD) / ROW()), here = rowOf(focus);
+  const rowOf = id => Math.round((L.pos[id].y - Tree.PAD) / ROW()), here = rowOf(anchor);
   const born = Array.from({ length: L.rows }, () => []);
   for (const id in L.pos) { const y = Tree.year(P()[id].born); if (y) born[rowOf(id)].push(y); }
-  const first = P()[focus].name.split(' ')[0];
+  const first = P()[anchor].name.split(' ')[0];
   const dec = y => Math.floor(y / 10) * 10;
   const count = Array.from({ length: L.rows }, () => 0);
   for (const id in L.pos) count[rowOf(id)]++;
@@ -179,7 +185,7 @@ function gens() {
   // their descendants and the partners along the way -- which is what the name refers to. Where
   // that line has nobody dated at a given depth, the row is given no date at all rather than a
   // wrong one, and the spread of everyone standing there is offered separately.
-  const ours = lineage(focus).who;
+  const ours = lineage(anchor).who;
   const mine = Array.from({ length: L.rows }, () => []);
   for (const id of ours) if (L.pos[id]) { const y = Tree.year(P()[id].born); if (y) mine[rowOf(id)].push(y); }
 
@@ -227,7 +233,7 @@ let layoutSig = '', famBox = {}, painted = '', hits = new Set(), DETAIL = 0.34;
 
 // kept by signature, and thrown away whenever the people or families change under them
 const LAYOUTS = new Map(); let lastCard = null;
-function structSig() { return `${Object.keys(P()).length}|${view}|${focus}|${[...hiddenSide()].sort().join(',')}|${onlyLine ? 'only' + sel : ''}`; }
+function structSig() { return `${Object.keys(P()).length}|${view}|${focus}|${[...hiddenSide()].sort().join(',')}|${onlyLine ? (upOnly ? 'up' : 'only') + sel : ''}`; }
 const overlaps = (b, r) => b[0] < r[2] && b[2] > r[0] && b[1] < r[3] && b[3] > r[1];
 
 // the rectangle of the chart now on screen, in chart units, with a margin either side so that
@@ -269,8 +275,8 @@ function litFamilies(path) {
 // join them. Selecting someone used to light only the thread back to the starting person, which
 // is no help when what you want is to follow Jean's line up through her parents and down through
 // her children while the other eight thousand people step back.
-let follow = false, onlyLine = false;
-function lineage(id) {
+let follow = false, onlyLine = false, upOnly = false;
+function lineage(id, upOnly) {
   const who = new Set([id]), fam = new Set();
   const up = [id];
   for (let i = 0; i < up.length; i++) {
@@ -279,6 +285,10 @@ function lineage(id) {
     fam.add(f);
     for (const x of [F()[f].a, F()[f].b]) if (x && VP[x] && !who.has(x)) { who.add(x); up.push(x); }
   }
+  // The line that goes up is the one people mean by "where do I come from". Following it down
+  // as well brings in every cousin, their husbands and wives and all of their children, which on
+  // this tree is most of the chart again.
+  if (upOnly) return { who, fam };
   const dn = [id];
   for (let i = 0; i < dn.length; i++) {
     for (const pr of Tree.partnersOf(P(), F(), dn[i])) {
@@ -358,7 +368,9 @@ function paint(force) {
       // Nicholas asked for the famous ones to be starred. A hollow star means the record is
       // only a user-entered tree, so the claim is not proven.
       const star = p.fame ? `<u class="fame${/NOT PROVEN/.test(p.fame) ? ' iffy' : ''}" title="${esc(p.fame.slice(0, 120))}">\u2605</u>` : '';
-      cards += `<button class="card${okPic(im) ? ' pic' : ''}${id === sel ? ' on' : ''}${hits.has(id) ? ' hit' : ''}${dim && !lit.has(id) ? ' dim' : ''}" data-id="${esc(id)}" style="left:${q.x - 88}px;top:${q.y}px"><i style='background-image:${swatch(Tree.weave(P(), F(), id))}'></i>${okPic(im) ? `<img src="${im.src}" alt="">` : ''}${mark}${star}<b>${esc(p.name)}</b><span>${esc(relText(id))}</span><span>${esc(dates(p))}</span><span>${p.birthplace ? esc(town(p.birthplace)) : ''}</span></button>`;
+      // a card that says a woman bore a child at nine should not read as plain fact
+      const flag = p.doubt ? `<u class="flag" title="${esc(p.doubt.slice(0, 140))}">!</u>` : '';
+      cards += `<button class="card${okPic(im) ? ' pic' : ''}${id === sel ? ' on' : ''}${hits.has(id) ? ' hit' : ''}${dim && !lit.has(id) ? ' dim' : ''}" data-id="${esc(id)}" style="left:${q.x - 88}px;top:${q.y}px"><i style='background-image:${swatch(Tree.weave(P(), F(), id))}'></i>${okPic(im) ? `<img src="${im.src}" alt="">` : ''}${mark}${star}${flag}<b>${esc(p.name)}</b><span>${esc(relText(id))}</span><span>${esc(dates(p))}</span><span>${p.birthplace ? esc(town(p.birthplace)) : ''}</span></button>`;
     }
   } else {
     // Too small to read. One cheap mark per person inside the SVG that is already being parsed,
@@ -410,7 +422,7 @@ function draw() {
       VP = visible();
       if (onlyLine && sel && VP[sel]) {
         // narrow the chart to this one line, so it can be read without scrolling past everyone else
-        const keep = lineage(sel).who; const cut = {};
+        const keep = lineage(sel, upOnly).who; const cut = {};
         for (const i of keep) if (VP[i]) cut[i] = VP[i];
         if (Object.keys(cut).length > 1) VP = cut;
       }
@@ -516,12 +528,13 @@ function panel() {
   ${top ? `<img class="face" src="${top.src}" alt="${esc(p.name)}">` : ''}<h2>${esc(p.name)}</h2><p class="rel">${sel === focus ? 'Relations are shown from here' : esc(relPhrase(sel))}</p>
   <div class="mix">${mix.map(([n, v]) => `<span style="--c:${dye(n)}">${n ? esc(n) : 'Unknown surname'} ${frac(v)}</span>`).join('')}</div>
   <div class="lands"><small>Where the lines go back to</small><p>${land.map(([n, v]) => `<span>${esc(n)} <b>${pc(v)}</b></span>`).join('')}</p>${land.some(([n]) => n === 'Alsace (France)') ? '<small class="aside">The Alsace villages are on the German border and their families were German-speaking.</small>' : ''}</div>
-  <dl>${row('Birth surname', p.birthSurname)}${row('Born', [p.born, p.birthplace].filter(Boolean).join('\n'))}${p.died || p.deathplace ? row('Died', [p.died + (age(p.born, p.died) !== null ? ` (aged ${age(p.born, p.died)})` : ''), p.deathplace].filter(Boolean).join('\n')) : ''}${p.buried ? row('Buried', p.buried) : ''}${p.work ? row('Work', p.work) : ''}</dl>${p.fame ? `<div class="fameline${/NOT PROVEN/.test(p.fame) ? ' iffy' : ''}"><b>\u2605 ${/NOT PROVEN/.test(p.fame) ? 'A name from history, not proven' : 'A name from history'}</b>${esc(p.fame.replace(' NOT PROVEN: this person is reached only through a user-entered tree.', ''))}${/NOT PROVEN/.test(p.fame) ? '<em>Reached only through a user-entered tree, so treat it as a lead.</em>' : ''}</div>` : ''}${p.notes ? `<div class="story">${esc(p.notes)}</div>` : ''}${pics.map(x => `<figure class="k-${esc(x.kind || '')}"><img src="${x.src}" alt="${esc(x.cap || p.name)}" loading="lazy"><figcaption>${esc(x.cap || '')}</figcaption></figure>`).join('')}
+  <dl>${row('Birth surname', p.birthSurname)}${row('Born', [p.born, p.birthplace].filter(Boolean).join('\n'))}${p.died || p.deathplace ? row('Died', [p.died + (age(p.born, p.died) !== null ? ` (aged ${age(p.born, p.died)})` : ''), p.deathplace].filter(Boolean).join('\n')) : ''}${p.buried ? row('Buried', p.buried) : ''}${p.work ? row('Work', p.work) : ''}</dl>${p.doubt ? `<div class="doubtline"><b>These dates do not add up</b>${esc(p.doubt)}</div>` : ''}
+${p.fame ? `<div class="fameline${/NOT PROVEN/.test(p.fame) ? ' iffy' : ''}"><b>\u2605 ${/NOT PROVEN/.test(p.fame) ? 'A name from history, not proven' : 'A name from history'}</b>${esc(p.fame.replace(' NOT PROVEN: this person is reached only through a user-entered tree.', ''))}${/NOT PROVEN/.test(p.fame) ? '<em>Reached only through a user-entered tree, so treat it as a lead.</em>' : ''}</div>` : ''}${p.notes ? `<div class="story">${esc(p.notes)}</div>` : ''}${pics.map(x => `<figure class="k-${esc(x.kind || '')}"><img src="${x.src}" alt="${esc(x.cap || p.name)}" loading="lazy"><figcaption>${esc(x.cap || '')}</figcaption></figure>`).join('')}
   ${pathHtml(path)}
   <div style="margin-top:12px">${facts ? `<p class="facts">${facts}</p>` : ''}${ps.length ? `<div class="kin"><small>Parents</small>${ps.map(link).join('')}</div>` : ''}
   ${pr.map(x => { const k = Tree.kidsOf(P(), x.fid), other = P()[x.id]; return `<div class="kin"><small>${other ? (x.f.status === 'divorced' ? 'Divorced from' : x.f.status === 'married' ? 'Married to' : 'Partner') : 'Children'}${x.f.date || x.f.place ? ` (married ${esc([x.f.date, x.f.place].filter(Boolean).join(', '))})` : ''}</small>${other ? link(x.id) : ''}${k.length ? `${other ? '<small>Children</small>' : ''}${k.map(link).join('')}` : ''}</div>`; }).join('')}
   ${sib.length ? `<div class="kin"><small>Siblings</small>${sib.map(link).join('')}</div>` : ''}${p.sources ? `<div class="kin src"><small>Sources (${p.sources.split('\n').filter(x => x.trim()).length})</small>${/public tree|anyone may edit|treated as a lead/i.test(p.sources) ? '<p class="warn">Part of this rests on a public tree that anyone can edit, not on a record.</p>' : ''}${src}</div>` : ''}</div>
-  <div class="acts"><button class="go${follow ? ' on' : ''}" data-do="follow">${follow ? 'Stop following this line' : 'Follow this line'}</button>${follow ? `<button class="go${onlyLine ? ' on' : ''}" data-do="only">${onlyLine ? 'Put everyone back' : 'Show only this line'}</button>` : ''}${sel !== focus ? '<button data-do="focus">Show relations from here</button>' : ''}<button data-do="copy">Copy link to this person</button></div>`;
+  <div class="acts"><button class="go${follow ? ' on' : ''}" data-do="follow">${follow ? 'Stop following this line' : 'Follow this line'}</button>${follow ? `<button class="go${onlyLine && !upOnly ? ' on' : ''}" data-do="only">${onlyLine && !upOnly ? 'Put everyone back' : 'Show only this line'}</button><button class="go${onlyLine && upOnly ? ' on' : ''}" data-do="up">${onlyLine && upOnly ? 'Put everyone back' : 'Only who they came from'}</button>` : ''}${sel !== focus ? '<button data-do="focus">Show relations from here</button>' : ''}<button data-do="copy">Copy link to this person</button></div>`;
 }
 const pc = v => v >= .9995 ? '100%' : (Math.round(v * 1000) / 10) + '%';
 const frac = v => ({ 1: 'only', .5: '½', .25: '¼', .75: '¾', .125: '⅛', .375: '⅜', .625: '⅝', .875: '⅞' })[v] || Math.round(v * 1000) / 10 + '%';
@@ -640,10 +653,14 @@ document.addEventListener('click', e => {
     if (follow) { const n = lineage(sel).who.size; toast(`Following ${P()[sel].name.split(' ')[0]}'s line \u2014 ${n.toLocaleString()} ${n === 1 ? 'person' : 'people'}. Everyone else is faded.`); }
     paint(true); panel();
   }
-  else if (d.do === 'only') {
-    onlyLine = !onlyLine; lastFit = true; draw(); fit(true);
+  else if (d.do === 'only' || d.do === 'up') {
+    const wantUpOnly = d.do === 'up';
+    // pressing the other of the two swaps straight to it rather than putting everyone back first
+    onlyLine = !(onlyLine && upOnly === wantUpOnly);
+    upOnly = onlyLine && wantUpOnly;
+    lastFit = true; draw(); fit(true);
     if (onlyLine && zoom < .5) { setZoom(.62); center(sel); }
-    if (onlyLine) { const n = Object.keys(VP).length; toast(`${n.toLocaleString()} ${n === 1 ? 'person' : 'people'} on the chart \u2014 ${P()[sel].name.split(' ')[0]}'s line. Press \u201cPut everyone back\u201d to return.`); }
+    if (onlyLine) { const n = Object.keys(VP).length; toast(`${n.toLocaleString()} ${n === 1 ? 'person' : 'people'} on the chart \u2014 ${upOnly ? 'who ' + P()[sel].name.split(' ')[0] + ' came from' : P()[sel].name.split(' ')[0] + "'s line"}. Press \u201cPut everyone back\u201d to return.`); }
   }
   else if (d.do === 'focus') { focus = sel; store.set('focus', focus); draw(); }
   else if (d.do === 'copy') copyLink();
@@ -689,7 +706,7 @@ function miniPaint() {
   const at = x => Math.max(0, Math.min(w, x / L.w * w));
   // the people of the line being followed, so you can see where it runs
   if (follow && sel) { g.fillStyle = '#4ad6a8';
-    for (const id of lineage(sel).who) if (L.pos[id]) g.fillRect(at(L.pos[id].x) - .5, 0, 1.5, h); }
+    for (const id of lineage(sel, upOnly).who) if (L.pos[id]) g.fillRect(at(L.pos[id].x) - .5, 0, 1.5, h); }
   if (sel && L.pos[sel]) { g.fillStyle = '#ff5d8f'; g.fillRect(at(L.pos[sel].x) - 1.5, 0, 3, h); }
   const x0 = at((st.scrollLeft - sz.offsetLeft) / zoom), x1 = at((st.scrollLeft - sz.offsetLeft + st.clientWidth) / zoom);
   g.fillStyle = '#ffffff26'; g.fillRect(x0, 0, Math.max(2, x1 - x0), h);
@@ -849,7 +866,7 @@ $('find').addEventListener('keydown', e => {
 // Walking the tree with the keyboard: up to a parent, down to a child, left and right along the
 // row of brothers and sisters. Only when the focus is not in a field, so typing is never hijacked.
 addEventListener('keydown', e => {
-  if (e.key === 'Escape' && sel) { const had = onlyLine; follow = onlyLine = false; sel = null; draw(); if (had) fit(true); return; }
+  if (e.key === 'Escape' && sel) { const had = onlyLine; follow = onlyLine = upOnly = false; sel = null; draw(); if (had) fit(true); return; }
   if (!P() || !sel || e.metaKey || e.ctrlKey || e.altKey) return;
   const t = e.target, tag = t && t.tagName;
   if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || (t && t.isContentEditable)) return;
