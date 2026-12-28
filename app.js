@@ -110,7 +110,7 @@ function sideCalc() {
     const got = ps.map(blood), own = new Map(), q = [];
     got.forEach((g, i) => g.forEach(x => { if (got[1 - i].has(x)) shared.add(x); else { own.set(x, i); q.push(x); } }));
     // The couple's own descendants belong to both sides, and so do the people they married. Those
-    // spouses' families do not: Jaqueline is on Kim's chart as her brother's wife, her parents are not.
+    // spouses' families do not: Jacqueline is on Kim's chart as her brother's wife, her parents are not.
     for (const x of [...shared]) for (const pr of Tree.partnersOf(P(), F(), x)) if (P()[pr.id] && !own.has(pr.id)) shared.add(pr.id);
     // a family that married into one side, or a sibling with no parents recorded, joins that side
     const near = id => { const o = Tree.parentsOf(P(), F(), id), fid = P()[id].parents;
@@ -1068,7 +1068,7 @@ $('names-top').addEventListener('click', e => { const b = e.target.closest('butt
 // shared site each close relative has an address of their own (window.SHARE, made by share.js), and the address
 // follows whoever relations are shown from.
 const PAGES = /^http/.test(location.protocol) && window.SHARE || {}, HOME = PAGES.home, slugNow = () => decodeURIComponent(location.pathname.slice(HOME ? new URL(HOME).pathname.length : 0)).split('/')[0];
-const fromPath = () => { const s = HOME && slugNow(); return s && Object.keys(PAGES.of).find(i => PAGES.of[i] === s) || null; };
+const fromPath = () => { const s = HOME && slugNow(); return s && (PAGES.was?.[s] || Object.keys(PAGES.of).find(i => PAGES.of[i] === s)) || null; };
 let linkRead = false;
 // Records arrive in several documents, so a person named in the link may not be loaded on the first draw.
 // Returns true once there is nothing left to wait for.
@@ -1456,7 +1456,7 @@ const go = (id, t) => `<button class="name" data-show="${esc(id)}">${esc(t || P(
 const xBtn = (what, t, on) => `<button data-x="${what}"${on === undefined ? '' : ` aria-pressed="${on}"`}>${esc(t)}</button>`;
 
 // Everyone in the chosen person's own lines, whichever side buttons are on. It is the same rule the
-// chart follows, so Kim's album and Kim's dates never fill up with Jaqueline's relatives.
+// chart follows, so Kim's album and Kim's dates never fill up with Jacqueline's relatives.
 function kinSet() {
   const { list, shared } = sideCalc(); if (list.length !== 2) return null;
   const s = new Set([focus, ...shared]); list.forEach(x => { s.add(x.id); x.set.forEach(i => s.add(i)); }); return s;
