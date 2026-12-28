@@ -1010,8 +1010,8 @@ let seenW = 0; const ro = new ResizeObserver(() => { const w = st.clientWidth; i
 // ---------- Explore: things to do with the tree besides the chart
 // One section under the chart with a row of tabs. Only the open tab is ever worked out, and every
 // tab answers for whoever "Show relations to" names, the same person the side buttons answer for.
-const TABS = { me: 'Which one are you?', kin: 'How are we related?', day: 'On this day', sea: 'Who crossed the ocean', album: 'Photo album', best: 'Family records', sheet: 'Picture to text' };
-const X = { tab: 'me', a: null, b: null, day: null, kind: 'people', all: false, who: null, key: '', blob: null };
+const TABS = { kin: 'How are we related?', day: 'On this day', sea: 'Who crossed the ocean', album: 'Photo album', best: 'Family records', sheet: 'Picture to text' };
+const X = { tab: 'kin', a: null, b: null, day: null, kind: 'people', all: false, who: null, key: '', blob: null };
 const first = i => P()[i].name.replace(/^(sir|lady|lord|dr\.?|rev\.?)\s+/i, '').split(' ')[0];
 const whose = i => `${first(i)}'s`;
 const go = (id, t) => `<button class="name" data-show="${esc(id)}">${esc(t || P()[id].name)}</button>`;
@@ -1069,20 +1069,6 @@ const FROM = [[/alsace|bas-rhin|haut-rhin|elsass/i, 'Alsace'], [/german|bavaria|
 const shaky = path => path.some(i => P()[i] && (P()[i].unproven || P()[i].doubt || /not verified|unverified/i.test(P()[i].notes || '')));
 
 const T = {
-  me() {
-    // the living family within a few steps of the person the tree starts from
-    const home = P()[D.meta.tree?.home] ? D.meta.tree.home : focus, at = new Map([[home, 0]]), q = [home];
-    for (let h = 0; h < q.length; h++) { const x = q[h], d = at.get(x); if (d > 5) continue;
-      const nx = [...Tree.parentsOf(P(), F(), x)]; for (const pr of Tree.partnersOf(P(), F(), x)) { if (P()[pr.id]) nx.push(pr.id); nx.push(...Tree.kidsOf(P(), pr.fid)); }
-      if (P()[x].parents) nx.push(...Tree.kidsOf(P(), P()[x].parents));
-      for (const y of nx) if (!at.has(y)) { at.set(y, d + 1); q.push(y); } }
-    // nobody is asked whether they are a person whose own children or partner were born long ago
-    const nowish = i => { const p = P()[i]; return mayLive(p) && / /.test(p.name) && !/^unnamed|unknown/i.test(p.name) && !Tree.partnersOf(P(), F(), i).some(pr => [pr.id, ...Tree.kidsOf(P(), pr.fid)].some(k => { const y = P()[k] && Tree.year(P()[k].born); return y && (k === pr.id ? y < 1915 : y < 1948); })); };
-    const all = q.filter(nowish), who = (X.all ? all : all.filter(i => at.get(i) < 4)).sort((a, b) => P()[a].name.localeCompare(P()[b].name));
-    return `<p>Pick yourself and the whole page changes to your family: the chart, the relationships on every card, and everything in these tabs. Right now it is showing ${esc(whose(focus))}.</p>
-    <div class="chips">${who.map(i => `<button data-me="${esc(i)}" aria-pressed="${i === focus}">${esc(P()[i].name)}</button>`).join('')}${all.length > who.length ? xBtn('more', `Show ${all.length - who.length} more`) : ''}</div>
-    <p class="fine">Not listed? Type a name into “Show relations to” above the chart. Anyone on the tree works.</p>`;
-  },
   kin() {
     const a = P()[X.a] ? X.a : focus, b = P()[X.b] ? X.b : null;
     let out = '<p class="fine">Choose the second person to see how they connect.</p>';
@@ -1187,6 +1173,7 @@ function explore(force) {
   if (!P() || !P()[focus] || !X.seen) return;
   const key = `${X.tab}|${focus}|${Object.keys(P()).length}|${X.all}|${X.kind}|${X.a}|${X.b}|${X.day && X.day.toDateString()}|${X.tab === 'sheet' ? X.who || sel : ''}`;
   if (!force && key === X.key) return; X.key = key;
+  $('xwho').innerHTML = `Showing <b>${esc(P()[focus].name)}'s</b> family. ${xBtn('who', 'Change person')}`;
   $('xtabs').innerHTML = Object.entries(TABS).map(([k, t]) => `<button role="tab" id="xt-${k}" aria-controls="xbody" aria-selected="${k === X.tab}" data-tab="${k}">${t}</button>`).join('');
   $('xbody').setAttribute('aria-labelledby', 'xt-' + X.tab); $('xbody').innerHTML = T[X.tab]();
   const wire = (inp, list, take) => { const pk = picker($(inp), $(list), take, 12), el = $(inp); let t = 0;
@@ -1201,7 +1188,7 @@ function openTab(t) { X.tab = t; X.all = false; X.seen = true; explore(); }
 $('explore').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !P()) return; const d = b.dataset;
   if (d.tab) openTab(d.tab);
-  else if (d.me) { view = 'near'; store.set('view', view); sel = d.me; setFocus(d.me); toChart(); toast(`This is now ${P()[d.me].name.split(' ')[0]}'s tree. Copy the link on the card to come back to it.`); }
+  else if (d.x === 'who') { scrollTo(0, 0); if (onPhone()) showTools(true); $('focusq').focus({ preventScroll: true }); $('focusq').select(); }
   else if (d.show) { pick(d.show, true); toChart(); }
   else if (d.x === 'more') { X.all = true; explore(); }
   else if (d.x?.startsWith('kind-')) { X.kind = d.x.slice(5); X.all = false; explore(); }
