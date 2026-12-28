@@ -300,6 +300,49 @@ function lineage(id, upOnly) {
   return { who, fam };
 }
 
+// ---------- how much of someone's pedigree is actually known
+// Nicholas kept asking whether he should be nearer half traced. The percentages on a card answer
+// that for the whole line at once, which hides where the holes are. Counted generation by
+// generation it is stark: his parents and grandparents are complete, six of his eight
+// great-grandparents are known, and both of the missing two are the parents of one man, John
+// Meyer. Every empty slot in his first four generations hangs under that one gap.
+const GENNAME = ['Parents', 'Grandparents', 'Great-grandparents', '2\u00d7 great-grandparents',
+  '3\u00d7 great-grandparents', '4\u00d7 great-grandparents', '5\u00d7 great-grandparents',
+  '6\u00d7 great-grandparents', '7\u00d7 great-grandparents', '8\u00d7 great-grandparents'];
+function pedigree(id) {
+  const rows = [], stops = [];
+  let cur = [id];
+  for (let g = 0; g < GENNAME.length && cur.some(Boolean); g++) {
+    const nxt = [];
+    for (const i of cur) {
+      const f = i ? F()[P()[i] && P()[i].parents] : null;
+      // Somebody on the chart with nobody above them is where a line stops, and saying who they
+      // are is far more use than saying how many slots are empty. They stand in the row this
+      // pass is reading FROM, which is one nearer than the row it is filling: John Meyer has no
+      // parents, and he is Nicholas's grandfather, not his great-grandfather.
+      if (i && !f && g) stops.push({ id: i, g: g - 1 });
+      for (const w of ['a', 'b']) { const x = f && f[w]; nxt.push(x && P()[x] ? x : null); }
+    }
+    rows.push(nxt); cur = nxt;
+  }
+  return { rows, stops };
+}
+function pedigreeHtml(id) {
+  const { rows, stops } = pedigree(id);
+  if (!rows.length || !rows[0].some(Boolean)) return '';
+  const lines = rows.map((r, g) => {
+    const k = r.filter(Boolean).length, n = 2 ** (g + 1);
+    return `<span><i>${GENNAME[g]}</i><b>${k} of ${n}</b><u style="--f:${(k / n * 100).toFixed(1)}%"></u></span>`;
+  }).join('');
+  // the nearest places the line runs out, which are the ones worth chasing
+  const near = stops.filter(x => x.g <= 3).sort((a, b) => a.g - b.g).slice(0, 6);
+  const nm1 = g => GENNAME[g].toLowerCase().replace(/parents$/, 'parent');
+  const say = near.length
+    ? `<small class="aside">The line stops at ${near.map(x => `${esc(P()[x.id].name)} (${nm1(x.g)})`).join(', ')}.</small>`
+    : '';
+  return `<div class="ped"><small>How far back the line is known</small><div class="pedrows">${lines}</div>${say}</div>`;
+}
+
 function paint(force) {
   if (!L || !P()) return;
   const r = seenRect(), detail = zoom >= DETAIL, grid = 240;
@@ -369,7 +412,8 @@ function paint(force) {
       // only a user-entered tree, so the claim is not proven.
       const star = p.fame ? `<u class="fame${/NOT PROVEN/.test(p.fame) ? ' iffy' : ''}" title="${esc(p.fame.slice(0, 120))}">\u2605</u>` : '';
       // a card that says a woman bore a child at nine should not read as plain fact
-      const flag = p.doubt ? `<u class="flag" title="${esc(p.doubt.slice(0, 140))}">!</u>` : '';
+      const flag = p.doubt ? `<u class="flag" title="${esc(p.doubt.slice(0, 140))}">!</u>`
+        : p.maybesame ? `<u class="flag" title="${esc(p.maybesame.slice(0, 140))}">?</u>` : '';
       cards += `<button class="card${okPic(im) ? ' pic' : ''}${id === sel ? ' on' : ''}${hits.has(id) ? ' hit' : ''}${dim && !lit.has(id) ? ' dim' : ''}" data-id="${esc(id)}" style="left:${q.x - 88}px;top:${q.y}px"><i style='background-image:${swatch(Tree.weave(P(), F(), id))}'></i>${okPic(im) ? `<img src="${im.src}" alt="">` : ''}${mark}${star}${flag}<b>${esc(p.name)}</b><span>${esc(relText(id))}</span><span>${esc(dates(p))}</span><span>${p.birthplace ? esc(town(p.birthplace)) : ''}</span></button>`;
     }
   } else {
@@ -529,7 +573,9 @@ function panel() {
   <div class="mix">${mix.map(([n, v]) => `<span style="--c:${dye(n)}">${n ? esc(n) : 'Unknown surname'} ${frac(v)}</span>`).join('')}</div>
   <div class="lands"><small>Where the lines go back to</small><p>${land.map(([n, v]) => `<span>${esc(n)} <b>${pc(v)}</b></span>`).join('')}</p>${land.some(([n]) => n === 'Alsace (France)') ? '<small class="aside">The Alsace villages are on the German border and their families were German-speaking.</small>' : ''}</div>
   <dl>${row('Birth surname', p.birthSurname)}${row('Born', [p.born, p.birthplace].filter(Boolean).join('\n'))}${p.died || p.deathplace ? row('Died', [p.died + (age(p.born, p.died) !== null ? ` (aged ${age(p.born, p.died)})` : ''), p.deathplace].filter(Boolean).join('\n')) : ''}${p.buried ? row('Buried', p.buried) : ''}${p.work ? row('Work', p.work) : ''}</dl>${p.doubt ? `<div class="doubtline"><b>These dates do not add up</b>${esc(p.doubt)}</div>` : ''}
+${p.maybesame ? `<div class="doubtline"><b>This may be the same person as another on the tree</b>${esc(p.maybesame)}</div>` : ''}
 ${p.fame ? `<div class="fameline${/NOT PROVEN/.test(p.fame) ? ' iffy' : ''}"><b>\u2605 ${/NOT PROVEN/.test(p.fame) ? 'A name from history, not proven' : 'A name from history'}</b>${esc(p.fame.replace(' NOT PROVEN: this person is reached only through a user-entered tree.', ''))}${/NOT PROVEN/.test(p.fame) ? '<em>Reached only through a user-entered tree, so treat it as a lead.</em>' : ''}</div>` : ''}${p.notes ? `<div class="story">${esc(p.notes)}</div>` : ''}${pics.map(x => `<figure class="k-${esc(x.kind || '')}"><img src="${x.src}" alt="${esc(x.cap || p.name)}" loading="lazy"><figcaption>${esc(x.cap || '')}</figcaption></figure>`).join('')}
+  ${pedigreeHtml(sel)}
   ${pathHtml(path)}
   <div style="margin-top:12px">${facts ? `<p class="facts">${facts}</p>` : ''}${ps.length ? `<div class="kin"><small>Parents</small>${ps.map(link).join('')}</div>` : ''}
   ${pr.map(x => { const k = Tree.kidsOf(P(), x.fid), other = P()[x.id]; return `<div class="kin"><small>${other ? (x.f.status === 'divorced' ? 'Divorced from' : x.f.status === 'married' ? 'Married to' : 'Partner') : 'Children'}${x.f.date || x.f.place ? ` (married ${esc([x.f.date, x.f.place].filter(Boolean).join(', '))})` : ''}</small>${other ? link(x.id) : ''}${k.length ? `${other ? '<small>Children</small>' : ''}${k.map(link).join('')}` : ''}</div>`; }).join('')}
