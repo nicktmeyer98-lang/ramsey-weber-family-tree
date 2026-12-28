@@ -426,7 +426,7 @@ function draw() {
   setZoom(zoom);
   if (!opened) { opened = true; if (!sel && matchMedia('(min-width:1000px)').matches) sel = focus; fit(); }
   paint(true);
-  writeLink(); gens(); tightRail(); headline(); sideBtns();
+  writeLink(); gens(); miniPaint(); tightRail(); headline(); sideBtns();
   $('genbtn').setAttribute('aria-pressed', String(store.get('gens') !== 'off'));
   panel(); lists();
 }
@@ -651,6 +651,62 @@ document.addEventListener('click', e => {
   else if (t.id === 'shut') { if (follow) { $('panel').hidden = true; $('main').classList.add('solo'); } else { sel = null; draw(); } }
 });
 document.addEventListener('change', e => { const k = e.target.dataset?.q; if (k) save([['questions', k, { ...D.questions[k], done: e.target.checked }]], e.target.checked ? 'Marked as answered' : 'Marked as open'); });
+// ---------- the strip across the top: the whole chart at a glance
+// Everyone cannot be made to fit; the widest generation holds 2,447 people and 2,447 cards is
+// most of the chart's width on its own. What can be done is to show the whole of it at once --
+// where people stand, where the empty stretches are, which part you are looking at, and where
+// the person you picked is -- and let you go straight there.
+let miniShot = null, miniFor = '';
+function miniBuild() {
+  const cv = $('mini'); if (!L || !cv.clientWidth) return;
+  const w = cv.clientWidth | 0, dpr = Math.min(2, devicePixelRatio || 1), h = cv.clientHeight | 0;
+  const key = `${layoutSig}|${w}|${h}`; if (key === miniFor && miniShot) return;
+  miniFor = key;
+  cv.width = w * dpr; cv.height = h * dpr;
+  const bins = new Float64Array(w);
+  for (const id in L.pos) { const k = L.pos[id].x / L.w * w | 0; if (k >= 0 && k < w) bins[k]++; }
+  let top = 0; for (let i = 0; i < w; i++) if (bins[i] > top) top = bins[i];
+  const off = document.createElement('canvas'); off.width = w * dpr; off.height = h * dpr;
+  const g = off.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = '#1d0b19'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < w; i++) {
+    if (!bins[i]) continue;
+    // a column with one person in it still has to be visible, so the scale is a square root
+    const v = Math.sqrt(bins[i] / top), bh = Math.max(2, v * (h - 4));
+    g.fillStyle = `rgba(255,201,60,${(.35 + v * .65).toFixed(3)})`;
+    g.fillRect(i, h - 2 - bh, 1, bh);
+  }
+  miniShot = off;
+}
+function miniPaint() {
+  const cv = $('mini'), st = $('stage'), sz = $('size');
+  if (!L || !cv.clientWidth) return;
+  miniBuild(); if (!miniShot) return;
+  const w = cv.clientWidth | 0, h = cv.clientHeight | 0, dpr = Math.min(2, devicePixelRatio || 1);
+  const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, cv.width, cv.height); g.drawImage(miniShot, 0, 0);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const at = x => Math.max(0, Math.min(w, x / L.w * w));
+  // the people of the line being followed, so you can see where it runs
+  if (follow && sel) { g.fillStyle = '#4ad6a8';
+    for (const id of lineage(sel).who) if (L.pos[id]) g.fillRect(at(L.pos[id].x) - .5, 0, 1.5, h); }
+  if (sel && L.pos[sel]) { g.fillStyle = '#ff5d8f'; g.fillRect(at(L.pos[sel].x) - 1.5, 0, 3, h); }
+  const x0 = at((st.scrollLeft - sz.offsetLeft) / zoom), x1 = at((st.scrollLeft - sz.offsetLeft + st.clientWidth) / zoom);
+  g.fillStyle = '#ffffff26'; g.fillRect(x0, 0, Math.max(2, x1 - x0), h);
+  g.strokeStyle = '#fff'; g.lineWidth = 1.5;
+  g.strokeRect(x0 + .75, .75, Math.max(2, x1 - x0) - 1.5, h - 1.5);
+}
+{ const cv = $('mini'); let dragging = false;
+  const go = e => { if (!L) return; const b = cv.getBoundingClientRect();
+    const f = Math.max(0, Math.min(1, (e.clientX - b.left) / b.width));
+    const st = $('stage');
+    st.scrollLeft = f * L.w * zoom - st.clientWidth / 2 + $('size').offsetLeft; miniPaint(); };
+  cv.addEventListener('pointerdown', e => { dragging = true; cv.setPointerCapture(e.pointerId); go(e); });
+  cv.addEventListener('pointermove', e => { if (dragging) go(e); });
+  addEventListener('pointerup', () => dragging = false);
+  addEventListener('resize', () => { miniFor = ''; miniPaint(); });
+}
+
 // Who you picked can end up a long way off screen on a chart this wide, with nothing to say
 // which direction they lie in. This offers the way back, and only shows itself when it is needed.
 function backBtn() {
@@ -670,7 +726,7 @@ function backBtn() {
   b.setAttribute('aria-label', 'Go back to ' + nm);
 }
 $('back').onclick = () => { if (sel) { if (zoom < .6) setZoom(.8); center(sel); backBtn(); } };
-{ let t = 0; $('stage').addEventListener('scroll', () => { cancelAnimationFrame(t); t = requestAnimationFrame(backBtn); }, { passive: true }); }
+{ let t = 0; $('stage').addEventListener('scroll', () => { cancelAnimationFrame(t); t = requestAnimationFrame(() => { backBtn(); miniPaint(); }); }, { passive: true }); }
 
 // The bar at the top of a card was only a picture of a handle. On a phone it works now: drag it
 // up, or tap it, to read the whole card, and drag it down to put the card away.

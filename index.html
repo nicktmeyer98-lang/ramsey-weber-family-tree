@@ -42,14 +42,20 @@ main{background:var(--plum)}
 .card.hit{outline:3px solid #fff;outline-offset:3px}
 #world em{position:absolute;font:500 13px Figtree,sans-serif;color:#fff;transform:translate(-50%,-100%);white-space:nowrap}
 #world em.joined{color:#efe4da;font:600 12px Figtree,sans-serif}
-#chart{display:flex;align-items:stretch;min-width:0;position:relative}
+#chart{display:flex;align-items:stretch;min-width:0;position:relative;padding-top:26px}
+@media(max-width:999px){#chart{padding-top:22px}}
 /* On a chart that runs to six hundred thousand pixels it is easy to scroll away from the person
    you picked and have no idea which way they went. This appears only once they are off screen. */
-#back{position:absolute;top:10px;right:12px;z-index:4;display:flex;align-items:center;gap:6px;max-width:min(62vw,280px);padding:9px 14px;border:0;border-radius:999px;background:#fff;color:#2a1025;font:600 14px/1.2 inherit;box-shadow:0 6px 20px #0008;cursor:pointer}
+/* The whole chart is six hundred thousand pixels across, because the widest generation holds
+   2,447 people and they have to stand somewhere. You cannot shrink that, but you can see it all
+   at once: this strip is the chart end to end, with a bar wherever people stand, the part you
+   are looking at boxed, and the person you picked marked. Tap or drag it to go there. */
+#mini{position:absolute;left:0;right:0;top:0;height:26px;width:100%;z-index:5;display:block;background:#1d0b19;border-bottom:1px solid #ffffff1f;cursor:crosshair;touch-action:none}
+#back{position:absolute;top:36px;right:12px;z-index:4;display:flex;align-items:center;gap:6px;max-width:min(62vw,280px);padding:9px 14px;border:0;border-radius:999px;background:#fff;color:#2a1025;font:600 14px/1.2 inherit;box-shadow:0 6px 20px #0008;cursor:pointer}
 #back:hover{background:#ffe9f4}
 #back b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #back i{font-style:normal;opacity:.6;font-weight:400}
-@media(max-width:999px){#back{top:8px;right:8px;padding:10px 14px;font-size:14px}}#chart #stage{flex:1 1 auto;min-width:0}#gens{position:relative;flex:0 0 112px;overflow:hidden;pointer-events:none;background:#2a1226}
+@media(max-width:999px){#back{top:32px;right:8px;padding:10px 14px;font-size:14px}#mini{height:22px}}#chart #stage{flex:1 1 auto;min-width:0}#gens{position:relative;flex:0 0 112px;overflow:hidden;pointer-events:none;background:#2a1226}
 #gens b{position:absolute;left:0;right:6px;transform:translateY(-50%);padding:4px 8px 4px 10px;border-radius:0 7px 7px 0;background:#1d0b19e6;color:#fff;font:600 12px Figtree,sans-serif;line-height:1.2;box-shadow:0 2px 0 #0003;overflow-wrap:break-word;hyphens:none}
 #gens b i{display:block;font:400 11px Figtree,sans-serif;opacity:.68;font-style:normal}
 #gens b em{display:block;font-style:normal}
@@ -100,7 +106,10 @@ td{vertical-align:top}.nm{border:0;padding:4px 0;min-height:0;display:block;text
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:40px}
 .log{display:grid;margin-top:18px}.log div{border-top:1px solid var(--line);padding:12px 0}.log b{display:block}
 ol{padding-left:22px;margin:18px 0 0}ol li{padding:6px 0 6px 4px}
-#toast{position:fixed;z-index:20;left:50%;bottom:20px;transform:translateX(-50%);background:#ffc93c;color:#2a1025;border-radius:6px;padding:8px 14px;display:flex;gap:14px;align-items:center;width:max-content;max-width:calc(100vw - 24px);font-weight:600}
+/* The message sat at the foot of the screen, right on top of the open card -- and when it said
+   "Press Put everyone back to return" it was covering that very button. It sits under the header
+   now, clear of the card and of anything it asks you to press. */
+#toast{position:absolute;z-index:20;left:50%;top:36px;transform:translateX(-50%);background:#ffc93c;color:#2a1025;border-radius:6px;padding:8px 14px;display:flex;gap:14px;align-items:center;width:max-content;max-width:calc(100vw - 24px);font-weight:600}
 @media(max-width:600px){.bars div{grid-template-columns:112px minmax(0,1fr) 62px;font-size:15px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td:empty{display:none}.stack td[data-l]::before{content:attr(data-l);display:block;font-size:14px;color:var(--soft)}.zoom{margin-left:0}.tools label{flex:1 1 140px}}
 @media(max-width:700px){#stage{height:clamp(420px,76vh,760px)}header .wrap{padding-block:14px 8px;gap:6px 18px}h1{font-size:30px;line-height:1.1}#count{font-size:15px}.tools{gap:7px;padding-bottom:10px}.tools label{font-size:13px;gap:2px}#gens{flex-basis:74px}#gens b u{display:none}.zoom{gap:5px}.zoom button{padding:6px 9px}}
 #opts{display:none;border-color:#ffffff8c;background:#ffffff1a;color:#fff;align-items:center;gap:7px;white-space:nowrap}
@@ -232,13 +241,12 @@ aside .grab{display:none}
 <div class="zoom"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="fit">Fit</button><button id="genbtn" aria-pressed="true">Generations</button><span id="sides"></span></div>
 <p id="hint">Tip: click anyone, then use <kbd>↑</kbd> for a parent, <kbd>↓</kbd> for a child, <kbd>←</kbd><kbd>→</kbd> for brothers and sisters, <kbd>Esc</kbd> to close. A mark in the corner of a card means a photograph or a story.</p>
 </div>
-<main id="main" class="solo"><div id="chart"><button id="back" hidden></button><div id="gens" aria-hidden="true"></div><div id="stage" tabindex="0" aria-label="Family tree chart, scroll or drag to move"><div id="size"><div id="world"></div></div><div id="note" role="status">Opening the tree…</div><div id="far" hidden aria-live="polite"></div></div></div>
+<main id="main" class="solo"><div id="chart"><canvas id="mini" title="Where everyone stands across the whole chart. Tap or drag to go there."></canvas><button id="back" hidden></button><div id="toast" role="status" hidden><span></span></div><div id="gens" aria-hidden="true"></div><div id="stage" tabindex="0" aria-label="Family tree chart, scroll or drag to move"><div id="size"><div id="world"></div></div><div id="note" role="status">Opening the tree…</div><div id="far" hidden aria-live="polite"></div></div></div>
 <aside id="panel" hidden aria-label="Selected person"></aside></main>
 
 <section><div class="wrap"><h2>What the surnames mean</h2><p class="lead">A surname's origin says nothing certain about your own line. It only shows where the name began.</p><div class="names" id="names"></div></div></section>
 
 <section class="tint"><div class="wrap"><h2>Take the tree elsewhere</h2><p class="lead">GEDCOM is the format that genealogy sites import. Save the text into a file ending in .ged before you upload it.</p><div class="acts"><button id="copyged">Copy GEDCOM</button><button id="saveged" hidden>Save as text file</button></div></div></section>
 
-<div id="toast" role="status" hidden><span></span></div>
-<script src="tree-data.js?v=70afebc4"></script><script src="offline.js?v=a4374c62"></script><script src="layout.js?v=ae056c1d"></script><script src="app.js?v=a40c1e10"></script>
+<script src="tree-data.js?v=70afebc4"></script><script src="offline.js?v=a4374c62"></script><script src="layout.js?v=b011130b"></script><script src="app.js?v=640aec0e"></script>
 </body></html>
