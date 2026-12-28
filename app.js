@@ -14,7 +14,16 @@ const NOTOP = '#efe4da';
 function dye(n) {
   if (!n) return UNDYED;
   const known = Object.values(D.names).find(x => x.name === n); if (known && known.thread >= 0) return DYES[known.thread % DYES.length];
-  if (dyed.p !== D.people || dyed.n !== D.names) { const on = new Set(Object.values(D.names).map(k => k.name)); Object.assign(dyed, { p: D.people, n: D.names, at: Object.fromEntries([...new Set(Object.values(D.people).map(p => p.birthSurname).filter(x => x && !on.has(x)))].sort().map((x, i) => [x, i])) }); }
+  if (dyed.p !== D.people || dyed.n !== D.names) { const on = new Set(Object.values(D.names).map(k => k.name)); Object.assign(dyed, { p: D.people, n: D.names, at: Object.fromEntries([...new Set(Object.values(D.people).map(p => p.birthSurname).filter(x => x && !on.has(x)))].sort().map((x, i) => [x, i])) });
+    // surnames close to home are dealt the unused colours first, so no two of them match
+    const free = DYES.map((_, i) => i).filter(i => !Object.values(D.names).some(k => k.thread === i)), first = dyed.first = {};
+    let gen = [(D.meta.tree || {}).home].filter(i => D.people[i]);
+    for (let step = 0; step < 7 && free.length; step++) {
+      for (const i of gen) { const b = D.people[i].birthSurname; if (b && !on.has(b) && !(b in first) && free.length) first[b] = free.shift(); }
+      gen = gen.flatMap(i => Tree.parentsOf(D.people, D.families, i));
+    }
+  }
+  if (dyed.first && n in dyed.first) return DYES[dyed.first[n]];
   return DYES[(Object.keys(D.names).length + (dyed.at[n] ?? 0)) % DYES.length];
 }
 const cloth = {};
@@ -102,6 +111,13 @@ function hiddenSide() {
   }
   hideCache = { k: key, v: off }; return off;
 }
+// What the widest view holds, in words. It said "Everyone (100)" on Kim's chart, which read as
+// though the chart had not been narrowed to her family at all.
+function wholeName() {
+  const ss = sideSets(); if (ss.length !== 2) return 'Everyone';
+  const who = P()[focus].name.split(' ')[0], on = ss.filter(sd => !sideOff(sd.id));
+  return on.length === 2 ? `All of ${who}'s family` : on.length ? `All of ${on[0].name}'s side` : `Just ${who}'s household`;
+}
 function sideBtns() {
   const el = $('sides'), ss = sideSets();
   el.innerHTML = ss.length === 2 ? ss.map(sd => `<button data-side="${esc(sd.id)}" aria-pressed="${!sideOff(sd.id)}" title="${sd.set.size} people">${esc(sd.name)}'s side</button>`).join('') : '';
@@ -124,14 +140,9 @@ function visible(v = view) {
   Tree.partnersOf(P(), F(), focus).forEach(x => { add(x.id); Tree.kidsOf(P(), x.fid).forEach(add); });
   return cut(Object.fromEntries(Object.entries(P()).filter(([i]) => keep.has(i))));
 }
-// The heading names the two strongest surname lines of whoever relations are shown from, so it
-// reads as that person's tree. Shares are tied often -- Nicholas has six lines at an eighth each
-// -- so a tie goes to the surname more of the tree carries, which puts the larger family first.
-// The browser tab and the page's own title are left alone, or links would stop making sense.
-// Shares tie often -- Nicholas has six lines at an eighth each -- so a tie goes to the surname
-// whose nearest ancestor is closest: his mother was born a Weber, his grandmother a Ramsey, so
-// Weber comes first. Breaking the tie on how many people carry the name was wrong, because
-// importing six thousand Ramseys then renamed his tree.
+// The heading is the birth surnames of the parents of whoever relations are shown from, father's
+// first. Without both of those it is the two strongest surname lines, and since shares often tie,
+// a tie goes to the surname whose nearest ancestor is closest.
 let nearSur = null, nearFor = '';
 function surnameNear(n) {
   if (nearFor !== focus) {
@@ -148,6 +159,8 @@ function surnameNear(n) {
 }
 function treeName() {
   if (!P()[focus]) return '';
+  const own = Tree.parentsOf(P(), F(), focus).map(i => P()[i]).sort((a, b) => /^m/i.test(b.sex) - /^m/i.test(a.sex)).map(p => p.birthSurname);
+  if (own.length === 2 && own[0] && own[1]) return (own[0] === own[1] ? own[0] : own.join(' ')) + ' family tree';
   const mix = Object.entries(Tree.weave(P(), F(), focus)).filter(([n, v]) => n && v > .001)
     .sort((a, b) => b[1] - a[1] || surnameNear(a[0]) - surnameNear(b[0]));
   const two = mix.slice(0, 2).map(x => x[0]);
@@ -157,7 +170,7 @@ function headline() {
   const h = document.querySelector('h1'); if (!h) return;
   const n = treeName(); if (!n) return;
   h.textContent = n;
-  h.title = `Named for the two strongest surname lines of ${P()[focus].name}`;
+  h.title = `Named for the family of ${P()[focus].name}`;
 }
 
 // ---------- generations
@@ -207,7 +220,7 @@ function gens() {
   el.innerHTML = Array.from({ length: L.rows }, (_, i) => {
     const b = born[i].slice().sort((m, n) => m - n), k = count[i];
     const m = mine[i].slice().sort((x, y) => x - y);
-    let when = '', also = '', name = genName(here - i, first), off = false;
+    let when = '', also = '', name = genName(here - i, first);
     if (m.length) {
       const lo = m[0], hi = m[m.length - 1];
       when = hi - lo > 25 ? `born ${dec(lo)}s to ${dec(hi)}s` : `born about ${dec(m[m.length >> 1])}s`;
@@ -216,12 +229,11 @@ function gens() {
         if (dec(blo) !== dec(lo) || dec(bhi) !== dec(hi)) also = `others here born ${dec(blo)}s to ${dec(bhi)}s`;
       }
     } else if (b.length) {
-      // nobody of this line is dated at this depth, so the row can only speak for itself
-      off = true;
-      const lo = b[Math.floor(b.length * .1)], hi = b[Math.floor(b.length * .9)];
-      name = hi - lo > 45 ? `Born ${dec(lo)}s to ${dec(hi)}s` : `Born about ${dec(b[b.length >> 1])}s`;
+      // nobody of this line is dated at this depth, so the dates are only of the others in the row
+      const lo = dec(b[Math.floor(b.length * .1)]), hi = dec(b[Math.floor(b.length * .9)]);
+      also = `others here born ${lo === hi ? `about ${lo}s` : `${lo}s to ${hi}s`}`;
     }
-    return `<b data-y="${ROWY(i) + Tree.H / 2}" role="button" tabindex="0" title="Go to this generation"><em>${esc(name)}</em><i>${k.toLocaleString()} ${k === 1 ? 'person' : 'people'}</i>${when ? `<u>${when}</u>` : ''}${also ? `<u class="aside">${esc(also)}</u>` : ''}${off ? `<u class="aside">${esc(genName(here - i, first).replace(/'? generation$/, ''))} by the chart</u>` : ''}</b>`;
+    return `<b data-y="${ROWY(i) + Tree.H / 2}" role="button" tabindex="0" title="Go to this generation"><em>${esc(name)}</em><i>${k.toLocaleString()} ${k === 1 ? 'person' : 'people'}</i>${when ? `<u>${when}</u>` : ''}${also ? `<u class="aside">${esc(also)}</u>` : ''}</b>`;
   }).join('');
   placeGens();
 }
@@ -428,6 +440,7 @@ function paint(force) {
       const star = p.fame ? `<u class="fame${/NOT PROVEN/.test(p.fame) ? ' iffy' : ''}" title="${esc(p.fame.slice(0, 120))}">\u2605</u>` : '';
       // a card that says a woman bore a child at nine should not read as plain fact
       const flag = p.doubt ? `<u class="flag" title="${esc(p.doubt.slice(0, 140))}">!</u>`
+        : p.unproven ? `<u class="flag" title="${esc(p.unproven.slice(0, 140))}">?</u>`
         : p.maybesame ? `<u class="flag" title="${esc(p.maybesame.slice(0, 140))}">?</u>` : '';
       cards += `<button class="card${okPic(im) ? ' pic' : ''}${id === sel ? ' on' : ''}${hits.has(id) ? ' hit' : ''}${dim && !lit.has(id) ? ' dim' : ''}" data-id="${esc(id)}" style="left:${q.x - 88}px;top:${q.y}px"><i style='background-image:${swatch(Tree.weave(P(), F(), id))}'></i>${okPic(im) ? `<img src="${im.src}" alt="">` : ''}${mark}${star}${flag}<b>${esc(p.name)}</b><span>${esc(relText(id))}</span><span>${esc(dates(p))}</span><span>${p.birthplace ? esc(town(p.birthplace)) : ''}</span></button>`;
     }
@@ -595,6 +608,7 @@ function panel() {
   <div class="mix">${mix.map(([n, v]) => `<span style="--c:${dye(n)}">${n ? esc(n) : 'Unknown surname'} ${frac(v)}</span>`).join('')}</div>
   <div class="lands"><small>Where the lines go back to</small><p>${land.map(([n, v]) => `<span>${esc(n)} <b>${pc(v)}</b></span>`).join('')}</p>${land.some(([n]) => n === 'Alsace (France)') ? '<small class="aside">The Alsace villages are on the German border and their families were German-speaking.</small>' : ''}</div>
   <dl>${row('Birth surname', p.birthSurname)}${row('Born', [p.born, p.birthplace].filter(Boolean).join('\n'))}${p.died || p.deathplace ? row('Died', [p.died + (age(p.born, p.died) !== null ? ` (aged ${age(p.born, p.died)})` : ''), p.deathplace].filter(Boolean).join('\n')) : ''}${p.buried ? row('Buried', p.buried) : ''}${p.work ? row('Work', p.work) : ''}</dl>${p.doubt ? `<div class="doubtline"><b>These dates do not add up</b>${esc(p.doubt)}</div>` : ''}
+${p.unproven ? `<div class="doubtline"><b>This link is not proven</b>${esc(p.unproven)}</div>` : ''}
 ${p.maybesame ? `<div class="doubtline"><b>This may be the same person as another on the tree</b>${esc(p.maybesame)}</div>` : ''}
 ${p.fame ? `<div class="fameline${/NOT PROVEN/.test(p.fame) ? ' iffy' : ''}"><b>\u2605 ${/NOT PROVEN/.test(p.fame) ? 'A name from history, not proven' : 'A name from history'}</b>${esc(p.fame.replace(' NOT PROVEN: this person is reached only through a user-entered tree.', ''))}${/NOT PROVEN/.test(p.fame) ? '<em>Reached only through a user-entered tree, so treat it as a lead.</em>' : ''}</div>` : ''}${p.notes ? `<div class="story">${esc(p.notes)}</div>` : ''}${pics.map(x => `<figure class="k-${esc(x.kind || '')}"><img src="${x.src}" alt="${esc(x.cap || p.name)}" loading="lazy"><figcaption>${esc(x.cap || '')}</figcaption></figure>`).join('')}
   ${pedigreeHtml(sel)}
@@ -613,7 +627,7 @@ let listSig = '';
 function lists() {
   const ids = Object.keys(P()), n = ids.length;
   const old = Math.min(...ids.map(i => Tree.year(P()[i].born) || 9999)), on = Object.keys(VP).length;
-  $('count').textContent = `${n.toLocaleString()} ${n === 1 ? 'person' : 'people'}${on < n ? `, ${on.toLocaleString()} shown` : ` across ${L.rows} generation${L.rows === 1 ? '' : 's'}`}${old < 9999 ? `, back to ${old}` : ''}`;
+  $('count').textContent = sideSets().length === 2 ? `Showing ${on.toLocaleString()} ${on === 1 ? 'person' : 'people'} from ${P()[focus].name.split(' ')[0]}'s family` : on < n ? `Showing ${on.toLocaleString()} of ${n.toLocaleString()} people` : `${n.toLocaleString()} people across ${L.rows} generations${old < 9999 ? `, back to ${old}` : ''}`;
 
   wirePickers();
   if (document.activeElement !== $('focusq')) $('focusq').value = P()[focus] ? P()[focus].name : '';
@@ -623,7 +637,7 @@ function lists() {
   const sig = `${n}|${focus}|${hiddenSide().size}`;
   if (listSig !== sig) {
     listSig = sig;
-    for (const o of $('view').options) { const k = Object.keys(visible(o.value)).length; o.textContent = `${o.dataset.t ??= o.textContent} (${k.toLocaleString()})`; }
+    for (const o of $('view').options) { const k = Object.keys(visible(o.value)).length; o.dataset.t ??= o.textContent; o.textContent = `${o.value === 'all' ? wholeName() : o.dataset.t} (${k.toLocaleString()})`; }
   }
   $('view').value = view;
   if (!$('names').firstChild) $('names').innerHTML = Object.values(D.names).sort((a, b) => a.order - b.order).map(x => `<div><i style='background-image:${swatch({ [x.name]: 1 }, 10)}'></i><h3>${esc(x.name)}</h3><strong>${esc(x.means)}</strong><p>${esc(x.text)}${/^https:\/\//.test(x.link) ? ` <a href="${esc(x.link)}">Source</a>` : ''}</p></div>`).join('');

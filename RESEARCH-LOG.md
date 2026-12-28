@@ -54,25 +54,23 @@ Every Irish fact on this tree before 28 December 2026 came from a FamilySearch d
 
 Record: https://civilrecords.irishgenealogy.ie/
 
-### The marriage found: 10 September 1901, Midleton
+### The marriage entry: Imogeela, 10 September 1901
 
-Within hours of the birth register, Nicholas searched the state index for O'Neill marriages in the Midleton district between 1885 and 1906. Ten came back and one is theirs: CHARLES ONEILL and HANNAH KELLEHER, 10 September 1901, group registration ID 2488700. The index gives only the date, the district and the names, so the fathers of the bride and groom are still unread, but they are no longer unfindable: they are in a known column on a known page of a known entry. The same ten results are a small census of O'Neills in one east Cork district in Charles's lifetime, and any brother or sister of his is among them. None has been attached to anything.
-
-Record: https://civilrecords.irishgenealogy.ie/
-
-### The wall came down: Imogeela, 10 September 1901
-
-The same evening he found the index entry, Nicholas opened it and sent the register page -- serial 09757474, page 315, marriage 128. Charles O'Neill, full age, bachelor, railway signal man, of Imogeela, son of JAMES O'NEILL, farmer. Hannah Kelleher, full age, spinster, shopkeeper's daughter, of Imogeela, daughter of CORNELIUS KELLEHER, shopkeeper, marked alive. Married by Father M. Ahern P.P. before Jeremiah Ahern and Mary Anne Sullivan. Two ancestors who were not on this tree that morning, both named by a civil record with the bride and groom present, and a correction worth as much as the additions: a downloaded tree had given Charles a father called John, and the register says James.
+Register page 315, marriage 128. Charles O'Neill, railway signalman, son of James O'Neill, farmer. Hannah Kelleher, daughter of Cornelius Kelleher, shopkeeper. Both fathers are marked alive. Married by M. Ahern, parish priest, with Jeremiah Ahern and Mary Anne Sullivan as witnesses. A downloaded tree had given Charles's father as John, who died in 1898.
 
 Record: https://civilrecords.irishgenealogy.ie/
 
 ### One census night, 31 March 1901
 
-Nicholas walked the National Archives down to the townland and found both households in the same list. House 18: Cornelious Kelleher 60, Bessie 52, Hannah 23, Lizzie 16, Norah Cashman 86. House 1: Charles ONeill 33, boarding with James Ahern 37 and Margret Ahern 36. The census was taken five months before the wedding, which is why it is worth so much -- it catches Hannah unmarried under her father's roof and Charles lodging across a village of 108 people. It gave Hannah a birth year, Cornelius a birth year, Charles a birth year, Hannah a sister, and Bessie, who had not existed on this tree at all. It also took the air out of one of this tree's own guesses: Jeremiah Ahern witnessing the wedding had been noted as a possible thread back to Katherine Ahern, and the census shows Charles simply lodged with Aherns and had a Jeremiah Ahern for a neighbour. A flatter explanation, and the right one.
+Mogeely had 108 people in 23 houses. House 18 held Cornelius Kelleher, 60, Bessie, 52, Hannah, 23, Lizzie, 16, and Norah Cashman, 86. House 1, the home of James and Margret Ahern, held a Charles O'Neill, 33. He and Hannah married five months later.
 
-### Form A, and a retraction
+Record: https://nationalarchives.ie/collections/search-the-census/
 
-The household return itself, read within the hour of the index. It confirmed two guesses and killed two claims this tree had made the same evening. Confirmed: Bessie is WIFE, Lizzie is DAUGHTER. Killed: Cornelius was no shopkeeper but an AGRICULTURAL LABOURER who could not read, and Hannah no shopkeeper's daughter but a DOMESTIC SERVANT -- both ranks were raised for the wedding five months later, which is among the commonest things in Irish marriage registers. So the P. O'Neill shop at Mogeely did not come down through the Kellehers, and the note here that said it might has been taken out. Also killed: Norah Cashman is not Bessie's mother but Cornelius's AUNT, so Bessie was not a Cashman. What the form adds is the kind of thing no index carries -- Cornelius and Bessie and old Norah all spoke Irish and English, while Hannah and Lizzie are entered as English only. The language stopped in that house between one generation and the next.
+### Inside house 18: the Kelleher census form
+
+The household form for 31 March 1901 names Bessie as Cornelius's wife, Hannah and Lizzie as their daughters, and Norah Cashman, 86, as his aunt. Cornelius could not read and signed with his mark, which Hannah witnessed. The three older people spoke Irish and English, and the two daughters English only. The form calls Cornelius an agricultural labourer, where Hannah's marriage entry five months later says shopkeeper. The records do not settle which is right.
+
+Record: https://nationalarchives.ie/collections/search-the-census/
 
 ### Checked and empty: the WikiTree Kelleher directory
 
