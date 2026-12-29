@@ -652,6 +652,8 @@ function draw() {
   // somebody opened who is not in the line being shown: the line gives way, not the person
   if (onlyLine && (!P()[lineOf] || sel && sel !== lineOf && !VP[sel])) dropLine();
   if (!linkRead) linkRead = readLink();
+  // the fan is always the whole of somebody's ancestry, so both of their parents' sides are on with it
+  if (shape === 'fan') for (const sd of sideSets()) if (sideOff(sd.id)) store.set('side:' + sd.id, 'on');
 
   // the records themselves are replaced wholesale whenever the store sends an update, so a kept
   // layout is only good while the very same people and families are in hand
@@ -1564,6 +1566,8 @@ $('fan').onclick = e => { fanTap(e); if (e.target.closest('[data-fanmid],[data-b
 $('fan').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.fan) { e.preventDefault(); fanTap(e); } });
 { let was = 0; new ResizeObserver(() => { const w = $('fan').clientWidth; if (shape === 'fan' && w && Math.abs(w - was) > 20) { was = w; fanPaint(); } }).observe($('fan')); }
 $('sides').onclick = e => { const b = e.target.closest('[data-side]'); if (!b) return;
+  // half a fan would say half the ancestors are not known, so switching a side off goes back to the tree
+  if (shape === 'fan') setShape('tree');
   const k = 'side:' + b.dataset.side; store.set(k, sideOff(b.dataset.side) ? 'on' : 'off'); lastFit = true; draw(); fit(view !== 'all' && view !== 'full'); };
 function showTools(on) {
   $('opts').setAttribute('aria-expanded', String(on));

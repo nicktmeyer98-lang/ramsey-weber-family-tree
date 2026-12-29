@@ -81,9 +81,8 @@ const Tree = (() => {
   // better on a chart of a few thousand. All but the largest are laid out both ways and the better one kept.
   function layout(P, F, home) {
     const n = Object.keys(P).length;
-    // a chart of one person's ancestors is always centred, however many there are: set out family by
-    // family, his father's parents could stand hundreds of cards away from his father
-    if (P[home] && n > 60 && straight(P, F, home)) return arrange(P, F, home, true, true);
+    // a chart of one person's ancestors has its own way of being set out, however many there are
+    if (P[home] && n > 60 && straight(P, F, home)) return arrange(P, F, home, false, true);
     const one = arrange(P, F, home, false);
     if (n > 6000 || !P[home]) return one;
     const two = arrange(P, F, home, true), cost = l => { let q = l.w * 2 + l.faint.size * 3000; for (const f in l.join) for (const k of l.kids[f]) { const d = Math.abs(l.join[f].x - l.pos[k].x); q += d + Math.max(0, d - 1200) * 2; } return q; };
@@ -277,7 +276,7 @@ const Tree = (() => {
     // that could be the other end of the chart, with a line running all the way across to them.
     const over = u => { let t = 0, n = 0; for (const fid of u.dn) for (const c of kids[fid]) { const v = unit[c]; if (v.set) { t += px(c) - (fx(fid) - u.x); n++; } } return n ? t / n : null; };
     const settle = (u, by) => { u.x += by; u.set = true; u.ch.forEach(k => settle(k, u.x)); };
-    const edge = { '-1': {}, 1: {} }, BG = 110;
+    const edge = { '-1': {}, 1: {} }, BG = 110, DG = 90;
     for (const u of roots) {
       const c = block(u), o = over(u); let by = 0;
       if (u.d > 0) { by = gapTo(edge[1], c, BG); }
@@ -345,7 +344,46 @@ const Tree = (() => {
       for (const u of allU) if (!done.has(u)) { const T = climb(u, down(u), 1); slide(T, clash(all, T.c, 1)); join2(all, T.c); S.u.push(...T.u); }
       rows.forEach(r => r.sort((p, q) => p.x - q.x));
     }
-    rows.forEach(r => place(r, r.map(u => u.x)));
+    // ---- a chart of one person's ancestors
+    // Every couple is reached through one child, so the couples make a tree of their own. Each row is
+    // filled in the order of that tree, which keeps every branch in one unbroken stretch: nobody's
+    // family can stand among anybody else's. One straight divide runs up the chart from the couple with
+    // the most even families above them, his to the left of it and hers to the right.
+    const lineage = u0 => {
+      const got = new Set([u0]), q = [u0], man = i => /^m/i.test(P[i].sex); u0.above = [];
+      for (const u of q) {
+        if (u.m.length === 2 && u !== u0 && !man(u.m[0]) && man(u.m[1])) turn(u);
+        for (const m of u.m) for (const p of [...(fpar[P[m].parents] || [])].sort((a, b) => man(b) - man(a))) { const v = unit[p]; if (!got.has(v)) { got.add(v); v.above = []; u.above.push(v); q.push(v); } } }
+      const size = u => u.n ??= 1 + u.above.reduce((t, v) => t + size(v), 0); size(u0);
+      const from = (u, v) => { const k = u.m.findIndex(m => (fpar[P[m].parents] || []).some(p => unit[p] === v)); return k < 0 ? 0 : k; };
+      let mid = u0, best = -1;
+      { let left = 0; const walk = (u, deep) => { const c = u.above, h = c.filter(v => from(u, v) < u.m.length / 2), before = left, l = h.reduce((t, v) => t + v.n, 0), all = u0.n;
+          const k = Math.min(before + l, all - before - l); if (k > best) { best = k; mid = u; }
+          if (deep < 3) for (const v of c) { walk(v, deep + 1); left += v.n; } left = before; }; walk(u0, 0); }
+      const old = rows.map(r => r.filter(u => !got.has(u))), side = new Map(); rows.forEach((_, g) => rows[g] = []);
+      let past = false; const fill = u => { rows[u.gen].push(u); side.set(u, past ? 1 : -1);
+        for (const v of u.above) { if (u === mid && from(u, v) >= u.m.length / 2) past = true; fill(v); } if (u === mid) past = true; }; fill(u0);
+      old.forEach((r, g) => rows[g].push(...r)); // brothers and sisters of the starting person, and anybody left over
+      const near = rows.map(r => Math.max(1, r.length) ** -2);
+      const tug = u => { let s = 0, n = 0; const add = (x, w) => { s += x * w; n += w; };
+        for (const e of u.up) add((e.fid ? fx(e.fid) : avg(e.o)) - (px(e.m) - u.x), near[u.gen]);
+        for (const fid of u.dn) for (const c of kids[fid]) add(px(c) - (fx(fid) - u.x), near[unit[c].gen]);
+        for (const e of u.mt) add(px(e.o) - (px(e.m) - u.x), near[u.gen]);
+        u.wt = n || 1e-6; return n ? s / n : u.x; };
+      // the nearest places to the wanted ones that keep the order, the spacing, and one edge if there is one
+      const lay = (row, lo, hi) => { if (!row.length) return; let off = 0; const B = [], to = row.map(tug);
+        row.forEach((u, i) => { if (i) off += row[i - 1].w / 2 + SG + u.w / 2; u.off = off; B.push({ s: (to[i] - off) * u.wt, w: u.wt, n: 1 });
+          while (B.length > 1 && B.at(-2).s / B.at(-2).w > B.at(-1).s / B.at(-1).w) { const b = B.pop(), a = B.at(-1); a.s += b.s; a.w += b.w; a.n += b.n; } });
+        const z0 = lo == null ? -Infinity : lo + row[0].w / 2, z1 = hi == null ? Infinity : hi - row.at(-1).w / 2 - off;
+        let i = 0; for (const b of B) for (let k = 0; k < b.n; k++, i++) row[i].x = Math.min(z1, Math.max(z0, b.s / b.w)) + row[i].off; };
+      const cut = rows.map((r, g) => { if (g > mid.gen) return null; const k = g === mid.gen ? r.indexOf(mid) : r.findIndex(u => side.get(u) !== -1); return k < 0 ? r.length : k; });
+      rows.forEach((r, g) => { let x = 0; const k = cut[g] ?? 0; for (let i = k - 1; i >= 0; i--) { x -= r[i].w + SG; r[i].x = x + r[i].w / 2; } x = 0; for (let i = k; i < r.length; i++) { r[i].x = x + r[i].w / 2; x += r[i].w + SG; } });
+      const set = g => { const r = rows[g], k = cut[g]; if (k == null) return lay(r);
+        if (g === mid.gen) { mid.x = 0; lay(r.slice(0, k), null, -mid.w / 2 - SG); lay(r.slice(k + 1), mid.w / 2 + SG, null); }
+        else { lay(r.slice(0, k), null, -DG); lay(r.slice(k), DG, null); } };
+      for (let it = 0; it < 200; it++) for (let g = 0; g < rows.length; g++) set(it % 2 ? g : rows.length - 1 - g);
+    };
+    if (!line) rows.forEach(r => place(r, r.map(u => u.x)));
     // on a centred chart every line is first treated as a spring, which draws brothers and sisters
     // who were set far apart back towards each other
     const pull = u => { let s = 0, n = 0; const add = (x, w) => { s += x * w; n += w; };
@@ -361,23 +399,9 @@ const Tree = (() => {
         if (s > 0 && isFinite(s)) off += s;
         u.x -= off; last[u.gen] = u.x + u.w / 2; at[u.gen]++; } };
     if (centred) for (let k = 0, n = ids.length > 400 ? 6 : 14; k < n; k++) { for (let it = 0; it < 12; it++) for (const r of it % 2 ? rows : [...rows].reverse()) place(r, r.map(pull)); squeeze(); }
-    else if (ids.length > 1200) squeeze();
-    for (let it = 0, n = ids.length > 1200 ? 0 : centred ? 4 : 20; it < n; it++) for (const r of it % 2 ? rows : [...rows].reverse()) place(r, r.map(want));
-    // On a chart of ancestors the generations nearest the starting person matter most and have the
-    // most room, so they are pulled together hardest and the long lines are left to the crowded rows.
-    if (line) {
-      const near = rows.map(r => 1 / r.length);
-      const tug = u => { let s = 0, n = 0; const add = (x, w) => { s += x * w; n += w; };
-        for (const e of u.up) add((e.fid ? fx(e.fid) : avg(e.o)) - (px(e.m) - u.x), near[u.gen]);
-        for (const fid of u.dn) for (const c of kids[fid]) add(px(c) - (fx(fid) - u.x), near[unit[c].gen]);
-        for (const e of u.mt) add(px(e.o) - (px(e.m) - u.x), near[u.gen]);
-        u.wt = n || 1e-6; return n ? s / n : u.x; };
-      const lay = row => { let off = 0; const B = [], to = row.map(tug);
-        row.forEach((u, i) => { if (i) off += row[i - 1].w / 2 + SG + u.w / 2; u.off = off; B.push({ s: (to[i] - off) * u.wt, w: u.wt, n: 1 });
-          while (B.length > 1 && B.at(-2).s / B.at(-2).w > B.at(-1).s / B.at(-1).w) { const b = B.pop(), a = B.at(-1); a.s += b.s; a.w += b.w; a.n += b.n; } });
-        let i = 0; for (const b of B) for (let k = 0; k < b.n; k++, i++) row[i].x = b.s / b.w + row[i].off; };
-      for (let it = 0; it < 160; it++) for (const r of it % 2 ? rows : [...rows].reverse()) lay(r);
-    }
+    else if (ids.length > 1200 && !line) squeeze();
+    for (let it = 0, n = line || ids.length > 1200 ? 0 : centred ? 4 : 20; it < n; it++) for (const r of it % 2 ? rows : [...rows].reverse()) place(r, r.map(want));
+    if (line) lineage(unit[home]);
     const xs = rows.flat(), left = Math.min(...xs.map(u => u.x - u.w / 2)) - PAD; xs.forEach(u => u.x -= left);
     const pos = {}; ids.forEach(i => pos[i] = { x: px(i), y: PAD + gen[i] * (H + RG) });
     const join = {}; fams.forEach(([fid, f]) => { const p = P[f.a] ? f.a : P[f.b] ? f.b : null; if (p) join[fid] = { x: fx(fid), y: pos[p].y + (P[f.a] && P[f.b] ? H / 2 : H) }; else if (kids[fid].length) join[fid] = { x: fx(fid), y: pos[kids[fid][0]].y - 46 }; });

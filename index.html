@@ -363,7 +363,7 @@ button.open{border:0;padding:0;margin:0;background:none;display:block;width:100%
 #sheetimg{display:block;width:100%;max-width:1000px;aspect-ratio:4/3;border-radius:6px;background:var(--plum)}
 #shape div{display:grid;grid-template-columns:1fr 1fr;border-radius:6px;overflow:hidden;background:#ffffff1f}#shape button{border:0;border-radius:0;background:none;color:#fff;min-height:44px;padding:6px 12px;font:600 16px Figtree,sans-serif;cursor:pointer}#shape button[aria-pressed=true]{background:#fff;color:#2a1025}
 @media(min-width:761px){.tools>#shape{flex:0 0 150px}#shape button{min-height:0;height:100%}#shape div{height:44px}}
-.tools.fanned>label,.tools.fanned>.zoom{display:none}
+.tools.fanned>label,.tools.fanned>.zoom>button{display:none}
 #chart.fan>*:not(#fan):not(#toast){display:none!important}#chart.fan{padding-top:0!important;display:block}
 #fan{color:#fff;padding:4px 10px 14px}#fan .way{display:flex;align-items:center;justify-content:space-between;gap:4px 12px;min-height:48px}#fan nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;min-width:0;padding-left:4px}
 #fan nav button{border:0;background:none;color:#ffd97a;font:600 16px Figtree,sans-serif;min-height:40px;padding:4px 2px;cursor:pointer}#fan nav button:hover{text-decoration:underline}#fan nav i{font-style:normal;color:#e9cfdf}#fan nav span{font-size:16px;font-weight:600}
@@ -397,5 +397,5 @@ button.open{border:0;padding:0;margin:0;background:none;display:block;width:100%
 <section id="gedbox" hidden><div class="wrap"><h2>Take the tree elsewhere</h2><p class="lead">Download the whole tree as a GEDCOM file (.ged), the kind that Ancestry, FamilySearch and other family tree programs can open.</p><div class="acts"><button id="saveged">Download GEDCOM file</button></div></div></section>
 
 <dialog id="viewer" aria-label="Picture"><div class="vbar"><span id="vcount"></span><button id="vprev" aria-label="Previous picture">Previous</button><button id="vnext" aria-label="Next picture">Next</button><button id="vbig">Zoom</button><button id="vshut">Close</button></div><div id="vstage" tabindex="0"><img id="vimg" alt=""></div><div class="vfoot"><div id="vcap"></div><button id="vcard"></button></div></dialog>
-<script src="tree-data.js?v=5f054e6b"></script><script src="offline.js?v=6ef584c0"></script><script src="layout.js?v=4b67bebc"></script><script src="app.js?v=dc66b2c2"></script>
+<script src="tree-data.js?v=5f054e6b"></script><script src="offline.js?v=6ef584c0"></script><script src="layout.js?v=5307b5e5"></script><script src="app.js?v=f14c35b1"></script>
 </body></html>
