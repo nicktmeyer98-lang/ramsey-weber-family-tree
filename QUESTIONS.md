@@ -97,27 +97,31 @@ On the very page that holds Bridget O'Neill's birth -- Castlemartyr, 1906, page 
 
 She is James Cicero Ramsey's mother, and until 28 December 2026 this tree gave her parents as Aaron Joseph Beck and Sarah McFarland. That was wrong. A FamilySearch download carried a second Ruth Ann Beck of the same county, born 17 December 1832 and dead in 1864, who married John Shelby Vaughan at Russell in 1852 and had six children; the converter matched the two on name and county and ran them together, which left the merged record marrying at the age of two. The 1832 woman is the one who belongs to Aaron and Sarah -- she is the youngest of their eight children, and the sibship runs 1812 to 1835 without a gap. The two are now separate, and Nicholas's Ruth has no parents at all. She married in Wayne County, Kentucky on 5 September 1867 and died there about 1868 at eighteen, so the Kentucky marriage return of that date should name her father, and a Wayne County census of 1850 or 1860 should show her as a child in somebody's household. Four people came off Nicholas's ancestry with her: Aaron Joseph Beck, Sarah McFarland, and Sarah's parents Benjamin McFarland and Ruth Jack.
 
-## 26. Who were William R. Meyer and Helen O'Brien of Indianapolis?
+## 26. Who was William R. Meyer of Indianapolis?
 
-They are Jack Meyer's parents, named on his marriage license of May 1957. Jack was born in Indianapolis on January 10, 1936. His birth certificate would give their ages and birthplaces, their own marriage record of the 1920s or 1930s would name their parents, and the 1940 census should show the household. A search of the 1950 census by name did not find them, but its index is read by machine and often wrong.
+He is Jack Meyer's father, named on Jack's marriage license of May 1957. Jack's birth certificate, Indianapolis, January 10, 1936, would give William's age and birthplace. His marriage to Helen O'Brien would name his parents.
 
-## 27. Where do three other relatives Nicholas named fit?
+## 27. Where in Ireland were Martin O'Brien and Sarah Byrne from?
+
+They are Helen O'Brien's parents, both born in Ireland about 1879. They were in New York by 1907 and in Indianapolis by 1935. Their marriage or a citizenship paper could name the county.
+
+## 28. Where do three other relatives Nicholas named fit?
 
 No link to the tree has been found yet, so they are not shown.
 
-## 28. When was Sienna Jade Webster born, and where?
+## 29. When was Sienna Jade Webster born, and where?
 
 Daughter of Justin Webster and Myriam Cardenas.
 
-## 29. Which town in Tennessee is Olivia from, and is Myriam from Tucson?
+## 30. Which town in Tennessee is Olivia from, and is Myriam from Tucson?
 
 Their parents' names would start two more branches.
 
-## 30. Is the Ramsey line really the Ramsays of Dalhousie Castle?
+## 31. Is the Ramsey line really the Ramsays of Dalhousie Castle?
 
 The December 2026 download from Thomas Francis Ramsey, Sr. climbs ten generations above him into Fife and Midlothian, ending at the Ramsays of Dalhousie. Descent from titled Scottish nobility is one of the most frequently invented claims in American genealogy. James Ramsay of Haddington, born 1704, is the link to test: a Scottish parish record for Thomas Francis Ramsey born 1734, or a record of his arrival in Virginia, would settle it. Until then it is what a user-entered tree says, not what is known.
 
-## 31. Who were the parents of Catharina Charlotta Weber, born 1815 in Schoenan, Pfalz?
+## 32. Who were the parents of Catharina Charlotta Weber, born 1815 in Schoenan, Pfalz?
 
 The December 2026 export gave her a father born in 1864, which is forty-nine years after she was born. That link is refused by the build, and with it she and six Schaub and Rottler relatives fall off the tree. A Weber born in the Pfalz in 1815 is worth placing properly.
 
