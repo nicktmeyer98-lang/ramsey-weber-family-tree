@@ -962,7 +962,8 @@ function lifeOf(id) {
   for (const r of recs[id] || []) if (!r[3] && /^(World War I|World War II|Civil War|Military record|Immigration|Revolutionary)/.test(r[0])) add(String(r[1]), { 'Military record': 'Army or navy record', 'Civil War record': 'Named in a Civil War record', 'Revolutionary War record': 'Named in a Revolutionary War record', 'Immigration record': 'Named in an immigration record', 'World War I draft card': 'Registered for the First World War draft', 'World War II draft card': 'Registered for the Second World War draft' }[r[0]] || r[0], r[2], 1);
   const l = out.filter(e => (!b || e.t >= b.t || e.y === b.y && !(b.full && e.full)) && (!d || e.t <= d.t || e.y === d.y && !(d.full && e.full))).sort((x, y) => x.t - y.t || x.rank - y.rank);
   add(p.died, 'Died', p.deathplace, 9); if (d) l.push(out.at(-1));
-  return l.map(e => ({ ...e, age: !b ? '' : b.full && e.full ? `age ${e.y - b.y - (e.t % 1 < b.t % 1 ? 1 : 0)}` : e.y > b.y ? `about ${e.y - b.y}` : '' }));
+  // with no death date of their own, nobody is carried past a hundred by what happened to their children
+  return l.filter(e => !b || e.y - b.y <= 100 || e.h === 'Died').map(e => ({ ...e, age: !b ? '' : b.full && e.full ? `age ${e.y - b.y - (e.t % 1 < b.t % 1 ? 1 : 0)}` : e.y > b.y ? `about ${e.y - b.y}` : '' }));
 }
 function life(id, all) {
   const box = $('life'); if (!box || id !== sel) return;
@@ -1472,6 +1473,7 @@ Hardman|Bold man, or herdsman|English, from an old given name or from a keeper o
 Holland|From Holland|English, from places in Lancashire and Lincolnshire, and sometimes from the Netherlands.
 Murphy|Descendant of the sea warrior|Irish, from Ó Murchadha, the commonest surname in Ireland.
 Byrne|Descendant of Bran|Irish, from Ó Broin. Bran means raven. The family were chiefs in Wicklow, and the name is also found in Mayo.
+Hoban|Descendant of Úbán|Irish, from Ó hÚbáin, a County Mayo name.
 Quirk|Descendant of Corc|Irish, from Ó Cuirc. A Munster name.
 Totten,Tottin|From Totton, or a pet name|English and Northern Irish, from a place or from a given name.
 Whitenack|From Weitnacht or a similar name|A Dutch and German family of New Jersey. The spelling is American and the first form is not settled.

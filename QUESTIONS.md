@@ -101,9 +101,9 @@ She is James Cicero Ramsey's mother, and until 28 December 2026 this tree gave h
 
 He is Jack Meyer's father, named on Jack's marriage license of May 1957. Jack's birth certificate, Indianapolis, January 10, 1936, would give William's age and birthplace. His marriage to Helen O'Brien would name his parents.
 
-## 27. Was Martin O'Brien from Rathrowan, near Bohola in County Mayo?
+## 27. Was Martin O'Brien the son of Patt O'Brien and Mary Hoban of Rathrowan, County Mayo?
 
-His 1960 obituary names a brother James, of Beech Grove, and a sister, Mrs. Bridget Groark, still in Ireland. On February 25, 1911 a Bridget O'Brien of Rathrowan married James Groarke of the same townland at Bohola. The register names her father, Patt O'Brien, a farmer. In 1901 she was living there with her widowed mother Mary and her brothers Michael and James. It fits well, but nothing yet puts Martin in that house. His birth entry, about 1877 to 1881 in the Swinford district, would settle it and give his mother's maiden name. Where his wife Sarah Byrne came from in Ireland is not known either.
+It is likely, not proven. They had a James, a Martin (January 1877) and a Bridget baptized at Bohola, and Martin's obituary names a brother James and a sister Bridget Groark. Bridget O'Brien, daughter of Patt, married James Groarke of the same townland in 1911. Martin's American marriage or naturalization papers, or James O'Brien of Beech Grove's death record, would settle it. Where Martin's wife Sarah Byrne came from in Ireland is not known.
 
 ## 28. Where do three other relatives Nicholas named fit?
 
