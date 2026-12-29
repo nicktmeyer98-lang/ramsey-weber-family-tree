@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const D = { people: null, families: null, names: {}, questions: {}, log: {}, meta: {} }, A = {}, O = {};
-let view = 'all', VP = {}; let db = null, sel = null, zoom = 1, L = null, focus = null, opened = false, lastFit = true;
+let view = 'all', VP = {}; let db = null, sel = null, zoom = 1, L = null, focus = null, opened = false, lastFit = true, fitAll = false;
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 // the page opens on the folded-up tree, unless the reader last chose otherwise
 if (['all', 'full', 'wide', 'near', 'line'].includes(store.get('view'))) view = store.get('view');
@@ -687,7 +687,7 @@ function draw() {
   paint(true);
   writeLink(); lineBar(); gens(); miniPaint(); tightRail(); headline(); sideBtns(); keyBar();
   $('genbtn').setAttribute('aria-pressed', String(!gensOff()));
-  panel(); lists();
+  panel(); lists(); fanPaint();
 }
 const card = id => [...document.querySelectorAll('.card')].find(c => c.dataset.id === id);
 function setZoom(z, cx, cy) {
@@ -698,7 +698,7 @@ function setZoom(z, cx, cy) {
   placeGens(); tightRail(); if (old !== z) repaint();
 }
 function fit(all) {
-  if (!L) return; const st = $('stage'), whole = Math.min(st.clientWidth / L.w, st.clientHeight / L.h, 1.15);
+  if (!L || shape === 'fan') return; const st = $('stage'), whole = Math.min(st.clientWidth / L.w, st.clientHeight / L.h, 1.15);
   // A .72 floor keeps cards readable on a desktop, but on a phone the stage is ~300px wide,
   // so .72 shows barely two cards and the chart reads as fragments. Drop the floor on narrow screens.
   const floor = st.clientWidth < 560 ? .64 : .72;
@@ -706,7 +706,7 @@ function fit(all) {
   // goes no smaller than a name can still be read at, and then keeps the chosen person in view.
   lastFit = true; fitAll = !!all; setZoom(Math.max(whole, all ? .4 : floor)); if (whole < zoom) center(sel || focus);
 }
-function center(id, again) { const q = L?.pos[id], st = $('stage'); if (!q) return;
+function center(id, again) { const q = L?.pos[id], st = $('stage'); if (!q || shape === 'fan') return;
   const sheet = sel && getComputedStyle($('panel')).position === 'fixed';
   // The page used to be scrolled until the chart met the top of the screen, which pushed the
   // header off and, on a phone, left it sitting under the clock. The header stays put now, so
@@ -738,6 +738,8 @@ function nudge(id) {
   if (dx || dy) st.scrollBy({ left: dx, top: dy, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 }
 function pick(id, move) {
+  // the fan only has room for ancestors, so anybody else is shown on the tree
+  if (shape === 'fan' && !fanTo(id)) { setShape('tree'); move = true; }
   sel = id;
   store.set('recent', [id, ...recent().filter(x => x !== id)].slice(0, 8).join(' '));
   // Someone found by search may stand on a side that is switched off, so switch it on. Someone in
@@ -756,7 +758,80 @@ function pick(id, move) {
   $('panel').scrollTop = 0;
   if (move) { if (zoom < .6) setZoom(.8); center(id); }
   else requestAnimationFrame(() => nudge(id));
-  if (!rebuilt) { paint(true); panel(); writeLink(); }
+  if (!rebuilt) { paint(true); panel(); writeLink(); fanPaint(); }
+}
+
+// ---------- the fan
+// Another way to look at somebody's direct ancestors: the person in the middle, parents around
+// them, grandparents around those. There are no lines, so it stays small however far back it goes.
+// A few generations show at a time, the number at the rim says how many more there are, and
+// anybody can be moved to the middle. The tree is always what opens first.
+let shape = 'tree', fanWay = [], fanSel = null;
+const upMemo = new WeakMap();
+function upOf(id) {
+  let m = upMemo.get(P()); if (!m || m.f !== F()) upMemo.set(P(), m = { f: F(), of: new Map() });
+  if (!m.of.has(id)) { const s = new Set(), q = [id]; while (q.length) for (const p of Tree.parentsOf(P(), F(), q.pop())) if (!s.has(p)) { s.add(p); q.push(p); } m.of.set(id, s); }
+  return m.of.get(id);
+}
+// the steps from one person up to an ancestor of theirs, the shortest way
+function fanSteps(a, b) {
+  const from = new Map([[a, null]]), q = [a];
+  for (const x of q) { if (x === b) break; for (const p of Tree.parentsOf(P(), F(), x)) if (!from.has(p)) { from.set(p, x); q.push(p); } }
+  if (!from.has(b)) return null;
+  const out = []; for (let x = b; x; x = from.get(x)) out.unshift(x); return out;
+}
+// five generations where the lettering stays a good size, four on a phone or a low window
+const fanDeep = () => { const el = $('fan'), svg = el.querySelector('svg'), w = el.clientWidth - 20, t = svg ? svg.getBoundingClientRect().height : innerHeight - 340; return Math.min(w, t) >= 640 ? 5 : 4; };
+function setShape(s) {
+  if (s === shape) return; shape = s; fanSel = null; fanWay = [];
+  $('chart').classList.toggle('fan', s === 'fan'); $('fan').hidden = s !== 'fan'; $('tools').classList.toggle('fanned', s === 'fan');
+  for (const b of document.querySelectorAll('[data-shape]')) if (b.closest('#shape')) b.setAttribute('aria-pressed', String(b.dataset.shape === s));
+  $('fan').innerHTML = '';
+  setTop();
+}
+// bring somebody into the fan: where they are if they already show, or to the middle if they stand further out
+function fanTo(id) {
+  if (id !== focus && !upOf(focus).has(id)) return false;
+  if (fanWay[0] !== focus) fanWay = [focus];
+  const way = fanSteps(fanWay.at(-1), id);
+  if (!way || way.length - 1 > fanDeep()) { fanWay = fanSteps(focus, id); fanSel = null; } else fanSel = way.length > 1 ? id : null;
+  return true;
+}
+function fanPaint() {
+  if (shape !== 'fan' || !P()[focus]) return;
+  if (fanWay[0] !== focus || fanWay.some(i => !P()[i])) { fanWay = [focus]; fanSel = null; }
+  const mid = fanWay.at(-1), n = fanDeep(), R = n === 5 ? [48, 96, 148, 198, 250, 304] : [38, 79, 120, 160, 203], rim = R.at(-1) + 19;
+  const at = (r, a) => `${(r * Math.sin(a)).toFixed(1)} ${(-r * Math.cos(a)).toFixed(1)}`;
+  const wedge = (g, a, b) => { const L = b - a > Math.PI + .01 ? 1 : 0; return `M${at(R[g], a)}A${R[g]} ${R[g]} 0 ${L} 1 ${at(R[g], b)}L${at(R[g - 1], b)}A${R[g - 1]} ${R[g - 1]} 0 ${L} 0 ${at(R[g - 1], a)}Z`; };
+  let s = '', uid = 0;
+  // words along a curve, turned over in the lower half so that nothing has to be read upside down
+  const curve = (r, a, b, t, size, cls) => { const low = Math.cos((a + b) / 2) < -.05, q = low ? r + size * .72 : r, room = q * (b - a) - 7; let w = t.length * size * .56;
+    if (w > room) { size = Math.max(n === 5 ? 6.2 : 7.4, size * room / w); w = t.length * size * .56; if (w > room * 1.06) t = t.slice(0, Math.max(1, Math.floor(room / size / .56) - 1)) + '\u2026'; }
+    return `<path id="fan${uid}" d="M${at(q, low ? b : a)}A${q} ${q} 0 ${b - a > Math.PI + .01 ? 1 : 0} ${low ? 0 : 1} ${at(q, low ? a : b)}" fill="none"/><text class="${cls || ''}" font-size="${size.toFixed(1)}"><textPath href="#fan${uid++}" startOffset="50%">${esc(t)}</textPath></text>`; };
+  const two = i => { const p = P()[i], w = p.name.replace(/["\u201c(].*?["\u201d)]\s*/g, '').split(' ').filter(Boolean), l = p.birthSurname || (w.length > 1 ? w.at(-1) : ''), f = p.call || w.find(x => x !== l && !/^(sir|lady|lord|dr\.?|rev\.?|capt\.?|lt\.?|col\.?)$/i.test(x)) || w[0]; return l && l !== f ? [f, l] : [f]; };
+  const span = p => { const b = yr(p.born), d = yr(p.died); const sure = /^\d{4}$/; return b && sure.test(d) ? `${b} \u2013 ${d}` : sure.test(b) ? `b. ${b}` : b || (sure.test(d) ? `d. ${d}` : ''); };
+  const ring = (i, g, a, b) => {
+    if (g > n) return;
+    if (!i) { s += `<path class="none" d="${wedge(g, a, b)}"/>`; if (g < 4) s += curve((R[g] + R[g - 1]) / 2 - 3, a, b, 'not found yet', 9.5, 'lit'); return; }
+    const p = P()[i], h = hues(i), base = h.born && h.c.length === 1 ? h.c[0] : MIXED, more = upOf(i).size, m = (a + b) / 2, low = Math.cos(m) < -.05;
+    s += `<path class="slice${fanSel === i ? ' on' : ''}" data-fan="${esc(i)}" tabindex="0" role="button" aria-label="${esc(`${p.name}, ${relPhrase(i)}`)}" fill="${g % 2 ? base : pale(base, '#ffffff', .78)}" d="${wedge(g, a, b)}"/>`;
+    const say = two(i), y = g < 4 || n === 5 && g === 4 ? span(p) : ''; if (y) say.push(y);
+    const size = Math.min(g < 4 ? 12 : 10.5, (R[g] - R[g - 1] - 5) / say.length / 1.08);
+    say.forEach((t, k) => { const z = y && k === say.length - 1 ? size * .93 : size; s += curve((R[g] + R[g - 1]) / 2 + ((say.length - 1) / 2 - k) * size * 1.1 * (low ? -1 : 1) - size * .34, a, b, t, z, y && k === say.length - 1 ? 'when' : ''); });
+    if (g === n) { if (more) s += curve(R[g] + 6, a, b, '+' + more.toLocaleString(), 10.5, 'lit'); return; }
+    halves(i, g + 1, a, b);
+  };
+  const halves = (i, g, a, b) => { const o = Tree.parentsOf(P(), F(), i); if (!o.length && g > 3) return;
+    const dad = o.find(x => /^m/i.test(P()[x].sex)) ?? o.find(x => !/^f/i.test(P()[x].sex)), mum = o.find(x => x !== dad);
+    ring(dad, g, a, (a + b) / 2); ring(mum, g, (a + b) / 2, b); };
+  halves(mid, 1, -Math.PI, Math.PI);
+  const c = two(mid), who = fanSel || mid, p = P()[who], im = face(p), k = upOf(who).size, all = upOf(mid).size;
+  s += `<circle class="slice" r="${R[0] - 2}" data-fan="${esc(mid)}" tabindex="0" role="button" aria-label="${esc(P()[mid].name)}" fill="#fbf4f8"/>` + c.map((t, j) => `<text font-size="${Math.min(13, (R[0] * 2 - 12) / t.length / .56).toFixed(1)}" y="${4 + (j - (c.length - 1) / 2) * 15}">${esc(t)}</text>`).join('');
+  const el = $('fan'), had = document.activeElement?.dataset?.fan;
+  el.innerHTML = `<div class="way"><nav aria-label="The way to this person">${fanWay.map((i, j) => j < fanWay.length - 1 ? `<button data-back="${j}">${esc(first(i))}</button><i aria-hidden="true">\u203a</i>` : `<span>${esc(first(i))}\u2019s ${all.toLocaleString()} ${all === 1 ? 'ancestor' : 'ancestors'}</span>`).join('')}</nav><button data-shape="tree">Back to the tree</button></div>
+<svg viewBox="${-rim} ${-rim} ${rim * 2} ${rim * 2}" aria-label="${esc(P()[mid].name)} and their ancestors">${s}</svg>
+<div class="who">${im ? `<img src="${im.src}" alt="">` : ''}<div><b>${esc(p.name)}</b><small>${[dates(p), who === focus ? '' : rel(who).t].filter(Boolean).map(esc).join('<br>')}</small></div><span>${who === sel ? '' : `<button data-fancard="${esc(who)}">Open card</button>`}${fanSel && k ? `<button data-fanmid="${esc(who)}">See ${k.toLocaleString()} ${k === 1 ? 'ancestor' : 'ancestors'}</button>` : ''}</span></div>`;
+  if (had) [...el.querySelectorAll('[data-fan]')].find(x => x.dataset.fan === had)?.focus({ preventScroll: true });
 }
 
 // ---------- how two people next to each other on a path are related
@@ -1119,6 +1194,7 @@ function readLink() {
   if (known(f)) aim(f); else if (!f && known(p) && !P()[p]) aim(worldOf(p));
   if (P()[p]) sel = p;
   if (['all', 'full', 'wide', 'near', 'line'].includes(v)) view = v;
+  setShape(h.get('s') === 'fan' ? 'fan' : 'tree');
   if (h.has('off')) {
     const off = new Set(h.get('off').split(',').filter(Boolean));
     for (const sd of sideSets()) store.set('side:' + sd.id, off.has(sd.id) ? 'off' : 'on');
@@ -1131,6 +1207,7 @@ function linkFor(id) {
   const slug = PAGES.of?.[focus];
   if (focus && !slug) h.set('f', focus);
   if (view !== 'all') h.set('v', view);
+  if (shape === 'fan') h.set('s', 'fan');
   const off = sideSets().filter(sd => sideOff(sd.id)).map(sd => sd.id);
   if (sideSets().length === 2 && (off.length || !slug)) h.set('off', off.join(','));
   const q = String(h);
@@ -1153,6 +1230,7 @@ addEventListener('popstate', () => {
   lastHref = location.href;
   if (known(f)) aim(f);
   if (['all', 'full', 'wide', 'near', 'line'].includes(v)) view = v;
+  setShape(h.get('s') === 'fan' ? 'fan' : 'tree');
   sel = p && P()[p] ? p : null;
   draw(); if (sel) center(sel);
 });
@@ -1473,6 +1551,18 @@ addEventListener('keydown', e => {
   if (go) pick(go, true); else toast(e.key === 'ArrowUp' ? 'No parents recorded for this person yet.' : e.key === 'ArrowDown' ? 'No children recorded for this person yet.' : 'No brothers or sisters recorded here.');
 });
 $('in').onclick = () => { if (L) { lastFit = false; setZoom(zoom * 1.2); } }; $('out').onclick = () => { if (L) { lastFit = false; setZoom(zoom / 1.2); } }; $('fit').onclick = () => fit(true);
+// ---------- tree or fan
+function toShape(s) { const id = fanSel || fanWay.at(-1); setShape(s); draw(); if (s === 'tree') { fit(view !== 'all' && view !== 'full'); if (id && id !== focus) pick(id, true); } else if (sel) { if (fanTo(sel)) fanPaint(); } }
+$('shape').onclick = e => { const b = e.target.closest('[data-shape]'); if (b) { if (b.dataset.shape !== shape) toShape(b.dataset.shape); shutTools(); } };
+const fanTap = e => { const at = k => e.target.closest(`[data-${k}]`); let b;
+  if (b = at('fan')) { const id = b.dataset.fan; fanSel = id === fanWay.at(-1) ? null : id; if (matchMedia('(min-width:1000px)').matches) pick(id); else fanPaint(); }
+  else if (b = at('back')) { fanWay = fanWay.slice(0, +b.dataset.back + 1); fanSel = null; fanPaint(); }
+  else if (b = at('fanmid')) { fanWay = fanWay.concat(fanSteps(fanWay.at(-1), b.dataset.fanmid).slice(1)); fanSel = null; fanPaint(); }
+  else if (b = at('fancard')) pick(b.dataset.fancard);
+  else if (at('shape')) toShape('tree'); };
+$('fan').onclick = e => { fanTap(e); if (e.target.closest('[data-fanmid],[data-back]') && scrollY) scrollTo(0, 0); };
+$('fan').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.fan) { e.preventDefault(); fanTap(e); } });
+{ let was = 0; new ResizeObserver(() => { const w = $('fan').clientWidth; if (shape === 'fan' && w && Math.abs(w - was) > 20) { was = w; fanPaint(); } }).observe($('fan')); }
 $('sides').onclick = e => { const b = e.target.closest('[data-side]'); if (!b) return;
   const k = 'side:' + b.dataset.side; store.set(k, sideOff(b.dataset.side) ? 'on' : 'off'); lastFit = true; draw(); fit(view !== 'all' && view !== 'full'); };
 function showTools(on) {
@@ -1507,7 +1597,7 @@ st.addEventListener('touchmove', e => { if (pinch && e.touches.length === 2 && L
 st.addEventListener('touchend', () => pinch = null);
 st.addEventListener('scroll', () => { placeGens(); repaint(); }, { passive: true });
 // where the chart starts, so that on a tablet it can be exactly as tall as the screen that is left
-function setTop() { document.documentElement.style.setProperty('--top', Math.round($('stage').getBoundingClientRect().top + scrollY) + 'px'); }
+function setTop() { document.documentElement.style.setProperty('--top', Math.round($(shape === 'fan' ? 'fan' : 'stage').getBoundingClientRect().top + scrollY) + 'px'); }
 const topRo = new ResizeObserver(setTop);
 [$('top'), $('tools'), $('chart')].forEach(x => topRo.observe(x));
 let seenW = 0; const ro = new ResizeObserver(() => { const w = st.clientWidth; if (L && lastFit && Math.abs(w - seenW) > 40) fit(fitAll); seenW = w; }); ro.observe(st);
