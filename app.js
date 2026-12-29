@@ -1134,7 +1134,7 @@ function gedcom() {
   const pid = {}, fid = {}, o = ['0 HEAD', '1 SOUR FamilyTreePage', '1 GEDC', '2 VERS 5.5.1', '2 FORM LINEAGE-LINKED', '1 CHAR UTF-8', '1 SUBM @U1@', '0 @U1@ SUBM', '1 NAME Family tree'];
   Object.keys(P()).forEach((k, i) => pid[k] = `@I${i + 1}@`); Object.keys(F()).forEach((k, i) => fid[k] = `@F${i + 1}@`);
   const flat = s => String(s).replace(/@/g, '@@'), long = (tag, s) => s && String(s).split(/\r?\n/).forEach((l, i) => { const c = flat(l).match(/.{1,200}/gu) || ['']; o.push(`${i ? '2 CONT' : '1 ' + tag} ${c[0]}`); c.slice(1).forEach(x => o.push(`2 CONC ${x}`)); });
-  const ev = (t, d, p) => { if (d || p) { o.push('1 ' + t); d && o.push('2 DATE ' + flat(d)); p && o.push('2 PLAC ' + flat(p)); } };
+  const ev = (t, d, p) => { if (d || p) { o.push('1 ' + t + (t === 'DEAT' && !p && d === 'Deceased' ? ' Y' : '')); d = d && gedDate(d); d && o.push('2 DATE ' + d); p && o.push('2 PLAC ' + flat(p)); } };
   for (const [k, p] of Object.entries(P())) {
     const s = p.birthSurname || '', last = p.name.split(' ').at(-1), given = p.name.endsWith(' ' + s) && s ? p.name.slice(0, -s.length - 1) : p.name.split(' ').slice(0, -1).join(' ') || p.name;
     o.push(`0 ${pid[k]} INDI`, `1 NAME ${flat(given)} /${flat(s)}/`); if (last !== s && last !== given) o.push(`1 NAME ${flat(given)} /${flat(last)}/`, '2 TYPE married');
@@ -1148,7 +1148,28 @@ function gedcom() {
   }
   return o.concat('0 TRLR').join('\n') + '\n';
 }
-$('copyged').onclick = async () => { if (!P()) return; try { await navigator.clipboard.writeText(gedcom()); toast('GEDCOM copied'); } catch { toast('Copying was blocked here.'); } };
+// GEDCOM readers want 24 JUN 1998, ABT 1857, BET 1846 AND 1848; anything that will not fit goes in brackets as a phrase
+function gedDate(s) {
+  const M = 'JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' '), S = String(s).trim();
+  const one = t => { const m = t.trim().match(/^(?:([A-Z][a-z]+)(?: (\d{1,2}),)? )?(\d{3,4})(\/\d{1,2})?$/); if (!m) return ''; const n = m[1] ? M.indexOf(m[1].slice(0, 3).toUpperCase()) : 0; if (n < 0 || (m[4] && m[4].length !== 3)) return ''; return [m[2], m[1] && M[n], m[3] + (m[4] || '')].filter(Boolean).join(' '); };
+  let m, a, b;
+  if (a = one(S)) return a;
+  if ((m = S.match(/^(about|before|after|by) (.+)$/)) && (a = one(m[2]))) return { about: 'ABT ', before: 'BEF ', by: 'BEF ', after: 'AFT ' }[m[1]] + a;
+  if ((m = S.match(/^(from|between) (?:about )?(.+?) (?:to|and) (.+)$/)) && (a = one(m[2])) && (b = one(m[3]))) return m[1] === 'from' ? `FROM ${a} TO ${b}` : `BET ${a} AND ${b}`;
+  if ((m = S.match(/^(\d{4})[-\/](\d{4})$/))) return `BET ${m[1]} AND ${m[2]}`;
+  return S === 'Deceased' ? '' : `(${S.replace(/[()]/g, '').replace(/@/g, '@@')})`;
+}
+// a plain, uncompressed .zip holding one file: inside Claude a page may save a .zip but not a .ged
+function zipOne(name, text) {
+  const E = new TextEncoder(), n = E.encode(name), d = E.encode(text); let c = -1;
+  const T = new Int32Array(256).map((_, i) => { for (let k = 0; k < 8; k++) i = i & 1 ? (i >>> 1) ^ 0xEDB88320 : i >>> 1; return i; });
+  for (let i = 0; i < d.length; i++) c = T[(c ^ d[i]) & 255] ^ (c >>> 8);
+  const t = new Date(), core = [20, 0x800, 0, t.getHours() << 11 | t.getMinutes() << 5 | t.getSeconds() >> 1, (t.getFullYear() - 1980) << 9 | (t.getMonth() + 1) << 5 | t.getDate()];
+  const head = (sig, pre, post) => { const v = new DataView(new ArrayBuffer(200)); let p = 0; const w = x => { v.setUint16(p, x, true); p += 2; }, l = x => { v.setUint32(p, x, true); p += 4; }; l(sig); pre.concat(core).forEach(w); l(~c); l(d.length); l(d.length); w(n.length); w(0); post(w, l); return v.buffer.slice(0, p); };
+  const L = head(0x04034b50, [], () => {}), C = head(0x02014b50, [20], (w, l) => { w(0); w(0); w(0); l(0); l(0); });
+  const v = new DataView(new ArrayBuffer(22)); v.setUint32(0, 0x06054b50, true); v.setUint16(8, 1, true); v.setUint16(10, 1, true); v.setUint32(12, C.byteLength + n.length, true); v.setUint32(16, L.byteLength + n.length + d.length, true);
+  return new Blob([L, n, d, C, n, v.buffer], { type: 'application/zip' });
+}
 
 // ---------- events
 document.addEventListener('click', e => {
@@ -1909,7 +1930,14 @@ async function start() {
   for (const c of Object.keys(D)) listen(c, docs => { O[c] = Object.fromEntries(docs); });
 }
 start();
-(async () => { const dl = await window.claude?.use?.('downloads'); if (!dl) return; $('saveged').hidden = false; $('saveged').onclick = async () => { if (P()) try { await dl.save({ filename: 'family-tree-gedcom.txt', data: gedcom() }); } catch (e) { if (e?.code !== 'declined') toast('The file could not be saved here. Use Copy GEDCOM instead.'); } }; })();
+(async () => {
+  const dl = await window.claude?.use?.('downloads'); if (!dl) return; $('gedbox').hidden = false;
+  $('saveged').onclick = async () => {
+    if (!P()) return;
+    const f = 'ramsey-weber-family-tree.ged', t = gedcom();
+    try { await dl.save(dl.ged ? { filename: f, data: t } : { filename: f + '.zip', data: zipOne(f, t) }); } catch (e) { if (e?.code !== 'declined') toast('The file could not be saved here. Try again in a moment.'); }
+  };
+})();
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ sel }));
 hot?.ready?.(d => { if (d?.sel) { const t = setInterval(() => { if (P() && F()) { clearInterval(t); sel = d.sel; draw(); } }, 200); } });
