@@ -3,7 +3,7 @@
 Everything still open in the Ramsey Weber family tree, newest first in the order the page kept them.
 Each one is a question a living relative could probably answer in a sentence, or a record that would settle it.
 
-Generated from the tree data on 28 December 2026. The tree itself is at https://nicktmeyer98-lang.github.io/ramsey-weber-family-tree/
+Generated from the tree data on 29 December 2026. The tree itself is at https://nicktmeyer98-lang.github.io/ramsey-weber-family-tree/
 
 ## 2. Where were Ralph and Margaret living in April 1950?
 
