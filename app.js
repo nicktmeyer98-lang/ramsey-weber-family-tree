@@ -1169,6 +1169,7 @@ Harris|Son of Harry|English and Welsh.
 Davis|Son of David|English and Welsh.
 Anderson|Son of Andrew|Scottish and English.
 Robertson|Son of Robert|Scottish.
+Richardson|Son of Richard|English and Scottish.
 Jefferson|Son of Geoffrey|English, from the medieval spelling Jeffrey.
 Reynolds|Son of Reynold|English, from a Norse and Norman given name.
 Walters|Son of Walter|English and Welsh.
