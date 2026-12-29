@@ -702,8 +702,10 @@ function fit(all) {
   if (!L) return; const st = $('stage'), whole = Math.min(st.clientWidth / L.w, st.clientHeight / L.h, 1.15);
   // A .72 floor keeps cards readable on a desktop, but on a phone the stage is ~300px wide,
   // so .72 shows barely two cards and the chart reads as fragments. Drop the floor on narrow screens.
-  const floor = st.clientWidth < 560 ? .52 : .72;
-  lastFit = true; fitAll = !!all; setZoom(all ? whole : Math.max(whole, floor)); if (!all || whole < zoom) center(sel || focus);
+  const floor = st.clientWidth < 560 ? .64 : .72;
+  // Fitting a line of two and a half thousand people into the window made every card a dash. Fit
+  // goes no smaller than a name can still be read at, and then keeps the chosen person in view.
+  lastFit = true; fitAll = !!all; setZoom(Math.max(whole, all ? .4 : floor)); if (whole < zoom) center(sel || focus);
 }
 function center(id, again) { const q = L?.pos[id], st = $('stage'); if (!q) return;
   const sheet = sel && getComputedStyle($('panel')).position === 'fixed';
@@ -738,6 +740,7 @@ function nudge(id) {
 }
 function pick(id, move) {
   sel = id;
+  store.set('recent', [id, ...recent().filter(x => x !== id)].slice(0, 8).join(' '));
   // Someone found by search may stand on a side that is switched off, so switch it on. Someone in
   // neither lineage has no card on this chart at all, and saying so beats a search that does nothing.
   if (hiddenSide().has(id)) {
@@ -895,7 +898,9 @@ const SURE = {
 };
 function howSure(p) {
   const s = [...(p.sure || '')].map(c => SURE[c]);
-  if (typeof p.fs === 'number') s.push(p.fs ? `The FamilySearch tree lists ${p.fs} source${p.fs === 1 ? '' : 's'} for this person.` : 'This comes from a FamilySearch tree that gives no source for this person, so read it as a lead.');
+  // FamilySearch hides its sources for the living, and the family needs no telling who they are
+  const told = !p.fs && String(p.sources || '').split('\n').some(l => l.trim() && !/FamilySearch/.test(l));
+  if (typeof p.fs === 'number' && !told) s.push(p.fs ? `The FamilySearch tree lists ${p.fs} source${p.fs === 1 ? '' : 's'} for this person.` : 'This comes from a FamilySearch tree that gives no source for this person, so read it as a lead.');
   return s;
 }
 const sureBox = p => { const s = howSure(p), bad = /[js]/.test(p.sure || ''); return s.length ? `<div class="${bad ? 'doubtline' : 'sure'}"><b>${bad ? 'This link is not proven' : 'How sure is this?'}</b>${s.map(esc).join(' ')}</div>` : ''; };
@@ -1268,7 +1273,8 @@ function miniPaint() {
   const at = x => Math.max(0, Math.min(w, x / L.w * w));
   // the people of the line being followed, so you can see where it runs
   if (follow && !onlyLine && P()[lineOf] && !smallMap()) { g.fillStyle = '#ffffff';
-    for (const id of lineage(lineOf).who) if (L.pos[id]) g.fillRect(at(L.pos[id].x) - .5, 0, 1.5, h); }
+    // each at the height of their own row: full-height strokes for a big line ran together into a white bar
+    const rh = (h - 4) / L.rows; for (const id of lineage(lineOf).who) if (L.pos[id]) g.fillRect(at(L.pos[id].x) - .5, 2 + (L.pos[id].y - Tree.PAD) / ROW() * rh, 1.5, Math.max(1.5, rh - 1)); }
   if (sel && L.pos[sel]) { g.fillStyle = '#ffc93c'; if (smallMap()) g.fillRect(at(L.pos[sel].x) - 3, 1 + (L.pos[sel].y - Tree.PAD) / ROW() * (h - 4) / L.rows, 6, Math.max(4, (h - 4) / L.rows + 1)); else g.fillRect(at(L.pos[sel].x) - 1.5, 0, 3, h); }
   const x0 = at((st.scrollLeft - sz.offsetLeft) / zoom), x1 = at((st.scrollLeft - sz.offsetLeft + st.clientWidth) / zoom);
   let y0 = 0, y1 = h;
@@ -1340,18 +1346,24 @@ const isNamed = (n, ws) => ws.every(([w, ...alt]) => n.includes(' ' + w) || alt.
 // One pass, not three. The old search scanned every person to collect matches, scanned them all
 // again to count the ones matched by name, and then asked, for each of 8,600 cards, whether an
 // array of matches contained it. On a phone three letters took nearly fifteen seconds.
+const factsOf = i => { const p = P()[i]; return (p._w ??= ' ' + plain([p.born, p.birthplace, p.died, p.deathplace, p.buried].filter(Boolean).join(' ')).replace(/[^a-z0-9]+/g, ' ')); };
+
 function search(q, cap = 400) {
   const named = [], other = [], ws = asked(q || '');
   if (!q || !ws.length) return { named, other, total: 0, capped: false };
   let total = 0;
   for (const i in P()) {
-    if (isNamed(nameOf(i), ws)) { total++; if (named.length < cap) named.push(i); }
-    else if (hay(i).includes(q)) { total++; if (other.length < cap) other.push(i); }
+    if (isNamed(nameOf(i), ws)) { total++; named.push(i); }
+    // "weber ohio": some of the words are the name, the rest a place or a year
+    else if (hay(i).includes(q) || ws.length > 1 && ws.every(w => isNamed(nameOf(i), [w]) || factsOf(i).includes(' ' + w[0]))) { total++; other.push(i); }
   }
-  return { named, other, total, capped: total > cap };
+  // the closest relatives first, so a great-grandfather comes before a distant cousin of the same name
+  nearWalk();
+  const by = l => l.map(i => [near(i), i]).sort((a, b) => a[0] - b[0]).slice(0, cap).map(x => x[1]);
+  return { named: by(named), other: by(other), total, capped: total > cap };
 }
 
-const whoLine = i => { const p = P()[i]; return [dates(p), p.birthplace ? town(p.birthplace) : '', relText(i)].filter(Boolean).join(' · '); };
+const whoLine = i => { const p = P()[i]; return [dates(p), p.birthplace ? town(p.birthplace) : ''].filter(Boolean).join(' · '); };
 
 // ---------- the two pickers
 // A select holding one option per person is 8,818 elements and about 460 KB of markup, and a
@@ -1363,7 +1375,7 @@ function picker(input, list, onChoose, rows = 24) {
   const open = items => {
     cur = items.slice(0, rows);
     list.innerHTML = cur.length
-      ? cur.map((i, n) => `<li role="none"><button type="button" role="option" id="${list.id}-${n}" aria-selected="false" data-pickid="${esc(i)}">${esc(P()[i].name)}<small>${esc(whoLine(i))}</small></button></li>`).join('')
+      ? cur.map((i, n) => `<li role="none"><button type="button" role="option" id="${list.id}-${n}" aria-selected="false" data-pickid="${esc(i)}">${esc(P()[i].name)}<small class="as">${esc(relText(i))}</small><small>${esc(whoLine(i))}</small></button></li>`).join('')
         + (items.length > rows ? `<li class="more" role="none">${(items.length - rows).toLocaleString()} more — keep typing to narrow it down</li>` : '')
       : '<li class="none" role="none">Nobody on the tree matches that</li>';
     list.hidden = false; input.setAttribute('aria-expanded', 'true'); at = -1;
@@ -1387,6 +1399,8 @@ function picker(input, list, onChoose, rows = 24) {
   return { open, close, items: () => cur };
 }
 
+// the people opened lately on this device, newest first, so somebody met on the way can be found again
+const recent = () => (store.get('recent') || '').split(' ').filter(i => i && P()?.[i]);
 let findTimer = 0, findPick = null, focusPick = null;
 function wirePickers() {
   if (findPick) return;
@@ -1395,12 +1409,14 @@ function wirePickers() {
     $('focusq').value = P()[id].name; setFocus(id); shutTools();
   });
 
+  const lately = () => { const l = recent().filter(i => i !== sel); if (l.length) { findPick.open(l); $('findlist').insertAdjacentHTML('afterbegin', '<li class="none" role="none">Looked at recently</li>'); } else findPick.close(); };
+  $('find').addEventListener('focus', e => { if (P() && !e.target.value.trim()) lately(); });
   $('find').addEventListener('input', e => {
     clearTimeout(findTimer);
     const q = e.target.value.trim().toLowerCase();
     findTimer = setTimeout(() => {
       if (!P()) return;
-      if (!q) { hits = new Set(); $('found').textContent = ''; findPick.close(); paint(true); return; }
+      if (!q) { hits = new Set(); $('found').textContent = ''; lately(); paint(true); return; }
       const r = search(q);
       $('found').textContent = !r.total ? 'no matches'
         : `${r.total.toLocaleString()} match${r.total === 1 ? '' : 'es'}${r.named.length && r.other.length ? ` (${r.named.length === 400 ? '400+' : r.named.length} by name)` : ''}`;

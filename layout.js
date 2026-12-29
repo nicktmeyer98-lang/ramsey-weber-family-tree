@@ -21,7 +21,7 @@ const Tree = (() => {
   }
   const ord = n => ['', 'First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth'][n] || n + 'th';
   const times = n => ['', ' once', ' twice', ' three times'][n] || ` ${n} times`;
-  const greats = n => n < 1 ? '' : n < 4 ? 'great-'.repeat(n) : `${n}×great-`;
+  const greats = n => n < 1 ? '' : n < 2 ? 'great-' : `${n}× great-`;
   const cap = s => s[0].toUpperCase() + s.slice(1);
   const g = (s, f, m, n) => s === 'f' ? f : s === 'm' ? m : n;
 

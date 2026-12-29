@@ -200,7 +200,7 @@ ol{padding-left:22px;margin:18px 0 0}ol li{padding:6px 0 6px 4px}
 .acts .go.on{background:#ffc93c;color:#2a1025;font-weight:700}
 #scrim{display:none}
 /* one line of detail under each name, so more of the list fits on a phone screen */
-.opts button small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opts button small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.opts button small.as{white-space:normal;color:#a3134f;font-weight:600;font-size:14px}@media(min-width:761px){#findlist,#focuslist{right:auto;width:360px;max-width:80vw}}
 .opts button{padding:9px 10px}
 #gens b{cursor:pointer;pointer-events:auto}
 #gens b:hover em{text-decoration:underline}
