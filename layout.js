@@ -47,7 +47,7 @@ const Tree = (() => {
     }
     return { t, path };
   }
-  const spouse = (f, s) => f.status === 'divorced' ? g(s, 'former wife', 'former husband', 'former spouse') : f.status === 'married' ? g(s, 'wife', 'husband', 'spouse') : f.status === 'apart' ? 'former partner' : 'partner';
+  const spouse = (f, s) => f.status === 'divorced' || f.status === 'ended' ? g(s, 'former wife', 'former husband', 'former spouse') : f.status === 'married' ? g(s, 'wife', 'husband', 'spouse') : f.status === 'apart' ? 'former partner' : 'partner';
   function relation(P, F, from, to) {
     const r = blood(P, F, from, to); if (r) return { t: cap(r.t), path: r.path };
     const pick = l => l.filter(Boolean).sort((x, y) => x.path.length - y.path.length)[0];
@@ -369,7 +369,31 @@ const Tree = (() => {
       const old = rows.map(r => r.filter(u => !got.has(u))), side = new Map(); rows.forEach((_, g) => rows[g] = []);
       let past = false; const fill = u => { rows[u.gen].push(u); side.set(u, past ? 1 : -1);
         for (const v of u.above) { if (u === mid && from(u, v) >= u.m.length / 2) past = true; fill(v); } if (u === mid) past = true; }; fill(u0);
-      old.forEach((r, g) => rows[g].push(...r)); // brothers and sisters of the starting person, and anybody left over
+      // Everybody else: brothers and sisters somebody has opened, and their own families. They used to be
+      // put at the end of the row, which could be a hundred screens from where they were opened. Each now
+      // goes in next to the ancestor they are brother or sister to, on that person's own side of the
+      // couple, and their husbands, wives, children and parents go in as near to them as the row allows.
+      if (!crowd) {
+        const links = u => { const o = []; for (const m of u.m) { for (const p of fpar[P[m].parents] || []) o.push([unit[p], P[m].parents, m]); for (const [f] of by[m] || []) for (const c of kids[f]) o.push([unit[c], f, c]); } return o; };
+        const slot = (u, v, fid, hand) => { const row = rows[v.gen], here = rows[u.gen], at = here.indexOf(u);
+          // next to a brother or sister who is standing there already
+          const there = f => kids[f].map(c => [unit[c], c]).filter(([w]) => w !== v && row.includes(w));
+          let sib = v.gen > u.gen ? there(fid) : [];
+          // a half brother or sister will do, and so will the parents of somebody's husband or wife
+          if (!sib.length) sib = links(u).filter(([w]) => w !== v && w.gen === v.gen && row.includes(w)).map(([w, , c]) => [w, w.ix[c] == null ? w.m[0] : c]);
+          if (sib.length) { const own = sib.find(([w]) => got.has(w)), [w, c] = own || sib.at(-1), h = own ? w.m.length > 1 && w.ix[c] < w.m.length / 2 ? -1 : 1 : u.hand || 1;
+            v.hand = h; let i = row.indexOf(w); const kin = new Set(sib.map(x => x[0])); while (kin.has(row[i + h])) i += h; return h > 0 ? i + 1 : i; }
+          // or between the relatives of the nearest people to the left and to the right
+          v.hand = hand; const near = d => { for (let i = at + d; here[i]; i += d) { const l = links(here[i]).map(x => x[0]).filter(w => w.gen === v.gen && w !== v).map(w => row.indexOf(w)).filter(k => k >= 0); if (l.length) return d < 0 ? Math.max(...l) + 1 : Math.min(...l); } return null; };
+          const l = near(-1), r = near(1); return l == null ? r ?? row.length : r == null ? l : hand > 0 ? r > l ? l : Math.max(l, r + 1) : l < r ? r : Math.min(l, r);
+        };
+        const put = new Set(got), todo = [...got];
+        for (const u of todo) for (const [v, fid] of links(u)) { if (put.has(v) || Math.abs(v.gen - u.gen) !== 1) continue;
+          const i = slot(u, v, fid, u.hand || 1), row = rows[v.gen], b = side.get(row[i - 1]), c = side.get(row[i]);
+          put.add(v); todo.push(v); row.splice(i, 0, v);
+          side.set(v, b === 1 ? 1 : c === -1 ? -1 : side.get(u) ?? 1); }
+        old.forEach((r, g) => rows[g].push(...r.filter(u => !put.has(u))));
+      } else old.forEach((r, g) => rows[g].push(...r));
       const near = rows.map(r => Math.max(1, r.length) ** -2);
       const tug = u => { let s = 0, n = 0; const add = (x, w) => { s += x * w; n += w; };
         for (const e of u.up) if (!e.fid || !unit[fpar[e.fid][0]].box) add((e.fid ? fx(e.fid) : avg(e.o)) - (px(e.m) - u.x), near[u.gen]);

@@ -877,7 +877,7 @@ function stepName(a, b) {
   if (Tree.parentsOf(P(), F(), a).includes(b)) return pb.sex === 'f' ? 'mother' : pb.sex === 'm' ? 'father' : 'parent';
   if (Tree.parentsOf(P(), F(), b).includes(a)) return pb.sex === 'f' ? 'daughter' : pb.sex === 'm' ? 'son' : 'child';
   const mate = Tree.partnersOf(P(), F(), a).find(x => x.id === b);
-  if (mate) return mate.f.status === 'apart' ? 'former partner' : mate.f.status === 'divorced' ? 'former spouse' : pb.sex === 'f' ? 'wife' : pb.sex === 'm' ? 'husband' : 'partner';
+  if (mate) return mate.f.status === 'apart' ? 'former partner' : mate.f.status === 'divorced' || mate.f.status === 'ended' ? 'former spouse' : pb.sex === 'f' ? 'wife' : pb.sex === 'm' ? 'husband' : 'partner';
   if (pa.parents && pa.parents === pb.parents) return pb.sex === 'f' ? 'sister' : pb.sex === 'm' ? 'brother' : 'sibling';
   return 'relative';
 }
@@ -919,7 +919,7 @@ function panel() {
   ${lineBox(p)}
   <dl>${row('Birth surname', p.birthSurname)}${row('Born', [p.born, p.bpq && p.birthplace ? 'probably ' + p.birthplace : p.birthplace].filter(Boolean).join('\n'))}${p.died || p.deathplace ? row('Died', [p.died + (age(p.born, p.died) !== null ? ` (aged ${age(p.born, p.died)})` : ''), p.deathplace].filter(Boolean).join('\n')) : ''}${p.buried ? row('Buried', p.buried).replace('</dd>', yardOf(p) ? `<button class="tomap" data-grave="${esc(sel)}">See it on the map</button></dd>` : '</dd>') : ''}${p.work ? row('Work', p.work) : ''}</dl>
   <div style="margin-top:12px">${facts ? `<p class="facts">${facts}</p>` : ''}${ps.length ? `<div class="kin"><small>Parents</small>${ps.map(link).join('')}</div>` : ''}
-  ${pr.map(x => { const k = Tree.kidsOf(P(), x.fid), other = P()[x.id]; return `<div class="kin"><small>${other ? (x.f.status === 'divorced' ? 'Divorced from' : x.f.status === 'married' ? 'Married to' : x.f.status === 'apart' ? 'Separated from' : 'Partner') : 'Children'}${x.f.date || x.f.place ? ` (married ${esc([x.f.date, x.f.place].filter(Boolean).join(', '))})` : ''}</small>${other ? link(x.id) : ''}${k.length ? `${other ? '<small>Children</small>' : ''}${k.map(link).join('')}` : ''}</div>`; }).join('')}
+  ${pr.map(x => { const k = Tree.kidsOf(P(), x.fid), other = P()[x.id]; return `<div class="kin"><small>${other ? (x.f.status === 'divorced' ? 'Divorced from' : x.f.status === 'married' ? 'Married to' : x.f.status === 'apart' ? 'Separated from' : x.f.status === 'ended' ? 'Was married to' : 'Partner') : 'Children'}${x.f.date || x.f.place ? ` (married ${esc([x.f.date, x.f.place].filter(Boolean).join(', '))})` : ''}</small>${other ? link(x.id) : ''}${k.length ? `${other ? '<small>Children</small>' : ''}${k.map(link).join('')}` : ''}</div>`; }).join('')}
   ${sib.length ? `<div class="kin"><small>Siblings</small>${sib.map(link).join('')}</div>` : ''}</div>
 ${proofHtml(sel)}
 ${p.doubt ? `<div class="doubtline"><b>These dates do not add up</b>${esc(p.doubt)}</div>` : ''}
@@ -954,7 +954,7 @@ function lifeOf(id) {
   for (const x of Tree.parentsOf(P(), F(), id)) add(P()[x].died, `${of(P()[x], 'Father', 'Mother', 'Parent')} ${nm(x)} died`);
   for (const pr of Tree.partnersOf(P(), F(), id)) {
     const o = P()[pr.id];
-    if (o) { add(pr.f.date, `Married ${nm(pr.id, o.name)}`, pr.f.place, 1); if (pr.f.status !== 'divorced') add(o.died, `${of(o, 'Husband', 'Wife', 'Partner')} ${nm(pr.id)} died`); }
+    if (o) { add(pr.f.date, `Married ${nm(pr.id, o.name)}`, pr.f.place, 1); if (pr.f.status !== 'divorced' && pr.f.status !== 'ended') add(o.died, `${of(o, 'Husband', 'Wife', 'Partner')} ${nm(pr.id)} died`); }
     for (const c of Tree.kidsOf(P(), pr.fid)) { const k = P()[c]; add(k.born, `${of(k, 'Son', 'Daughter', 'Child')} ${nm(c)} born`, k.birthplace, 2); if (k.died) add(k.died, `${of(k, 'Son', 'Daughter', 'Child')} ${nm(c)} died`); }
   }
   let last = '';
@@ -1473,6 +1473,7 @@ Hardman|Bold man, or herdsman|English, from an old given name or from a keeper o
 Holland|From Holland|English, from places in Lancashire and Lincolnshire, and sometimes from the Netherlands.
 Murphy|Descendant of the sea warrior|Irish, from Ó Murchadha, the commonest surname in Ireland.
 Byrne|Descendant of Bran|Irish, from Ó Broin. Bran means raven. The family were chiefs in Wicklow, and the name is also found in Mayo.
+Sweeney|Son of Suibhne|Irish, from Mac Suibhne. Suibhne is an old given name, usually said to mean pleasant.
 Hoban|Descendant of Úbán|Irish, from Ó hÚbáin, a County Mayo name.
 Quirk|Descendant of Corc|Irish, from Ó Cuirc. A Munster name.
 Totten,Tottin|From Totton, or a pet name|English and Northern Irish, from a place or from a given name.
@@ -1709,7 +1710,7 @@ function gedcom() {
   for (const [k, f] of Object.entries(F())) {
     let [h, w] = [f.a, f.b]; if (P()[h]?.sex === 'f' || P()[w]?.sex === 'm') [h, w] = [w, h];
     o.push(`0 ${fid[k]} FAM`); pid[h] && o.push('1 HUSB ' + pid[h]); pid[w] && o.push('1 WIFE ' + pid[w]); Tree.kidsOf(P(), k).forEach(c => o.push('1 CHIL ' + pid[c]));
-    if (f.date || f.place) ev('MARR', f.date, f.place); else if (f.status === 'married' || f.status === 'divorced') o.push('1 MARR Y'); if (f.status === 'divorced') o.push('1 DIV Y');
+    if (f.date || f.place) ev('MARR', f.date, f.place); else if (f.status === 'married' || f.status === 'divorced' || f.status === 'ended') o.push('1 MARR Y'); if (f.status === 'divorced') o.push('1 DIV Y');
   }
   return o.concat('0 TRLR').join('\n') + '\n';
 }
@@ -2243,7 +2244,7 @@ const T = {
     for (const i of ids) for (const pr of Tree.partnersOf(P(), F(), i)) { if (done.has(pr.fid) || !P()[pr.id]) continue; done.add(pr.fid);
       if (!isA.has(pr.id) || !sure.has(i) || !sure.has(pr.id)) continue;
       const k = Tree.kidsOf(P(), pr.fid).length; big.push([i, pr.id, k]);
-      const ends = [i, pr.id].map(x => age(pr.f.date, P()[x].died)); if (pr.f.status !== 'divorced' && ends.every(x => x !== null && x >= 0)) wed.push([i, pr.id, Math.min(...ends), pr.f.date]); }
+      const ends = [i, pr.id].map(x => age(pr.f.date, P()[x].died)); if (pr.f.status !== 'divorced' && pr.f.status !== 'ended' && ends.every(x => x !== null && x >= 0)) wed.push([i, pr.id, Math.min(...ends), pr.f.date]); }
     top('Longest marriage', wed.filter(x => x[2] <= 80).sort((a, b) => b[2] - a[2]), l => `<strong>${l[0][2]} years</strong>${go(l[0][0])} and ${go(l[0][1])}${line(l[0][0])}<p>Married ${esc(l[0][3])}</p>`);
     top('Most children', big.filter(x => x[2] > 1).sort((a, b) => b[2] - a[2]), l => `<strong>${l[0][2]} children</strong>${go(l[0][0])} and ${go(l[0][1])}${line(l[0][0])}`);
     const names = s => { const c = {}; ids.forEach(i => { const n = first(i); if (P()[i].sex === s && n.length > 2 && !/unknown|unnamed|mrs?\b/i.test(n)) c[n] = (c[n] || 0) + 1; }); return Object.entries(c).filter(x => x[1] > 1).sort((a, b) => b[1] - a[1]).slice(0, 5); };

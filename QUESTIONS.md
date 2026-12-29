@@ -105,9 +105,9 @@ He is Jack Meyer's father, named on Jack's marriage license of May 1957. Jack's 
 
 It is likely, not proven. They had a James, a Martin (January 1877) and a Bridget baptized at Bohola, and Martin's obituary names a brother James and a sister Bridget Groark. Bridget O'Brien, daughter of Patt, married James Groarke of the same townland in 1911. Martin's American marriage or naturalization papers, or James O'Brien of Beech Grove's death record, would settle it.
 
-## 28. Who were the parents of Sarah Byrne, Martin O'Brien's wife?
+## 28. Were Michael Byrne and Bridget Sweeney of Ballyglass, Bohola, the parents of Sarah Byrne, Martin O'Brien's wife?
 
-Not known yet. Her 1962 obituary says she came from County Mayo and names two sisters, Margaret Dempsey in Mayo and Elizabeth Paltani in Indianapolis. Bridget Byrne's family at Bohola fits: a daughter Maggie, a dressmaker, was probably the Maggie Dempsey living with her sister Annie Byrne at Kiltimagh in 1926. Sarah's birth or marriage record would settle it.
+Very likely. Her sister Margaret Dempsey was the daughter of Michael Byrne of Ballyglass, and a Sarah was born there to Michael Byrne and Bridget Sweeney on February 3, 1874. The doubt is her age, since her obituary makes her five years younger. Her marriage record, probably from New York before 1905, would settle it.
 
 ## 29. Where do three other relatives Nicholas named fit?
 
