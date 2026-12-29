@@ -69,9 +69,9 @@ On the very page that holds Bridget O'Neill's birth -- Castlemartyr, 1906, page 
 
 She is James Cicero Ramsey's mother, and until 28 December 2026 this tree gave her parents as Aaron Joseph Beck and Sarah McFarland. That was wrong. A FamilySearch download carried a second Ruth Ann Beck of the same county, born 17 December 1832 and dead in 1864, who married John Shelby Vaughan at Russell in 1852 and had six children; the converter matched the two on name and county and ran them together, which left the merged record marrying at the age of two. The 1832 woman is the one who belongs to Aaron and Sarah -- she is the youngest of their eight children, and the sibship runs 1812 to 1835 without a gap. The two are now separate, and Nicholas's Ruth has no parents at all. She married in Wayne County, Kentucky on 5 September 1867 and died there about 1868 at eighteen, so the Kentucky marriage return of that date should name her father, and a Wayne County census of 1850 or 1860 should show her as a child in somebody's household. Four people came off Nicholas's ancestry with her: Aaron Joseph Beck, Sarah McFarland, and Sarah's parents Benjamin McFarland and Ruth Jack.
 
-## 26. Who was William R. Meyer of Indianapolis?
+## 26. Who were the parents of William Walter Meyer?
 
-He is Jack Meyer's father, named on Jack's marriage license of May 1957. Jack's birth certificate, Indianapolis, January 10, 1936, would give William's age and birthplace. His marriage to Helen O'Brien would name his parents.
+He is Jack Meyer's father. Jack's birth certificate says he was 26 in January 1936 and born in New York, so he was born about 1909. His Second World War draft card would give his exact birthday and birthplace. A Social Security claim or his marriage to Helen O'Brien would name his parents.
 
 ## 27. Was Martin O'Brien the son of Patt O'Brien and Mary Hoban of Rathrowan, County Mayo?
 
@@ -111,7 +111,7 @@ The December 2026 export gave her a father born in 1864, which is forty-nine yea
 
 - **Is Bernadette the mother of Martin's three children?** Answered by the family, December 2026: yes.
 
-- **Who were John ‘Jack’ Meyer's parents?** Answered: William R. Meyer and Helen O'Brien, both named on his 1957 marriage license. Helen's parents were Martin and Sarah O'Brien of Indianapolis.
+- **Who were John ‘Jack’ Meyer's parents?** Answered: William Walter Meyer and Helen Marie O'Brien, both named on his 1936 birth certificate. Helen's parents were Martin and Sarah O'Brien of Indianapolis.
 
 - **Was Nellie Falkenburg a daughter of Norris Falkenburg and Emma Norfleet?** Answered: no. The 1900 census has her in the house of Joseph B. Falkenburg and Eliza Hill as their daughter. Norris was her uncle.
 
