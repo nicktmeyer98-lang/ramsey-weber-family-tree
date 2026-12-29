@@ -5,10 +5,6 @@ Each one is a question a living relative could probably answer in a sentence, or
 
 Generated from the tree data on 29 December 2026. The tree itself is at https://nicktmeyer98-lang.github.io/ramsey-weber-family-tree/
 
-## 2. Where were Ralph and Margaret living in April 1950?
-
-Lois Jean was born between Ronald in May 1936 and William in December 1942, so she was a child of seven to fourteen when the 1950 census was taken, listed in her parents' household with her age and birthplace. The census is public and free, but its name index is machine-read handwriting and is poor: a search for Ramsey across Brown, Johnson and Morgan counties turned up only an unrelated Raymond Ramsey family, and the same index renders Vacant as U acant. Knowing the township or nearest town makes it possible to read the right enumeration district page by page instead. Franklin, in Johnson County, is the likeliest place. Search at https://1950census.archives.gov/
-
 ## 3. Who were the parents of Vicky Cottingham and her five brothers?
 
 Vicky Cottingham married Ron Ramsey Jr., Lois Jean's nephew, and was the mother of Jeremy Ramsey. Jeremy's obituary names his uncles Brad, Jeff, Jerry, Philip and Terry Cottingham, which is how we know Vicky's birth surname and that the six are brothers and sisters. Their parents are not recorded anywhere yet, so on the chart the six meet at a junction with nobody above it. Any one of the five brothers could answer this in a sentence. Source: https://www.jessenfuneralhome.com/obituaries/Jeremy-Gene-Ramsey?obId=26408937
@@ -17,10 +13,6 @@ Vicky Cottingham married Ron Ramsey Jr., Lois Jean's nephew, and was the mother 
 
 She married Freeman Totten in Morris County, New Jersey, on 17 April 1841. That record calls her Jane Whitenack, and so does a book printed in 1851. Three later Indiana records filled in by her children call her Jane Little. A baptism, a widow's record or a family Bible from New Jersey could explain it.
 
-## 5. Who were James Burdette Ramsey's parents?
-
-He was born in 1889 and died in 1962, and he and Nellie Falkenburg raised ten children at Jamestown, the seat of Russell County, Kentucky, before the family moved north to Franklin and Martinsville in Indiana. His own parents are the wall on Ralph's side. Searched without result in December 2026: every index the Indiana State Library puts online through Indiana Legacy, including all of its VINE birth, death, marriage, cemetery, obituary and biography record sets, its newspaper indexes and the Indianapolis Commercial death index; the National Archives name index to the 1950 census for Johnson County; and the public family trees on FamilySearch and WikiTree. Find a Grave, and the Hoosier State Chronicles newspaper archive, both refuse to be read by a program, so they are still worth a look by hand. The records that would answer it are almost certainly still on paper in Kentucky: the Russell County Clerk at Jamestown holds the marriages, deeds and wills, and the Russell County Historical Society, at PO Box 544, Jamestown, Kentucky 42629, is the body that would know the family. His death in 1962 and Nellie's in 1931 would each have left a certificate naming his parents.
-
 ## 6. What were Kerry's dates, and whom did she marry?
 
 Kerry died before her mother Janice, who died in November 2026, but Janice's obituary gives her no dates and no obituary of her own has been found. Her married surname was Alexander and her sons are Connor and Donovan, so her husband was an Alexander, but he is not named anywhere yet. Source: https://www.walkerfuneralhomes.com/obituaries/janice-leahy
@@ -28,10 +20,6 @@ Kerry died before her mother Janice, who died in November 2026, but Janice's obi
 ## 7. Which of the Magnificent Six are the parents of Janice's seven great-grandchildren?
 
 Janice's obituary names Nora Kerry, Kanan, Patrick, Lucy, Max, Brooks and Maddox together without saying whose children they are, so none of them is on the chart yet. Connor, Donovan, Zachary and their wives are the likely parents. Source: https://www.walkerfuneralhomes.com/obituaries/janice-leahy
-
-## 8. Is Bernadette the mother of Martin's three children?
-
-Bridget, Jon and Megan are shown with her because she is Martin's wife, but that was not said.
 
 ## 9. When and where did John Leahy and Kate Ahern marry?
 
@@ -49,25 +37,9 @@ Nicholas says she is related somehow. The name appears nowhere in the research s
 
 His obituary lists all thirteen grandchildren together. Only the Roscoe and Smith ones could be placed by surname.
 
-## 13. Who were John ‘Jack’ Meyer's parents?
+## 14. Who were Ulise Huffaker's parents?
 
-His wife's obituary names him John Meyer and lists him among the living, so there is no obituary of his own to work from. The Catholic Cemeteries burial index for Indianapolis holds eighteen Meyers, and three of them are married couples old enough to be his parents: Louis F. Meyer (born 17 January 1909, died 23 February 1987) and Rose E. Meyer (born 16 September 1911, died 27 February 1988), buried side by side in section 33, row 687; Herbert L. Meyer (died 22 March 1972) and Dorothy C. Meyer (born 9 January 1916, died 16 July 1996), in section 4, row 919; and James E. Meyer (died 11 June 1964) and Juniverse E. Meyer (died 8 October 1972), in section 20, row 2-1. Louis and Rose fit his generation best, but nothing yet links any of them to Jack, and his parents may not be buried here at all. A family member could settle it in a sentence.
-
-## 14. Who were James Burdette Ramsey's parents?
-
-That is where the Ramsey line now stops. He was born about 1889 and lived in Jamestown, Russell County, Kentucky.
-
-## 15. Was Nellie Falkenburg a daughter of Norris Falkenburg and Emma Norfleet?
-
-A Falkenburg family lived in Jamestown at the same time, but no record ties them together yet.
-
-## 16. Are Ralph Emerson Ramsey's dates 1918 to 2009?
-
-They come from a Find a Grave entry, not an original record. The family remembers him dying in Indianapolis.
-
-## 17. Is Patty the mother of Debby Shirley, Pam Lindamood and Peggy Hockett, and do they have children?
-
-They are shown under Ralph Jr. alone until that is confirmed.
+She was James Burdette Ramsey's mother, born in Wayne County, Kentucky, on January 20, 1869. Her second marriage bond, in 1893, says both her parents were born in Wayne County too, but it does not name them. Her first marriage, to James Cicero Ramsey in about 1886, should.
 
 ## 18. Who was the mother of Ron's four children, and who was the mother of Bill's three?
 
@@ -132,6 +104,20 @@ The December 2026 export gave her a father born in 1864, which is forty-nine yea
 ## Answered
 
 - **What was Margaret Ramsey's mother's maiden name?** Answered: Kephart. She was Gladys Kephart, a daughter of Harvey Kephart and Nancy Totten of Johnson County, Indiana. The 1900 and 1910 censuses list her in their house, and the record of her second marriage, to Thurman Kellems on 4 April 1939, names both her parents. Kellams, the name in Margaret's obituary, was that second husband's. John Clark Wright's parents were Robert William Wright and Malissa Stader.
+
+- **Where were Ralph and Margaret living in April 1950?** Answered: on their own farm in Hendricks Township, Shelby County, Indiana, with Ronald, Ralph Jr., Lois and William. The census page is on their cards.
+
+- **Who were James Burdette Ramsey's parents?** Answered: James Cicero Ramsey, who died two months before he was born, and Ulise Huffaker. His sister Flora's death certificate names both, and the 1900 census has the two children with their grandfather James Elias Ramsey.
+
+- **Is Bernadette the mother of Martin's three children?** Answered by the family, December 2026: yes.
+
+- **Who were John ‘Jack’ Meyer's parents?** Answered: William R. Meyer and Helen O'Brien, both named on his 1957 marriage license. Helen's parents were Martin and Sarah O'Brien of Indianapolis.
+
+- **Was Nellie Falkenburg a daughter of Norris Falkenburg and Emma Norfleet?** Answered: no. The 1900 census has her in the house of Joseph B. Falkenburg and Eliza Hill as their daughter. Norris was her uncle.
+
+- **Are Ralph Emerson Ramsey's dates 1918 to 2009?** Answered: yes. His Kentucky birth record gives September 25, 1918, and Social Security records give March 10, 2009.
+
+- **Is Patty the mother of Debby Shirley, Pam Lindamood and Peggy Hockett, and do they have children?** Answered by the family, December 2026: yes, and of Raymond too. She was born Patricia Marie Richardson.
 
 - **Who were Hannah Kelleher's parents?** Cornelius and Bessie Kelleher of Mogeely. Her marriage entry of 10 September 1901 names Cornelius, and the 1901 census form names Bessie as his wife and Hannah as their daughter.
 
