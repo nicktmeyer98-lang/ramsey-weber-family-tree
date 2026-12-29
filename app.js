@@ -367,9 +367,11 @@ $('gens').onclick = e => {
   const b = e.target.closest('b'); if (!b || !L) return;
   const st = $('stage'); st.scrollTo({ top: (+b.dataset.y - Tree.H) * zoom - st.clientHeight / 2 + $('size').offsetTop, behavior: 'smooth' });
 };
+// the names of the generations start switched off on a phone, where room is short, and on everywhere else
+const gensOff = () => (store.get('gens') || (matchMedia('(max-width:760px)').matches ? 'off' : 'on')) === 'off';
 function placeGens() {
   const el = $('gens'), st = $('stage'); if (!el.firstChild) return;
-  el.classList.toggle('off', store.get('gens') === 'off');
+  el.classList.toggle('off', gensOff());
   // the rail is beside the chart, not over it, so rows are placed against the stage's own scroll
   const off = $('size').offsetTop - st.scrollTop;
   // on a phone the names float over the chart, each in the gap above its row so that no card is covered
@@ -691,7 +693,7 @@ function draw() {
   if (!opened) { opened = true; if (!sel && matchMedia('(min-width:1000px)').matches) sel = focus; fit(); }
   paint(true);
   writeLink(); lineBar(); gens(); miniPaint(); tightRail(); headline(); sideBtns(); keyBar();
-  $('genbtn').setAttribute('aria-pressed', String(store.get('gens') !== 'off'));
+  $('genbtn').setAttribute('aria-pressed', String(!gensOff()));
   panel(); lists();
 }
 const card = id => [...document.querySelectorAll('.card')].find(c => c.dataset.id === id);
@@ -1484,7 +1486,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.class
 // the generation rail's detail lines collide when the rows are short on screen, so drop them
 function tightRail() { $('gens').classList.toggle('tight', ROW() * zoom < 74); }
 
-$('genbtn').onclick = e => { const off = store.get('gens') !== 'off'; store.set('gens', off ? 'off' : 'on'); e.currentTarget.setAttribute('aria-pressed', String(!off)); placeGens(); };
+$('genbtn').onclick = e => { const off = !gensOff(); store.set('gens', off ? 'off' : 'on'); e.currentTarget.setAttribute('aria-pressed', String(!off)); placeGens(); };
 const st = $('stage'); let grab = null, moved = false, pinch = null;
 st.onpointerdown = e => { moved = false; if (e.pointerType === 'mouse' && !e.button) grab = [e.clientX, e.clientY, st.scrollLeft, st.scrollTop]; };
 addEventListener('pointermove', e => { if (!grab) return; const dx = e.clientX - grab[0], dy = e.clientY - grab[1]; if (Math.abs(dx) + Math.abs(dy) > 5) { moved = true; st.classList.add('drag'); } if (moved) { st.scrollLeft = grab[2] - dx; st.scrollTop = grab[3] - dy; } });
