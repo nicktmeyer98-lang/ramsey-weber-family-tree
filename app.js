@@ -109,7 +109,7 @@ function cardName1(name, px) {
 const cardRel = t => t.replace(/great-great-/i, '2\u00d7 great-').replace(/(\d+\u00d7) ?great/i, '$1 great').replace(/\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth) cousin/gi, (m, n) => ({ first: '1st', second: '2nd', third: '3rd', fourth: '4th', fifth: '5th', sixth: '6th', seventh: '7th', eighth: '8th', ninth: '9th', tenth: '10th' })[n.toLowerCase()] + ' cousin')
   .replace(/ (once|twice|three times|four times|five times|six times|seven times|eight times|nine times) removed/g, (m, n) => ` ${{ once: 1, twice: 2 }[n] || ['three', 'four', 'five', 'six', 'seven', 'eight', 'nine'].indexOf(n.split(' ')[0]) + 3}\u00d7 removed`).replace(/former (husband|wife)/, 'ex-$1').replace('Connected by marriage', 'By marriage');
 const town = s => { const a = String(s || '').split(',').map(x => x.trim()).filter(Boolean), b = a.filter((x, i) => !i && a.length < 3 || !/county|township/i.test(x)); return b.slice(0, 2).join(', ') || String(s || ''); };
-const PICRANK = { face: 0, photo: 1, grave: 2, doc: 3, shot: 4 };
+const PICRANK = { face: 0, photo: 1, place: 2, grave: 3, doc: 4, shot: 5 };
 const face = p => (p.pics || []).find(x => x.face || x.kind === 'face');
 const cardPics = p => { const l = (p.pics || []).filter(okPic).sort((a, b) => (a.face ? 0 : PICRANK[a.kind] ?? 1) - (b.face ? 0 : PICRANK[b.kind] ?? 1)); return l; };
 const okPic = x => /^photos\/[\w.-]+$/.test(x?.src || '');
@@ -1089,6 +1089,8 @@ function docName(x) {
   const pg = /^(Will|Obituary|Family Bible page|Pension papers)$/.test(name) && c.match(/, (pages? \d+(?:\u2013\d+)?)\. From/)?.[1];
   return [name, y && x.kind !== 'grave' && !name.includes(y) ? y : '', pg || ''].filter(Boolean).join(', ').replace('Family Bible page, page', 'Family Bible, page');
 }
+// a house or a castle goes under its own name, so it is never taken for a picture of the person beside it
+const placeName = x => (x.cap || 'A place').split(/\. (?=[A-Z])|, (?=which|where|built|his|her|near|on the|the seat|stronghold|in an? |an old photograph|a photograph kept|photographed )/)[0].replace(/\.$/, '');
 const isPaper = x => /^(doc|shot)$/.test(x.kind);
 const yardOf = p => { const c = (p.buried || '').split(/,| \(/)[0].trim(); return /cemet|church|yard|memorial|burial/i.test(c) ? c : ''; };
 
@@ -1216,7 +1218,392 @@ Murray|From Moray|Scottish. The name of the district means settlement by the sea
 Grant|Large|Scottish, a nickname from the Norman French grand.
 Crawford|Crow ford|Scottish, from the place in Lanarkshire.
 Bruce|From Brix|Norman, usually traced to Brix, near Cherbourg.
-Cardenas|From Cárdenas|Spanish, from a place whose name comes from cárdeno, bluish purple.`.split('\n').map(l => l.split('|'));
+Cardenas|From Cárdenas|Spanish, from a place whose name comes from cárdeno, bluish purple.
+Castello,Costello|Castle, or an Irish name|Italian and Spanish for a castle. In Ireland it is a spelling of Costello, from Mac Oisdealbhaigh, the first Norman family there to take a Mac name. Which one fits is not known for every family.
+Haas,Hase|Hare|German, a nickname for a quick or a timid person, or from a house marked with the sign of a hare.
+Rechenmacher|Rake maker|German, from Rechen, a rake, and Macher, a maker.
+Goldmeier|Gold, with Meier|A name taken by a Jewish family in Hesse when fixed surnames became law. Gold was a popular choice, and Meier is both a given name and the word for a farm steward.
+Schiff|Ship|German, often from a house that carried the sign of a ship.
+Schwartz,Schwarz|Black|German, a nickname for black hair or a dark complexion.
+Decker|Roofer|German and Dutch, somebody who covered roofs with thatch, tile or slate.
+Israel|From the biblical name|The name given to Jacob in the Book of Genesis.
+Baumgartner|Orchard keeper|German, from Baumgarten, a garden of fruit trees.
+Bauer|Farmer|German, a peasant farmer.
+Grimm|Fierce|German, from an old word meaning grim or fierce.
+Weiss,Weiß|White|German, a nickname for white hair or a pale complexion.
+Wieninger|From near Vienna|Austrian and Bavarian, somebody from a place called Wiening or, in some families, from Wien, Vienna.
+Maier,Meier,Mayer|Steward of an estate|German, the man who ran a farm for a lord. In Jewish families it can come from the Hebrew name Meir, meaning giving light.
+Hartmann|Strong man|German, from an old given name.
+Lenert,Lehnert|From Leonhard|German, a form of Leonard, brave as a lion.
+Kearns|Descendant of Ciarán or Céirín|Irish, from Ó Céirín, found mostly in Mayo and Sligo.
+Donahue|Descendant of Donnchadh|Irish, from Ó Donnchadha. The given name is often explained as brown warrior.
+Bremmer,Bremer|From Bremen|German, somebody from the city of Bremen.
+Beatty|From Bartholomew or Beatrice|Scottish and Irish, from Beatie, a pet form.
+Matousek|From Matthew|Czech, Matoušek, a pet form of Matouš.
+Hankes|From Johannes|German, from a pet form of Johannes, the German John.
+Hayes|Descendant of Aodh, or an enclosure|Irish, from Ó hAodha. In England it comes from places named for a hedge or enclosure.
+Schulte,Schulz,Schultz|Village headman|German, the officer who collected dues and kept order for a lord.
+Mach|From Matthew or Martin|Czech, a short form of a given name such as Matěj or Martin.
+Brown,Browne|Brown|English, a nickname for brown hair, skin or clothes.
+Keegan|Son of Aodhagán|Irish, from Mac Aodhagáin, a family of hereditary lawyers.
+Walsh|Welshman|Irish, given to people who came with the Normans from Wales.
+Spinner|Spinner|German and English, somebody who spun thread.
+Gorman|Blue or dark|Irish, from Mac Gormáin or Ó Gormáin. Gorm means blue.
+Denk|From Degenhard, or thoughtful|German, usually a short form of an old given name.
+Plumber,Plummer|Worker in lead|English, from the Latin word for lead.
+Konsbruck,Konsbrück|From Konsbrück|From a place name on the Luxembourg side of the Moselle.
+Roberts|Son of Robert|English and Welsh.
+Voight,Voigt,Vogt|Steward or bailiff|German, an officer who managed land or a court for a lord.
+Kuntzelman,Kunzelmann|From Konrad|German, from Kunzel, a pet form of Konrad.
+Roos,Rose|Rose|German and Dutch for the flower, or for a house with that sign. In some families it is from an old given name.
+Cronin|Descendant of Cróinín|Irish, from Ó Cróinín, a Cork and Kerry name. Crón means swarthy or tawny.
+Williams|Son of William|English and Welsh.
+Entz,Enz|From Anselm or Lorenz, or from the Enz|South German. It can come from a short given name or from the river Enz.
+Yetter,Jetter|Weeder|German, somebody who cleared weeds, or from a similar old given name.
+Grimwood|From Grimwood|English, probably from a lost place, a wood linked with the name Grim.
+Sanders|Son of Alexander|English, Scottish and German, from the short form Sander.
+Heckman,Heckmann|One who lives by the hedge|German, from Hecke, a hedge.
+Brummel|From Brummel, or bramble|German and Dutch. It is usually a place name, and Brummel is also a Low German word for a bramble.
+Bosch|Woodland|Dutch and German, somebody who lived by a wood.
+Raymond|Counsel and protection|From an old Germanic given name brought to England by the Normans.
+Myers|Son of the steward, or doctor|English and German. The American spelling often stands for German Meyer.
+Bentz,Benz|From Bernhard or Berthold|German, a pet form of a given name beginning with Ber.
+Sessler,Seßler|Chair maker|German, from Sessel, a seat.
+Marquis|Marquess|French and Scottish, a nickname from the title.
+Parish|From Paris, or the parish|English. Many early bearers came from Paris.
+Czyz|Siskin|Polish, Czyż, the name of a small yellow-green finch.
+Gehrke|From Gerhard|Low German, a pet form of Gerhard, brave with the spear.
+Kelley,Kelly|Descendant of Ceallach|Irish, from Ó Ceallaigh, the second commonest surname in Ireland.
+Gruber|One who lives in a hollow|German and Austrian, from Grube, a pit or hollow.
+Schoellkopf|Tuft of hair|South German, a nickname linked with an old word for a forelock.
+Matejka|From Matthew|Czech, Matějka, a pet form of Matěj.
+Flick|Patch, or quick|German, a nickname for a mender of clothes or shoes.
+Peterson|Son of Peter|English, and an American spelling of the Scandinavian Petersen and Pettersson.
+Cline|Small|An American spelling of the German Klein.
+Gonzales,Gonzalez|Son of Gonzalo|Spanish. Gonzalo is an old Visigothic given name built on the word for battle.
+Kight,Knight|Knight|English, first a servant or a lad, later a mounted soldier.
+Pavia|From Pavia|Italian, somebody from the city of Pavia in Lombardy.
+Berman,Bermann|Bear man|German and Jewish, from the given name Ber, a bear.
+Thomas|Twin|From the biblical given name, an Aramaic word for twin.
+Berg|Hill or mountain|German and Scandinavian, somebody who lived on or near a hill.
+Zidek|From žid, a Jew|Czech, Žídek. It was a nickname and does not prove Jewish descent.
+Robbins|Son of Robin|English. Robin is a pet form of Robert.
+Dean,Deane|Valley, or dean|English, somebody who lived in a valley, or who served the dean of a church.
+Bower|Cottage|English, somebody who lived or worked at a small house or chamber.
+Amadeo|Lover of God|Italian, from the Latin given name Amadeus.
+Harper|Harp player|English and Scottish.
+Schaffer,Schäffer,Schaffner|Steward|German, the man who managed a household or an estate. Some families have it from Schäfer, a shepherd.
+Hansen,Hanson|Son of Hans|Danish, Norwegian and North German.
+Doherty|Descendant of Dochartach|Irish, from Ó Dochartaigh, the leading family of Inishowen in Donegal.
+McDonald|Son of Donald|Scottish, from Mac Dhòmhnaill. The given name means ruler of the world.
+Dover|From Dover|English, from the port in Kent, which has a Celtic name for its waters.
+Simms|Son of Sim|English and Scottish. Sim is short for Simon.
+Madison|Son of Maud, or of Matthew|English. Mad was a pet form of Maud.
+Haywood|Fenced wood|English, from one of several places of that name.
+Hogan|Descendant of Ógán|Irish, from Ó hÓgáin. Óg means young.
+Lydecker|From a place name|Dutch, one of the old families of New Jersey.
+Angle|One who lives in the corner|English, from a nook of land. In American families it is often a respelling of German Engel, an angel.
+Storie,Story|From a Norse nickname|Scottish and English, from Stóri, the big one.
+Bangert|Orchard|German, a short form of Baumgarten.
+Moser|One who lives by the marsh|South German and Swiss, from Moos, a bog.
+Frohlich,Fröhlich|Cheerful|German, a nickname for a happy person.
+Cohen,Cohn,Kahn|Priest|Hebrew, carried by families descended from the priests of the Temple.
+Parenti|Relatives|Italian, a nickname for somebody with many kin.
+Gill|Servant, or ravine|In Ireland and Scotland from giolla, a servant or lad. In northern England somebody who lived by a ravine.
+McArthur|Son of Arthur|Scottish, from Mac Artair.
+Evans|Son of Evan|Welsh. Evan is a Welsh form of John.
+Foos,Fuss|Foot|German, a nickname for something about a man's foot.
+Lukes,Lukeš|From Luke|Czech and English, from the given name Lucas.
+Nelson|Son of Neil|English and Scottish, and an American form of the Scandinavian Nilsson.
+Falconio,Falcone|Falcon|Italian, a falconer or a nickname from the bird.
+Malavolti|Unlucky turns|Italian, the name of an old family of Siena.
+Billings|From Billing|English, from a place in Northamptonshire.
+Fischer|Fisherman|German, the same trade name as English Fisher.
+Bracken|Fern, or descendant of Breacán|English for somebody who lived among ferns. In Ireland it is Ó Breacáin.
+Jones|Son of John|Welsh and English, the commonest surname in Wales.
+Dooley|Descendant of Dubhlaoch|Irish, from Ó Dubhlaoich, dark hero or champion.
+Dermody|Descendant of Diarmaid|Irish, from Ó Diarmada or Mac Diarmada.
+Adams|Son of Adam|English and Scottish.
+Wiegand,Weigand|Warrior|German, from an old given name.
+Cushing|From a word for cousin, or a place|English and Irish, long settled in Norfolk and then in Massachusetts.
+Stroud|Marshy ground with brushwood|English, from a place in Gloucestershire or Middlesex.
+Ellison|Son of Ellis|English and Scottish. Ellis is the medieval form of Elijah.
+Goudie|From Goldie|Scottish, a pet form of an old given name built on gold.
+Wolf,Wolff|Wolf|German and Jewish, from the animal or a given name such as Wolfgang. In Jewish families it often stands for Benjamin, whose sign was a wolf.
+Dickinson|Son of Dicken|English. Dicken is a pet form of Richard.
+Schaub|Bundle of straw|German, a nickname for a thin man or a thatcher.
+McLaughlin|Son of Lochlann|Irish and Scottish. Lochlann was the land of the Norsemen.
+Cravens|From Craven|English, from the district of Craven in Yorkshire.
+Christenson|Son of Christen|From the Danish Christensen, son of Christian.
+Robert|Bright fame|From an old Germanic given name.
+Wingfield|From Wingfield|English, from one of several places of that name.
+Strickling|Pasture for young cattle|An American spelling of Strickland, a place in Westmorland.
+Petty|Small|English, from the French petit.
+Morris|From Maurice|English and Welsh, from the Latin for a Moor.
+Hall|One who lives or works at the hall|English.
+Stine,Stein|Stone|An American spelling of the German Stein.
+Felton|Farm in the open country|English, from one of several places of that name.
+Rosen|Roses|German and Jewish, often a shortened form of a longer name.
+Agnew|From Agneaux, or lamb|Scottish and Irish. In some families from a place in Normandy, in others from the French for lamb.
+Olshansky|From Olshany|Ukrainian and Jewish, somebody from Olshany or Holszany. Olkha is the alder tree.
+Lindstrom|Linden stream|Swedish, Lindström, an ornamental name made of two words from nature.
+Just|From Saint Justus or Jost|German, from a saint's name.
+Kabat|Jacket|Polish and Czech, a nickname for a tailor or for a man's coat.
+Kuhn|From Konrad|German, a pet form of Konrad, bold in counsel.
+Tracy|From Tracy|Norman, from places called Tracy in France. In Ireland it is Ó Treasaigh.
+Hoffman,Hoffmann|Farmer of an estate|German, a man who worked or managed a manor farm.
+Werth|River island|German, from land in or beside a river.
+McNeil|Son of Neil|Scottish and Irish, from Mac Néill.
+Guy|Guide, or wood|From the Norman given name Guy.
+Craig|Rocky hill|Scottish, from the Gaelic creag.
+Baum|Tree|German and Jewish.
+Hochstetler|From Hochstetten|Swiss and German, somebody from a high place or farm. A well known Amish and Mennonite name.
+Swanson|Son of Sven|An American form of the Swedish Svensson.
+Drendel|From Tröndel, a spinning top|South German, probably a nickname for a lively person.
+Denney|From Denis|English, Irish and Scottish, from a pet form of Denis.
+O'Halloran|Descendant of Allmhurán|Irish, from Ó hAllmhuráin. The given name means stranger from overseas. A Galway and Clare name.
+Engels|From Engel|German, from a short form of a given name such as Engelbert.
+Huff|High ground or farmyard|English for a spur of a hill, or an American spelling of the German Hof.
+Rogers|Son of Roger|English and Welsh.
+Larsen|Son of Lars|Danish and Norwegian. Lars is Laurence.
+Nosek|Little nose|Czech and Polish, a nickname.
+Lamb|Lamb|English, a nickname for a gentle person, or from Lambert.
+Berry|Fortified place, or berry|English, from Old English burh, a stronghold.
+Lewis|From Louis|English and Welsh. In Wales it often stands for Llywelyn.
+Kreger,Krueger,Krüger|Innkeeper or potter|German. In the north a Krüger kept an inn. Farther south he made jugs.
+Lingenfelder|From Lingenfeld|German, from a village in the Palatinate.
+Bartlett|From Bartholomew|English, a pet form.
+Esposito|Placed outside|Italian, once given to children left at a church or a foundling home.
+Ramirez|Son of Ramiro|Spanish, from an old given name.
+Silva|Wood|Portuguese and Spanish, from the Latin for a forest.
+McCleary|Son of the clerk|Scottish and Irish, from Mac Cléirigh.
+Keiser,Kaiser|Emperor|German, a nickname for a proud man or for somebody who played the part in a pageant.
+Spiegel|Mirror|German, a maker of mirrors, or a house with that sign.
+Manning|From an Old English name|English. In Ireland it stands for Ó Mainnín, a Galway family.
+Fiori|Flowers|Italian.
+Reiter|Rider|German, a horseman or mounted soldier.
+Zahn|Tooth|German, a nickname.
+Kent|From Kent|English, from the county.
+Tucker|Cloth finisher|English, from the south-west, a man who fulled and thickened cloth.
+Haliday,Halliday|Holy day|Scottish and English, for somebody born on a feast day.
+Kellenberger|From Kellenberg|Swiss and German, from a place name.
+Connelly|Descendant of Conghal or Conghalach|Irish, from Ó Conghaile, a Galway and Monaghan name.
+Kangas|Heath or cloth|Finnish, a farm name for dry pine heath.
+Rooney|Descendant of Ruanaidh|Irish, from Ó Ruanaidh, often explained as champion.
+Amundson|Son of Amund|Norwegian.
+Daly|Descendant of Dálach|Irish, from Ó Dálaigh, a famous family of poets. The name is linked with dáil, an assembly.
+Fogle,Vogel|Bird|An American spelling of the German Vogel.
+Stokes|Outlying farm|English, from one of many places called Stoke.
+Westphal|From Westphalia|German.
+Thornton|Farm among the thorn bushes|English, from one of many places of that name.
+Romo|Blunt nosed, or from Romo|Spanish, a nickname or a place name.
+Wheeler|Wheel maker|English, a trade name.
+Haag|Hedge or enclosure|German and Dutch.
+Kenna|Son of Cionaodh|Irish, a short form of McKenna.
+Nunes|Son of Nuno|Portuguese.
+Butterfield|Pasture that gave good butter|English, from places in Yorkshire.
+Reed|Red haired|English and Scottish, a nickname. Some families have it from a place by reeds or a clearing.
+White|White|English, a nickname for fair hair or complexion.
+Gannon|Fair headed|Irish, from Mag Fhionnáin, a Mayo name. Fionn means fair.
+Strasser|One who lives by the road|German and Austrian, from Strasse, a street.
+Ebner|One who lives on level ground|Austrian and South German, from eben, flat.
+Steinkellner|Cellar steward|Austrian. A Kellner looked after a lord's or a monastery's cellar, and Stein is stone.
+Schweighofer|From the cattle farm|Austrian and Bavarian. A Schweighof was a dairy farm.
+Picard|From Picardy|French, from the region in the north of France.
+Goldschmidt|Goldsmith|German and Jewish, a trade name.
+Riedy|Clearing or marsh land|Swiss and Alsatian, from Ried.
+Hiltenbrand,Hildebrand|Battle sword|German, from the old given name of a hero of legend.
+Brostowicz|Son of Brosz|Polish. The ending means son of, and Brosz is short for Ambroży, Ambrose.
+Mehnert,Meinert|Strong and hardy|German, from the given name Meinhard.
+Hook|One who lives by the bend|English, from a hook-shaped hill or river bend. In American families it can be the German Huck.
+Moore|One who lives by the moor|English. In Ireland it is often Ó Mórdha, from mór, meaning great or proud.
+Ostermeier|The eastern steward|German, the farm steward whose land lay to the east.
+Rudnick,Rudnik|Ore mine|Polish and Jewish, from one of many places called Rudnik.
+Burcenski,Burczyński|From Burczyn|Polish, from a place name. The ending -ski usually means from.
+Mierzwa|Straw litter|Polish, a word for trampled straw or manure, used as a nickname for a farmer.
+Pilch|Dormouse, or a fur coat|Polish, a nickname. Pilch was also a word for a garment of skins.
+Benedikt,Benedict|Blessed|From the Latin given name. Jewish families used it for Baruch.
+Hess|From Hesse|German, somebody from the region of Hesse.
+Reese|From Rhys, or giant|Welsh, from Rhys. It can also be an American spelling of the German Ries.
+Katz|Priest of justice|Jewish, from the first letters of the Hebrew kohen tzedek. It looks like the German for cat, but in Jewish families it marks descent from the priests.
+Katzmann|From Katz|German and Jewish, built on Katz, a family of priestly descent.
+Höxter|From Höxter|From the town of Höxter on the river Weser.
+Werner|Army of the Varini|German, from an old given name often explained as protecting army.
+Rosengarten|Rose garden|German and Jewish, a place or house name.
+Hirsch|Deer|German and Jewish. In Jewish families it often stands for Naphtali, whose sign was a deer.
+Anschel|From Asher or Anselm|A Yiddish given name, usually used for Asher.
+Foley|Descendant of Foghlaidh|Irish, from Ó Foghladha, a plunderer. A Waterford and Kerry name.
+Goldberg|Gold hill|German and Jewish, often an ornamental name.
+Rosenstock|Rose bush|German and Jewish.
+Rosenow|From Rosenow|From one of several villages of that name in Mecklenburg, Brandenburg and Pomerania.
+Schubert|Shoemaker|German, from an older form of Schuhmacher.
+Schumacher|Shoemaker|German.
+Trees|One who lives by the trees|English, or an American spelling of a German name.
+Volaj|From volať, to call|Slovak, probably a nickname from the verb to call or shout. The meaning is not certain.
+Rak|Crayfish|Slovak, Czech and Polish, a nickname, perhaps for a man with a red face.
+Trizna|From an old word for a feast|Slovak and Czech. A tryzna was a feast held in memory of the dead.
+Repa|Turnip or beet|Slovak and Czech, Řepa, a nickname for a grower or seller.
+Faber|Smith|The Latin for a smith, often a scholar's version of Schmidt.
+Machay|From Matthew or Martin|Slovak and Polish, from Mach, a short form of a given name.
+Lang|Tall|German, a nickname.
+Levy,Lévi,Levi|Levite|Hebrew, carried by families descended from the tribe of Levi, who served in the Temple.
+Weil,Weill|From Weil|From one of several towns called Weil in southern Germany. Many Jewish families of Alsace carry it.
+Netter|From Nieder, or a seamster|Alsatian. It was a well known Jewish family name there.
+Willard|Bold and resolute|English, from an old given name.
+McWilliams|Son of William|Scottish and Irish.
+Lawrence|From Laurentum, or laurel|English, from the Latin given name Laurentius.
+Dillon|From a Norman given name|Irish, from a Norman family who settled in Westmeath and Mayo.
+Hulme|River island|English, from places in Lancashire and Cheshire with a Norse name.
+Hague,Haigh|Enclosure|English, from places in Yorkshire and Lancashire.
+Bolton,Boulton|Settlement with a hall|English, from one of several northern places called Bolton.
+Bond|Householder|English, from a Norse word for a farmer who held his own land.
+Palmer|Pilgrim|English, somebody who had been to the Holy Land and carried back a palm.
+Pancoast|From Saint Pancras|English, usually traced to the given name Pancras.
+Cather|From Cathar or Catherine|Scottish and Northern Irish. Its origin is not settled.
+Aron|From Aaron|From the biblical given name, the brother of Moses.
+Blum|Flower|German and Jewish.
+Dreyfuss|From Trier|A Jewish name from the city of Trier, whose Latin name was Treveris.
+Feist|Fat, or cheerful|German. In Jewish families it stands for Feibush, a given name.
+Elias|From Elijah|From the biblical given name.
+Parker|Keeper of a park|English, the man who looked after a hunting park.
+Whittaker|White field, or wheat field|English, from places such as Whitacre.
+Falkner|Falconer|German and English, somebody who kept or trained falcons.
+Hardman|Bold man, or herdsman|English, from an old given name or from a keeper of herds.
+Holland|From Holland|English, from places in Lancashire and Lincolnshire, and sometimes from the Netherlands.
+Murphy|Descendant of the sea warrior|Irish, from Ó Murchadha, the commonest surname in Ireland.
+Byrne|Descendant of Bran|Irish, from Ó Broin. Bran means raven. The family were chiefs in Wicklow, and the name is also found in Mayo.
+Quirk|Descendant of Corc|Irish, from Ó Cuirc. A Munster name.
+Totten,Tottin|From Totton, or a pet name|English and Northern Irish, from a place or from a given name.
+Whitenack|From Weitnacht or a similar name|A Dutch and German family of New Jersey. The spelling is American and the first form is not settled.
+Whisenand,Visinand|From Visinand|A Swiss name from the French-speaking canton of Vaud. Visinand became Whisenand and Whisnant in America.
+Meckling|From Mecklingen or a pet name|German, from a place or a short given name.
+Schenck|Cup bearer|German and Dutch, a servant who poured the wine, later a court office.
+Winland,Windland|From Wieland, or a place|An American spelling that may stand for the German Wieland or Weinland.
+Dorton|Valley farm|English, from a place in Buckinghamshire.
+Van Sickle|From Van Sicklen|Dutch, from an old family of New Netherland named after a place.
+Susong|From a French name|An American spelling. The family are usually traced to a Frenchman in Virginia.
+Coughman|From Kaufmann|Probably an American spelling of the German Kaufmann, a merchant.
+Kauffman,Kaufmann|Merchant|German.
+Sherman|Shearer|English, the man who sheared the nap from finished cloth.
+Edwards|Son of Edward|English and Welsh.
+Newberry|New fort or town|English, from places such as Newbury.
+Stauffer|From Stauffen|Swiss and German, from a place on a steep hill.
+Hensel|Little Hans|German, a pet form of Johannes.
+Goode|Good|English, a nickname.
+Wood|One who lives by the wood|English.
+Buchannan,Buchanan|From Buchanan|Scottish, from a place by Loch Lomond, the canon's house.
+Bumpus,Bumpas|Good step|From the French bon pas, a nickname for a brisk walker.
+Keller|Cellar master|German, the man in charge of a lord's wine and stores.
+Vetter|Cousin|German, a male cousin or relative.
+Winckler|One who lives on a corner|German, or somebody who kept a corner shop.
+Roth|Red|German, a nickname for red hair.
+Brunner|One who lives by the well|German and Swiss.
+Hübner,Huebner|Holder of a hide of land|German, a farmer with a full share of land.
+Schön,Schöne|Handsome|German, a nickname.
+Eberhardt,Eberhard|Strong as a boar|German, from an old given name.
+Metz|From Metz, or Matilda|German, from the city in Lorraine or from a pet form of Mechthild.
+Metzger|Butcher|German.
+Brecht|Bright|German, from a short form of a given name such as Albrecht.
+Sanford|Sandy ford|English, from one of several places of that name.
+Collins|From Nicholas|English, from the pet form Colin. In Ireland it stands for Ó Coileáin.
+Fletcher|Arrow maker|English, from the French flèche, an arrow.
+Arnold|Eagle power|English and German, from an old given name.
+Osborne|God and bear|English, from a Norse given name.
+Tyler|Tile maker or layer|English, a trade name.
+Emery|Home ruler|English, from a Norman given name.
+Stern|Star|German and Jewish.
+Blumenthal|Valley of flowers|German and Jewish, from a place name.
+Houston|Hugh's town|Scottish, from a place in Renfrewshire.
+Newton|New farm|English, the commonest of all English place names.
+Richards|Son of Richard|English and Welsh.
+Nichols|Son of Nicholas|English.
+Harrison|Son of Harry|English.
+Morgan|Sea-born, or bright|Welsh, from an old given name.
+Griffin|From Gruffudd|Welsh, and in Ireland from Ó Gríobhtha. Gríobhtha means like a griffin.
+Lowe|Hill, or wolf|English for somebody who lived by a mound, or a nickname from the French for a wolf.
+Green|One who lives by the village green|English.
+Hopton|Farm in a valley|English, from one of several places of that name.
+Hawthorne|One who lives by a hawthorn|English and Scottish.
+Jordan|From the river Jordan|A given name brought home by crusaders who carried back its water for baptisms.
+Stephenson|Son of Stephen|English and Scottish.
+Bradford|Broad ford|English, from one of several places of that name.
+Brooks|One who lives by the brook|English.
+Hatch|One who lives by the gate|English, a gate into a forest or park.
+Andrews|Son of Andrew|English and Scottish.
+Thompson|Son of Thom|Scottish and English.
+Davidson|Son of David|Scottish and English.
+Sullivan|Descendant of the dark eyed one|Irish, from Ó Súilleabháin, a Cork and Kerry name.
+Bachrach|From Bacharach|From the town on the Rhine. Many Jewish families carry it.
+Hockett|From a nickname or a corner of land|English, a Quaker family of North Carolina. Its origin is not settled.
+Barlow|Barley hill or clearing|English, from places in Lancashire and Derbyshire.
+Mullendore|From Mühlendorf|An American spelling of a German name, the village with the mill.
+Whitehead|White haired|English, a nickname.
+Abney|From Abney|English, from a village in Derbyshire.
+Dodd|From an old nickname|English, from the Old English given name Dodda.
+Shaffer|Shepherd|An American spelling of the German Schäfer.
+Judith|From the biblical given name|A Hebrew name meaning a woman of Judea.
+Locke|One who lives by the lock or enclosure|English, or a nickname for somebody with curly hair.
+Hutchison|Son of Hutchin|Scottish. Hutchin is a pet form of Hugh.
+Fleming|From Flanders|Scottish, English and Irish, somebody from Flanders.
+Vickery|Son of the vicar|English, a Devon and Somerset name.
+Yoder,Joder|From Saint Theodore|Swiss German, from a short form of Theodor. A well known Amish and Mennonite name.
+Lindamood|From Lindemuth|An American spelling of the German Lindemuth, a gentle spirit.
+May|From Matthew, or the month|English and German.
+Neff|Nephew|German and Swiss.
+Snepp|Snipe|An American spelling of the German Schnepp, a nickname from the bird.
+Shealy|From Schiele or Ó Síthigh|In the American South usually a German family name respelled. In Ireland it is a form of Sheehy.
+Hosley|From Horsley or a similar place|English, a clearing, often one where horses were kept.
+Kaskel|From Ezekiel|Jewish, from Kaskel or Haskel, everyday Yiddish forms of the Hebrew name Yechezkel.
+Pelling|From Peelings|English, a Sussex name, from the old manor of Peelings near Pevensey.
+Cena|Supper, or price|In Italian it means supper. In Polish and Czech it means price. Which one began a family's name depends on where it came from.
+Horrell|Muddy hill|English, from a Devon place name.
+Stocchero|From stocco, a stick or blade|Italian, a name of the Veneto, probably from a trade or a nickname.
+Groeblinghoff,Gröblinghoff|From the Gröbling farm|German, a farm name of Westphalia. The ending -hoff means farmstead.
+Quittner|Quince grower or seller|German and Jewish, from Quitte, a quince.
+Rygiewicz|Son of Ryga|Polish. The ending -wicz means son of.
+Gustofson|Son of Gustav|From the Swedish Gustafsson.
+Hazinski|From a place name|Polish. The ending -ski usually means from.
+Golovchinsky|From Golovchin|Jewish, from a small town in what is now Belarus.
+Irizarry|Old town|Basque, from Irisarri, built on iri, town, and zahar, old.
+Friedheim|Peaceful home|German, from one of several places of that name.
+Reinking|From Reinhard|Low German, from a pet form of the given name.
+Lapa,Łapa|Paw|Polish, a nickname for a man with big hands.
+Skaugrud|Clearing in the forest|Norwegian, a farm name.
+Grochowski|From Grochów|Polish, from a place named for groch, peas.
+Chapleau|Hat|French Canadian, from an old word for a hat, used for a man who made them.
+Maschio|Male|Italian, a nickname for a sturdy man.
+Vonk|Spark|Dutch, a nickname, often for a smith.
+Hynson|Son of Hine|English. A hine was a farm servant.
+Teets,Dietz|From Dietrich|German, a short form of Dietrich, ruler of the people.
+Wachowski|From Wachów|Polish, from a place name.
+Rosalez,Rosales|Rose gardens|Spanish, from one of many places of that name.
+Wilmes|From Wilhelm|German, a short form of the German William.
+Koller|Charcoal burner|South German and Austrian, a form of Köhler.
+Lulling|From Lullingen|Luxembourgish, from a village in the north of the country.
+Engstrom|Meadow stream|Swedish, Engström, an ornamental name made of two words from nature.
+Jungles,Jungels|Young|From Luxembourg and the Rhineland, a form of jung, for the younger of two people with one name.
+Jaidhauser|From the hunting lodge|Austrian. Jaid is an old southern form of Jagd, the hunt.
+Grassinger|From Grassing|Austrian and Bavarian, from a place name.
+Juneau|From Jean|French, usually explained as a form of a given name.
+Faulkenstein,Falkenstein|Falcon's rock|German, from one of several castles and villages of that name.
+Weissberg|White hill|German and Jewish, from a place or as an ornamental name.
+Haan,Hahn|Rooster|Dutch and German, a nickname or the sign on a house.
+Daudelin|From an old given name|French Canadian, from a pet form.
+Bouzek|From an old given name|Czech, a pet form of names beginning with Bud or Bohu.
+Kasprak|From Casper|Polish, from Kasper, one of the Three Kings.
+Tirevold|From a farm|Norwegian, a farm name.
+Gress|One who lives by the grass, or by gravel|German, from an old word for either.
+Nehrkom,Nehrkorn|Feeds on grain|German, a nickname for a farmer or a grain dealer.
+Keasch,Kirsch|Cherry|German, a grower or seller of cherries.
+Isenogle|Iron nail|An American spelling of the German Eisennagel, for a nail smith.
+Boldebuck|From Boldebuck|German, from a place in Mecklenburg.
+Havlacheck,Havlíček|Little Havel|Czech, a pet form of Havel, the Czech form of Gallus.
+Elverman|Eel catcher, or from the river|Low German and Dutch.
+Shinogle|Shingle maker|Probably an American spelling of the German Schindel or Schinagel.
+Dittus|From Dietrich|South German, a short form of the given name.
+Bendon|From a place name|English and Irish.
+Springbom,Springborn|Spring of water|Low German, somebody who lived by a spring.
+Grossteiner|From the big stone|Austrian, somebody who lived by a great rock.`.split('\n').map(l => l.split('|'));
 let surFor = '', surAll = false;
 function surnames() {
   if (!P()[focus]) return;
@@ -1794,7 +2181,7 @@ const T = {
     <ul class="sea">${list.slice(0, n).map(([i]) => { const p = P()[i]; return `<li>${go(i)}<small>${esc(relText(i))}${shaky(rel(i).path) ? ', not proven' : ''}</small><dl><dt>Born</dt><dd>${esc([yr(p.born), town(p.birthplace)].filter(Boolean).join(', '))}</dd><dt>Died</dt><dd>${esc([yr(p.died), town(p.deathplace)].filter(Boolean).join(', '))}</dd></dl></li>`; }).join('')}</ul>${list.length > n ? `<div class="acts">${xBtn('more', `Show all ${list.length}`)}</div>` : ''}`;
   },
   album() {
-    const kin = kinSet(), ABOUT = x => x.about === 'marriage' || x.about === 'obituary', KIND = { people: x => (x.face || !['grave', 'doc', 'shot'].includes(x.kind)), marriage: x => x.about === 'marriage', obituary: x => x.about === 'obituary', grave: x => x.kind === 'grave', doc: x => (x.kind === 'doc' || x.kind === 'shot') && !ABOUT(x) }; const by = new Map();
+    const kin = kinSet(), ABOUT = x => x.about === 'marriage' || x.about === 'obituary', KIND = { people: x => (x.face || !['grave', 'doc', 'shot', 'place'].includes(x.kind)), place: x => x.kind === 'place', marriage: x => x.about === 'marriage', obituary: x => x.about === 'obituary', grave: x => x.kind === 'grave', doc: x => (x.kind === 'doc' || x.kind === 'shot') && !ABOUT(x) }; const by = new Map();
     // one picture once, under the nearest relative in it. A close-up is left out when the photograph it was cut from is already here under that name.
     for (const i in P()) if (!kin || kin.has(i)) for (const x of P()[i].pics || []) if (okPic(x) && !x.again) { const e = by.get(x.src); e ? e.who.push(i) : by.set(x.src, { x, who: [i] }); }
     // the person's own direct line first, up and down, with husbands and wives; then cousins and everybody else, nearest first
@@ -1805,8 +2192,8 @@ const T = {
     const all = [...by.values()].filter(({ i, x }) => { const big = x.of && by.get(x.of); return !(big && KIND.people(big.x) && big.who.includes(i) && (big.i === i || big.who.length < 4)); });
     const names = ({ who: w }) => esc(P()[w[0]].name) + (w.length === 2 ? ' and ' + esc(P()[w[1]].name) : w.length > 2 ? ` and ${w.length - 1} others` : '');
     const of = k => all.filter(e => KIND[k](e.x)), list = of(X.kind).sort((a, b) => nearest(a.i, b.i)), n = X.all ? list.length : 12;
-    return `<div class="chips">${[['people', 'People and places'], ['marriage', 'Marriages'], ['obituary', 'Obituaries'], ['grave', 'Graves'], ['doc', 'Other records']].filter(([k]) => k === X.kind || of(k).length).map(([k, t]) => xBtn('kind-' + k, `${t} (${of(k).length})`, X.kind === k)).join('')}</div>
-    ${list.length ? `<div class="album">${(X.list = list).slice(0, n).map((e, k) => [e, e.i, e.x, k]).map(([e, i, x, k]) => `<button data-look="${k}"${/^(doc|shot)$/.test(x.kind) || x.whole ? ' class="paper"' : ''}><img src="${x.src}" alt="${esc(x.cap || P()[i].name)}" loading="lazy">${isPaper(x) ? `<strong>${esc(docName(x))}</strong>` : ''}<b>${names(e)}</b><small>${esc(relText(i))}</small>${x.kind === 'grave' && yardOf(P()[i]) ? `<small>${esc(yardOf(P()[i]))}</small>` : ''}</button>`).join('')}</div>${list.length > n ? `<div class="acts">${xBtn('more', `Show all ${list.length}`)}</div>` : ''}` : `<p>No pictures of this kind in ${esc(whose(focus))} family yet.</p>`}`;
+    return `<div class="chips">${[['people', 'People'], ['place', 'Places'], ['marriage', 'Marriages'], ['obituary', 'Obituaries'], ['grave', 'Graves'], ['doc', 'Other records']].filter(([k]) => k === X.kind || of(k).length).map(([k, t]) => xBtn('kind-' + k, `${t} (${of(k).length})`, X.kind === k)).join('')}</div>
+    ${list.length ? `<div class="album">${(X.list = list).slice(0, n).map((e, k) => [e, e.i, e.x, k]).map(([e, i, x, k]) => `<button data-look="${k}"${/^(doc|shot)$/.test(x.kind) || x.whole ? ' class="paper"' : x.kind === 'place' ? ' class="spot"' : ''}><img src="${x.src}" alt="${esc(x.cap || P()[i].name)}" loading="lazy">${isPaper(x) ? `<strong>${esc(docName(x))}</strong>` : x.kind === 'place' ? `<strong>${esc(placeName(x))}</strong>` : ''}<b>${names(e)}</b><small>${esc(relText(i))}</small>${x.kind === 'grave' && yardOf(P()[i]) ? `<small>${esc(yardOf(P()[i]))}</small>` : ''}</button>`).join('')}</div>${list.length > n ? `<div class="acts">${xBtn('more', `Show all ${list.length}`)}</div>` : ''}` : `<p>No pictures of this kind in ${esc(whose(focus))} family yet.</p>`}`;
   },
   story() {
     // direct ancestors only, and only the ones with a real story to tell
