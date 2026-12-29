@@ -410,7 +410,7 @@ function boxes() {
     const j = L.join[fid], f = F()[fid]; if (!j || !f) continue;
     let x0 = j.x, y0 = j.y, x1 = j.x, y1 = j.y;
     const eat = id => { const q = L.pos[id]; if (!q) return; if (q.x - 88 < x0) x0 = q.x - 88; if (q.x + 88 > x1) x1 = q.x + 88; if (q.y < y0) y0 = q.y; if (q.y + Tree.H > y1) y1 = q.y + Tree.H; };
-    eat(f.a); eat(f.b); for (const k of (L.kids[fid] || [])) if (!L.cut.has(k)) eat(k);
+    eat(f.a); eat(f.b); for (const k of (L.kids[fid] || [])) eat(k);
     b[fid] = [x0, y0, x1, y1];
   }
   return b;
@@ -570,7 +570,6 @@ function paint(force) {
     for (const k of kids) {
       const c = L.pos[k]; if (!c) continue;
       const alight = !dim || (lit.has(k) && litFam.has(fid));
-      if (L.cut.has(k) && (!dim || !alight)) continue;
       const dx = c.x - j.x, t = c.y, yb = noTop ? j.y : t - 76 + (L.lane[fid]?.[L.gen[k]] ?? .5) * 44, q = Math.min(10, Math.abs(dx) / 2) * Math.sign(dx);
       ds[alight ? 'on' : 'off'] += Math.abs(dx) < 2 ? `M${j.x} ${y0}V${t}` : `M${j.x} ${y0}V${yb - Math.abs(q)}Q${j.x} ${yb} ${j.x + q} ${yb}H${c.x - q}Q${c.x} ${yb} ${c.x} ${yb + Math.abs(q)}V${t}`;
     }

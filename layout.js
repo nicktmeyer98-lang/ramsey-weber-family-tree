@@ -78,14 +78,20 @@ const Tree = (() => {
   // Two ways to set out a chart. `families` keeps each ancestor's whole family together and works
   // outwards, which is the only thing that holds up with thousands of people. `centred` puts every
   // couple straight above the child they are there for, so nothing floats off on its own, and is
-  // better on a chart of a few hundred. Small charts are laid out both ways and the better one kept.
+  // better on a chart of a few thousand. All but the largest are laid out both ways and the better one kept.
   function layout(P, F, home) {
-    const n = Object.keys(P).length, one = arrange(P, F, home, false);
-    if (n > 2500 || !P[home]) return one;
-    const two = arrange(P, F, home, true), cost = l => { let q = l.w * 2 + (l.cut.size + l.faint.size) * 3000; for (const f in l.join) for (const k of l.kids[f]) { const d = Math.abs(l.join[f].x - l.pos[k].x); q += d + Math.max(0, d - 1200) * 2; } return q; };
+    const n = Object.keys(P).length;
+    // a chart of one person's ancestors is always centred, however many there are: set out family by
+    // family, his father's parents could stand hundreds of cards away from his father
+    if (P[home] && n > 60 && straight(P, F, home)) return arrange(P, F, home, true, true);
+    const one = arrange(P, F, home, false);
+    if (n > 6000 || !P[home]) return one;
+    const two = arrange(P, F, home, true), cost = l => { let q = l.w * 2 + l.faint.size * 3000; for (const f in l.join) for (const k of l.kids[f]) { const d = Math.abs(l.join[f].x - l.pos[k].x); q += d + Math.max(0, d - 1200) * 2; } return q; };
     return cost(two) < cost(one) ? two : one;
   }
-  function arrange(P, F, home, centred) {
+  // whether nearly everybody on the chart is an ancestor of the starting person
+  const straight = (P, F, home) => { const up = ancestors(P, F, home); let n = 0, k = 0; for (const i in P) { n++; if (up.has(i)) k++; } return k >= n * .97; };
+  function arrange(P, F, home, centred, line) {
     // Sorting by age read and parsed each birth date again on every comparison, which is some
     // hundreds of thousands of regular expressions on a tree this size. Read each one once.
     const yr = {}; for (const k in P) yr[k] = year(P[k].born) || 9999;
@@ -357,6 +363,21 @@ const Tree = (() => {
     if (centred) for (let k = 0, n = ids.length > 400 ? 6 : 14; k < n; k++) { for (let it = 0; it < 12; it++) for (const r of it % 2 ? rows : [...rows].reverse()) place(r, r.map(pull)); squeeze(); }
     else if (ids.length > 1200) squeeze();
     for (let it = 0, n = ids.length > 1200 ? 0 : centred ? 4 : 20; it < n; it++) for (const r of it % 2 ? rows : [...rows].reverse()) place(r, r.map(want));
+    // On a chart of ancestors the generations nearest the starting person matter most and have the
+    // most room, so they are pulled together hardest and the long lines are left to the crowded rows.
+    if (line) {
+      const near = rows.map(r => 1 / r.length);
+      const tug = u => { let s = 0, n = 0; const add = (x, w) => { s += x * w; n += w; };
+        for (const e of u.up) add((e.fid ? fx(e.fid) : avg(e.o)) - (px(e.m) - u.x), near[u.gen]);
+        for (const fid of u.dn) for (const c of kids[fid]) add(px(c) - (fx(fid) - u.x), near[unit[c].gen]);
+        for (const e of u.mt) add(px(e.o) - (px(e.m) - u.x), near[u.gen]);
+        u.wt = n || 1e-6; return n ? s / n : u.x; };
+      const lay = row => { let off = 0; const B = [], to = row.map(tug);
+        row.forEach((u, i) => { if (i) off += row[i - 1].w / 2 + SG + u.w / 2; u.off = off; B.push({ s: (to[i] - off) * u.wt, w: u.wt, n: 1 });
+          while (B.length > 1 && B.at(-2).s / B.at(-2).w > B.at(-1).s / B.at(-1).w) { const b = B.pop(), a = B.at(-1); a.s += b.s; a.w += b.w; a.n += b.n; } });
+        let i = 0; for (const b of B) for (let k = 0; k < b.n; k++, i++) row[i].x = b.s / b.w + row[i].off; };
+      for (let it = 0; it < 160; it++) for (const r of it % 2 ? rows : [...rows].reverse()) lay(r);
+    }
     const xs = rows.flat(), left = Math.min(...xs.map(u => u.x - u.w / 2)) - PAD; xs.forEach(u => u.x -= left);
     const pos = {}; ids.forEach(i => pos[i] = { x: px(i), y: PAD + gen[i] * (H + RG) });
     const join = {}; fams.forEach(([fid, f]) => { const p = P[f.a] ? f.a : P[f.b] ? f.b : null; if (p) join[fid] = { x: fx(fid), y: pos[p].y + (P[f.a] && P[f.b] ? H / 2 : H) }; else if (kids[fid].length) join[fid] = { x: fx(fid), y: pos[kids[fid][0]].y - 46 }; });
@@ -364,18 +385,17 @@ const Tree = (() => {
     // ---- the lines
     // One line per family: a stem down from the couple, a bar, and a drop to each child. Lines
     // inside a family never cross another family's. What is left are the people who married in
-    // from a family elsewhere on the chart. If that line would have to run a long way or through
-    // several other families it is drawn faintly (`faint`), and on the chart of everybody, where it
-    // would run for miles, only when that person is picked (`cut`).
+    // from a family elsewhere on the chart. Those that run a long way or through several other
+    // families are counted (`faint`) when two charts are compared, but every line is always drawn.
     const own = (fid, k) => { const t = unit[k].top; return !t ? !has(fid) : fpar[fid].some(x => unit[x] === t); };
-    const gaps = {}, cut = new Set(), faint = new Set(), lane = {};
+    const gaps = {}, faint = new Set(), lane = {};
     for (const [fid] of fams) if (join[fid]) for (const k of kids[fid]) (gaps[gen[k]] ||= []).push({ fid, k, a: join[fid].x, b: pos[k].x, own: own(fid, k) });
     for (const g in gaps) {
       const E = gaps[g];
       if (ids.length > 60) for (const e of E) { if (e.own) continue; const d = Math.abs(e.a - e.b); if (d < 500) continue;
         let n = 0; for (const o of E) if (o.fid !== e.fid && (o.a - e.a) * (o.b - e.b) < 0) n++;
-        if (d > 6000 || n > 1 || d > 2500 && n) { if (ids.length > 2500) { e.cut = true; cut.add(e.k); } else faint.add(e.k); } }
-      const B = {}; for (const e of E) if (!e.cut) { const q = B[e.fid] ||= { fid: e.fid, a: e.a, l: e.a, r: e.a, d: [] }; q.l = Math.min(q.l, e.b); q.r = Math.max(q.r, e.b); q.d.push(e.b); }
+        if (d > 6000 || n > 1 || d > 2500 && n) faint.add(e.k); }
+      const B = {}; for (const e of E) { const q = B[e.fid] ||= { fid: e.fid, a: e.a, l: e.a, r: e.a, d: [] }; q.l = Math.min(q.l, e.b); q.r = Math.max(q.r, e.b); q.d.push(e.b); }
       const bars = Object.values(B).sort((p, q) => p.l - q.l); 
       bars.forEach((q, i) => { q.near = []; for (let j = i - 1; j >= 0 && i - j < 400; j--) if (bars[j].r > q.l - 12) { q.near.push(bars[j]); bars[j].near.push(q); } });
       const within = (x, q) => x > q.l && x < q.r;
@@ -392,7 +412,7 @@ const Tree = (() => {
         const top = Math.max(...grp.map(o => o.v)); for (const o of grp) o.v = top ? o.v / top : .5; }
       for (const q of bars) (lane[q.fid] ||= {})[g] = q.v;
     }
-    return { pos, join, kids, cut, faint, lane, gen, w: Math.max(...xs.map(u => u.x + u.w / 2)) + PAD, h: PAD * 2 + rows.length * (H + RG) - RG, rows: rows.length };
+    return { pos, join, kids, faint, lane, gen, w: Math.max(...xs.map(u => u.x + u.w / 2)) + PAD, h: PAD * 2 + rows.length * (H + RG) - RG, rows: rows.length };
   }
 
   // Where each line of ancestry reaches back to, as shares of one person's ancestry.
