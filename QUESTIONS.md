@@ -71,33 +71,33 @@ She is James Cicero Ramsey's mother, and until 28 December 2026 this tree gave h
 
 ## 26. Who were the parents of William Walter Meyer?
 
-He is Jack Meyer's father. Jack's birth certificate says he was 26 in January 1936 and born in New York, so he was born about 1909. His Second World War draft card would give his exact birthday and birthplace. A Social Security claim or his marriage to Helen O'Brien would name his parents.
+He is Jack Meyer's father. Jack's birth certificate says he was 26 in January 1936 and born in New York, so he was born about 1909. A newspaper called him William W. Myers of New York when he married Helen O'Brien on September 23, 1934. Their marriage application would name his parents, and his Second World War draft card would give his exact birthday.
 
-## 27. Was Martin O'Brien the son of Patt O'Brien and Mary Hoban of Rathrowan, County Mayo?
+## 28. How did Martin O'Brien get to America, and where did he marry Sarah Byrne?
 
-It is likely, not proven. They had a James, a Martin (January 1877) and a Bridget baptized at Bohola, and Martin's obituary names a brother James and a sister Bridget Groark. Bridget O'Brien, daughter of Patt, married James Groarke of the same townland in 1911. Martin's American marriage or naturalization papers, or James O'Brien of Beech Grove's death record, would settle it.
+He said he came in 1903. A Martin O'Brien of 24, an Irish laborer whose last home was Howden in England, sailed from Liverpool to Philadelphia on the Haverford in June 1903. He may be the same man, but nothing proves it yet. They married in about 1904. Their first child, John, was born in about 1905, in New York by the 1910 census and in England by the 1920 one, so the marriage could be in either place. His citizenship petition of 1915 should name his ship.
 
-## 28. Were Michael Byrne and Bridget Sweeney of Ballyglass, Bohola, the parents of Sarah Byrne, Martin O'Brien's wife?
+## 29. Were Michael Byrne and Bridget Sweeney of Ballyglass, Bohola, the parents of Sarah Byrne, Martin O'Brien's wife?
 
 Very likely. Her sister Margaret Dempsey was the daughter of Michael Byrne of Ballyglass, and a Sarah was born there to Michael Byrne and Bridget Sweeney on February 3, 1874. The doubt is her age, since her obituary makes her five years younger. Her marriage record, probably from New York before 1905, would settle it.
 
-## 29. Where do three other relatives Nicholas named fit?
+## 30. Where do three other relatives Nicholas named fit?
 
 No link to the tree has been found yet, so they are not shown.
 
-## 30. When was Sienna Jade Webster born, and where?
+## 31. When was Sienna Jade Webster born, and where?
 
 Daughter of Justin Webster and Myriam Cardenas.
 
-## 31. Which town in Tennessee is Olivia from, and is Myriam from Tucson?
+## 32. Which town in Tennessee is Olivia from, and is Myriam from Tucson?
 
 Their parents' names would start two more branches.
 
-## 32. Is the Ramsey line really the Ramsays of Dalhousie Castle?
+## 33. Is the Ramsey line really the Ramsays of Dalhousie Castle?
 
 The December 2026 download from Thomas Francis Ramsey, Sr. climbs ten generations above him into Fife and Midlothian, ending at the Ramsays of Dalhousie. Descent from titled Scottish nobility is one of the most frequently invented claims in American genealogy. James Ramsay of Haddington, born 1704, is the link to test: a Scottish parish record for Thomas Francis Ramsey born 1734, or a record of his arrival in Virginia, would settle it. Until then it is what a user-entered tree says, not what is known.
 
-## 33. Who were the parents of Catharina Charlotta Weber, born 1815 in Schoenan, Pfalz?
+## 34. Who were the parents of Catharina Charlotta Weber, born 1815 in Schoenan, Pfalz?
 
 The December 2026 export gave her a father born in 1864, which is forty-nine years after she was born. That link is refused by the build, and with it she and six Schaub and Rottler relatives fall off the tree. A Weber born in the Pfalz in 1815 is worth placing properly.
 
@@ -120,6 +120,8 @@ The December 2026 export gave her a father born in 1864, which is forty-nine yea
 - **Is Patty the mother of Debby Shirley, Pam Lindamood and Peggy Hockett, and do they have children?** Answered by the family, December 2026: yes, and of Raymond too. She was born Patricia Marie Richardson.
 
 - **Who were Hannah Kelleher's parents?** Cornelius and Bessie Kelleher of Mogeely. Her marriage entry of 10 September 1901 names Cornelius, and the 1901 census form names Bessie as his wife and Hannah as their daughter.
+
+- **Was Martin O'Brien the son of Patt O'Brien and Mary Hoban of Rathrowan, County Mayo?** Answered: yes. His 1960 death certificate names his parents as Patrick O'Brien and Mary Hoban, and the Bohola parish register has their son Martin baptized on January 14, 1877.
 
 - **Did Wayne ever mention an earlier marriage to Mary Reynolds?** Answered by the family, December 2026: yes. Mary Reynolds was his first wife, before Lois Jean and before Carolyn. The 1961 Weber book and the German database were both right. Her own family is not being traced, at the family's wish.
 
