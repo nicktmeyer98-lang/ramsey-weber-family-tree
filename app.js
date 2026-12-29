@@ -300,7 +300,9 @@ function headline() {
 }
 
 // ---------- generations
-const ROW = () => Tree.H + Tree.RG, ROWY = i => Tree.PAD + i * ROW();
+const ROW = () => Tree.H + Tree.RG, ROWY = i => L?.rowY ? L.rowY[i] : Tree.PAD + i * ROW(), ROWH = i => L.rowY ? L.rowY[i + 1] - L.rowY[i] : ROW();
+// on a chart of everybody a band holds the ancestors of one generation with their families under them
+const rowOf = id => L.band ? L.band[id] : Math.round((L.pos[id].y - Tree.PAD) / ROW());
 // A row holds everyone standing the same number of steps from the starting person, which is
 // not the same as everyone being their parents or their children. A row labelled "Children"
 // held 159 people, nearly all of them somebody else's. The rows are named for the generation
@@ -321,7 +323,7 @@ function gens() {
   const anchor = L.pos[focus] ? focus : (sel && L.pos[sel] ? sel : Object.keys(L.pos)[0]);
   if (!anchor) { el.innerHTML = ''; return; }
   el.setAttribute('aria-hidden', 'false');
-  const rowOf = id => Math.round((L.pos[id].y - Tree.PAD) / ROW()), here = rowOf(anchor);
+  const here = rowOf(anchor);
   const born = Array.from({ length: L.rows }, () => []);
   for (const id in L.pos) { const y = Tree.year(P()[id].born); if (y) born[rowOf(id)].push(y); }
   const first = (P()[anchor].call || P()[anchor].name.split(' ')[0]);
@@ -347,6 +349,7 @@ function gens() {
     const b = born[i].slice().sort((m, n) => m - n), k = count[i];
     const m = mine[i].slice().sort((x, y) => x - y);
     let when = '', also = '', name = genName(here - i, first);
+    if (L.band && here > i) name = name.replace(/' generation$/, ' and their families');
     if (m.length) {
       const lo = m[0], hi = m[m.length - 1];
       when = hi - lo > 25 ? `born ${dec(lo)}s to ${dec(hi)}s` : `born about ${dec(m[m.length >> 1])}s`;
@@ -359,10 +362,11 @@ function gens() {
       const lo = dec(b[Math.floor(b.length * .1)]), hi = dec(b[Math.floor(b.length * .9)]);
       also = `others here born ${lo === hi ? `about ${lo}s` : `${lo}s to ${hi}s`}`;
     }
-    return `<b data-y="${ROWY(i) + Tree.H / 2}" role="button" tabindex="0" title="Go to this generation"><em><span class="full">${esc(name)}</span><span class="brief">${esc(here - i ? name.replace(/('s|')? generation$/, '') : name)}</span></em><i>${k.toLocaleString()}<span class="lg"> ${k === 1 ? 'person' : 'people'}</span></i>${when ? `<u>${when}</u>` : ''}${also ? `<u class="aside">${esc(also)}</u>` : ''}</b>`;
+    return `<b data-y="${ROWY(i) + Tree.H / 2}" role="button" tabindex="0" title="Go to this generation"><em><span class="full">${esc(name)}</span><span class="brief">${esc(here - i ? name.replace(/('s|')? generation$| and their families$/, '') : name)}</span></em><i>${k.toLocaleString()}<span class="lg"> ${k === 1 ? 'person' : 'people'}</span></i>${when ? `<u>${when}</u>` : ''}${also ? `<u class="aside">${esc(also)}</u>` : ''}</b>`;
   }).join('');
   placeGens();
 }
+$('world').addEventListener('click', e => { const b = e.target.closest('[data-clan]'); if (!b) return; e.stopPropagation(); lastFit = false; setZoom(.2); center(b.dataset.clan); });
 $('gens').onclick = e => {
   const b = e.target.closest('b'); if (!b || !L) return;
   const st = $('stage'); st.scrollTo({ top: (+b.dataset.y - Tree.H) * zoom - st.clientHeight / 2 + $('size').offsetTop, behavior: 'smooth' });
@@ -377,8 +381,11 @@ function placeGens() {
   // on a phone the names float over the chart, each in the gap above its row so that no card is covered
   const slim = matchMedia('(max-width:760px)').matches, lift = slim ? Tree.H / 2 : 0; el.style.top = slim ? st.offsetTop + 'px' : '';
   // zoomed far out there is no room for every name, so only as many as fit are shown
-  const tiny = ROW() * zoom < 60; el.classList.toggle('tiny', tiny); let last = -99;
-  for (const b of el.children) { const y = (+b.dataset.y - lift) * zoom + off - (slim ? tiny ? 3 : 5 : 0); b.style.top = y + 'px'; const no = tiny && y - last < 30; b.style.visibility = no ? 'hidden' : ''; if (!no) last = y; }
+  const tiny = L.rowY ? zoom < .3 : ROW() * zoom < 60; el.classList.toggle('tiny', tiny); let last = -99, i = 0;
+  for (const b of el.children) { let y = (+b.dataset.y - lift) * zoom + off - (slim ? tiny ? 3 : 5 : 0);
+    // a deep band keeps its name in view for as long as any of it is
+    if (L.rowY) y = Math.min(Math.max(y, slim ? 14 : 34), y + (ROWH(i) - Tree.H) * zoom - 20); i++;
+    b.style.top = y + 'px'; const no = tiny && y - last < 30; b.style.visibility = no ? 'hidden' : ''; if (!no) last = y; }
 }
 // ---------- drawing
 // This chart used to rebuild every card and every thread on every draw. At 8,800 people that
@@ -403,6 +410,19 @@ function seenRect() {
   return [x - m, y - m, x + w + m, y + h + m];
 }
 
+// a line through these corners, each of them rounded, going down, across, down
+function bent(p) {
+  p = p.filter((q, i) => !i || Math.abs(q[0] - p[i - 1][0]) > 1 || Math.abs(q[1] - p[i - 1][1]) > .5);
+  let d = `M${p[0][0]} ${p[0][1]}`;
+  for (let i = 1; i < p.length; i++) {
+    const [x0, y0] = p[i - 1], [x, y] = p[i], n = p[i + 1], up = Math.abs(x - x0) < 1.5, len = up ? Math.abs(y - y0) : Math.abs(x - x0);
+    const turn = n && up !== Math.abs(n[0] - x) < 1.5, r = turn ? Math.min(10, len / 2, (up ? Math.abs(n[0] - x) : Math.abs(n[1] - y)) / 2) : 0;
+    d += up ? `V${y - r * Math.sign(y - y0)}` : `H${x - r * Math.sign(x - x0)}`;
+    if (turn) d += `Q${x} ${y} ${up ? x + r * Math.sign(n[0] - x) : x} ${up ? y : y + r * Math.sign(n[1] - y)}`;
+  }
+  return d;
+}
+
 // how far each family's threads reach, so the ones off screen can be skipped
 function boxes() {
   const b = {};
@@ -411,6 +431,7 @@ function boxes() {
     let x0 = j.x, y0 = j.y, x1 = j.x, y1 = j.y;
     const eat = id => { const q = L.pos[id]; if (!q) return; if (q.x - 88 < x0) x0 = q.x - 88; if (q.x + 88 > x1) x1 = q.x + 88; if (q.y < y0) y0 = q.y; if (q.y + Tree.H > y1) y1 = q.y + Tree.H; };
     eat(f.a); eat(f.b); for (const k of (L.kids[fid] || [])) eat(k);
+    if (L.via) for (const k of L.kids[fid] || []) { const v = L.via[k]; if (v?.sx != null) { x0 = Math.min(x0, v.sx); x1 = Math.max(x1, v.sx); } for (const q of v?.pts || []) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); } }
     b[fid] = [x0, y0, x1, y1];
   }
   return b;
@@ -539,7 +560,7 @@ function paint(force) {
   const lit = tracking ? line.who : new Set(path);
   const litFam = tracking ? line.fam : litFamilies(path);
   const dim = tracking ? true : path.length > 0;
-  let s = Array.from({ length: L.rows }, (_, i) => i % 2 ? `<rect x="0" y="${ROWY(i) - Tree.RG / 2}" width="${L.w}" height="${ROW()}" fill="#ffffff0d"/>` : '').join('');
+  let s = Array.from({ length: L.rows }, (_, i) => i % 2 ? `<rect x="0" y="${ROWY(i) - Tree.RG / 2}" width="${L.w}" height="${ROWH(i)}" fill="#ffffff0d"/>` : '').join('');
   let labels = '';
 
   // One line to a family. A stem comes down from the couple, a bar runs across, and each child has
@@ -566,13 +587,17 @@ function paint(force) {
     }
     if (!kids.length || noTop && kids.length < 2) continue;
     const one = noTop ? null : hues(kids[0]), col = noTop ? MIXED : one.c.length > 1 ? MIXED : one.born ? one.c[0] : pale(one.c[0], '#4a1c40', .62);
-    const ds = { on: '', off: '' };
+    const ds = { on: '', off: '', far: '' };
     for (const k of kids) {
       const c = L.pos[k]; if (!c) continue;
       const alight = !dim || (lit.has(k) && litFam.has(fid));
+      const v = L.via?.[k];
+      if (v) { ds[alight && L.far.has(k) && !dim ? 'far' : alight ? 'on' : 'off'] += bent([[j.x, y0], ...v.pts ? v.pts : [[j.x, v.y]], ...(v.pts ? [] : v.sx == null ? [[c.x, v.y]] : [[v.sx, v.y], [v.sx, v.ty], [c.x, v.ty]]), [c.x, c.y]]); continue; }
       const dx = c.x - j.x, t = c.y, yb = noTop ? j.y : t - 76 + (L.lane[fid]?.[L.gen[k]] ?? .5) * 44, q = Math.min(10, Math.abs(dx) / 2) * Math.sign(dx);
       ds[alight ? 'on' : 'off'] += Math.abs(dx) < 2 ? `M${j.x} ${y0}V${t}` : `M${j.x} ${y0}V${yb - Math.abs(q)}Q${j.x} ${yb} ${j.x + q} ${yb}H${c.x - q}Q${c.x} ${yb} ${c.x} ${yb + Math.abs(q)}V${t}`;
     }
+    // parents and child in different boxes: a finer line, since it has further to go
+    if (ds.far) s += `<path d="${ds.far}" fill="none" stroke="${col}" stroke-width="2.5" opacity=".5"/>`;
     for (const w of ['off', 'on']) if (ds[w]) s += `<path d="${ds[w]}" fill="none" stroke="${col}" stroke-width="${dim && w === 'on' ? 6 : 4}" opacity="${w === 'on' ? 1 : .25}"/>`;
     if (noTop && kids.length > 1) {
       const on2 = !dim || kids.some(k => lit.has(k) && litFam.has(fid));
@@ -629,6 +654,15 @@ function paint(force) {
       h.c.forEach((c, i) => s += `<rect class="mark${hit ? ' hit' : ''}" data-id="${esc(id)}" x="${q.x - 88 + i * w}" y="${q.y}" width="${w}" height="${Tree.H}" fill="${hit ? '#fff' : h.born ? c : pale(c, '#4a1c40', .42)}" opacity="${o}"/>`);
     }
     s += `<g class="tags">${names}</g>`;
+    // Further out than names can be read, each family is named instead, the largest first and only
+    // where there is room for it. Tapping one goes there.
+    if (L.tops && zoom <= .13) { const got = [], z = 1 / zoom;
+      for (const t of [...L.tops].sort((p, q) => (q.id === focus) - (p.id === focus) || q.n - p.n)) {
+        if (t.x < r[0] || t.x > r[2] || t.y < r[1] || t.y > r[3]) continue;
+        const nm = cardName(P()[t.id].name, 150, 14), words = `${nm} ${t.n > 2 ? t.n : ''}`, w = (words.length * 8.3 + 30) * z, b = [t.x - w / 2, t.y - 4 * z, t.x + w / 2, t.y + 26 * z];
+        if (b[0] < 0 || b[2] > L.w || got.some(o => overlaps(o, b))) continue; got.push(b);
+        labels += `<button class="clan" data-clan="${esc(t.id)}" style="left:${t.x}px;top:${t.y}px;transform:translateX(-50%) scale(${z.toFixed(2)})" title="Go to this family">${esc(nm)}${t.n > 2 ? `<i>${t.n.toLocaleString()}</i>` : ''}</button>`;
+        if (got.length > 60) break; } }
     if (sel && L.pos[sel]) s += `<rect x="${L.pos[sel].x - 92}" y="${L.pos[sel].y - 4}" width="184" height="${Tree.H + 8}" rx="7" fill="none" stroke="#ffc93c" stroke-width="5"/>`;
   }
 
@@ -695,7 +729,7 @@ const card = id => [...document.querySelectorAll('.card')].find(c => c.dataset.i
 function setZoom(z, cx, cy) {
   const st = $('stage'), old = zoom; z = Math.min(1.6, Math.max(.02, z)); cx ??= st.clientWidth / 2; cy ??= st.clientHeight / 2;
   const wx = (st.scrollLeft + cx - $('size').offsetLeft) / old, wy = (st.scrollTop + cy - $('size').offsetTop) / old; zoom = z;
-  $('size').style.width = L.w * z + 'px'; $('size').style.height = L.h * z + 'px'; $('size').style.marginTop = Math.max(0, (st.clientHeight - L.h * z) / 2) + 'px'; $('world').style.transform = `scale(${z})`;
+  $('size').style.width = L.w * z + 'px'; $('size').style.height = L.h * z + 'px'; $('size').style.marginTop = Math.max(0, (st.clientHeight - L.h * z) / 2) + 'px'; $('size').style.marginBottom = L.rowY ? '100px' : ''; $('world').style.transform = `scale(${z})`;
   if (old !== z) { st.scrollLeft = wx * z - cx + $('size').offsetLeft; st.scrollTop = wy * z - cy + $('size').offsetTop; }
   placeGens(); tightRail(); if (old !== z) repaint();
 }
@@ -1311,7 +1345,8 @@ document.addEventListener('change', e => { const k = e.target.dataset?.q; if (k)
 // where people stand, where the empty stretches are, which part you are looking at, and where
 // the person you picked is -- and let you go straight there.
 let miniShot = null, miniFor = '';
-const smallMap = () => Object.keys(L.pos).length < 2500;
+const smallMap = () => !!L.rowY || Object.keys(L.pos).length < 2500;
+const miniY = (y, h) => L.rowY ? 2 + y / L.h * (h - 4) : 2 + (y - Tree.PAD) / ROW() * (h - 4) / L.rows, miniH = h => L.rowY ? Math.max(1, Tree.H / L.h * (h - 4)) : (h - 4) / L.rows;
 function miniBuild() {
   const cv = $('mini'); if (!L || !cv.clientWidth) return;
   const w = cv.clientWidth | 0, dpr = Math.min(2, devicePixelRatio || 1), h = cv.clientHeight | 0;
@@ -1323,9 +1358,9 @@ function miniBuild() {
   g.fillStyle = '#1d0b19'; g.fillRect(0, 0, w, h);
   if (smallMap()) {
     // few enough people to draw the tree itself, in miniature
-    const rh = (h - 4) / L.rows, bw = Math.max(1.5, 176 / L.w * w - .5);
-    for (const id in L.pos) { const q = L.pos[id], u = hues(id); g.globalAlpha = u.born ? 1 : .5; g.fillStyle = u.c.length > 1 ? MIXED : u.c[0];
-      g.fillRect(q.x / L.w * w - bw / 2, 2 + (q.y - Tree.PAD) / ROW() * rh, bw, Math.max(1.5, rh - 1)); }
+    const rh = miniH(h), bw = Math.max(L.rowY ? 1 : 1.5, 176 / L.w * w - .5);
+    for (const id in L.pos) { const q = L.pos[id], u = hues(id); g.globalAlpha = (u.born ? 1 : .5) * (L.rowY ? .8 : 1); g.fillStyle = u.c.length > 1 ? MIXED : u.c[0];
+      g.fillRect(q.x / L.w * w - bw / 2, miniY(q.y, h), bw, L.rowY ? rh : Math.max(1.5, rh - 1)); }
     miniShot = off; return;
   }
   // each column is coloured by the families standing in it, so the strip shows where each one is
@@ -1354,10 +1389,10 @@ function miniPaint() {
   if (follow && !onlyLine && P()[lineOf] && !smallMap()) { g.fillStyle = '#ffffff';
     // each at the height of their own row: full-height strokes for a big line ran together into a white bar
     const rh = (h - 4) / L.rows; for (const id of lineage(lineOf).who) if (L.pos[id]) g.fillRect(at(L.pos[id].x) - .5, 2 + (L.pos[id].y - Tree.PAD) / ROW() * rh, 1.5, Math.max(1.5, rh - 1)); }
-  if (sel && L.pos[sel]) { g.fillStyle = '#ffc93c'; if (smallMap()) g.fillRect(at(L.pos[sel].x) - 3, 1 + (L.pos[sel].y - Tree.PAD) / ROW() * (h - 4) / L.rows, 6, Math.max(4, (h - 4) / L.rows + 1)); else g.fillRect(at(L.pos[sel].x) - 1.5, 0, 3, h); }
+  if (sel && L.pos[sel]) { g.fillStyle = '#ffc93c'; if (smallMap()) g.fillRect(at(L.pos[sel].x) - 3, miniY(L.pos[sel].y, h) - 1, 6, Math.max(4, miniH(h) + 1)); else g.fillRect(at(L.pos[sel].x) - 1.5, 0, 3, h); }
   const x0 = at((st.scrollLeft - sz.offsetLeft) / zoom), x1 = at((st.scrollLeft - sz.offsetLeft + st.clientWidth) / zoom);
   let y0 = 0, y1 = h;
-  if (smallMap()) { const v = y => 2 + (y - Tree.PAD) / ROW() * (h - 4) / L.rows; y0 = Math.max(0, v((st.scrollTop - sz.offsetTop) / zoom)); y1 = Math.min(h, v((st.scrollTop - sz.offsetTop + st.clientHeight) / zoom)); if (y1 - y0 < 6) { y0 = 0; y1 = h; } }
+  if (smallMap()) { const v = y => miniY(y, h); y0 = Math.max(0, v((st.scrollTop - sz.offsetTop) / zoom)); y1 = Math.min(h, v((st.scrollTop - sz.offsetTop + st.clientHeight) / zoom)); if (y1 - y0 < 6) { if (L.rowY) { const m = Math.max(3, Math.min(h - 3, (y0 + y1) / 2)); y0 = m - 3; y1 = m + 3; } else { y0 = 0; y1 = h; } } }
   g.fillStyle = '#ffffff26'; g.fillRect(x0, y0, Math.max(2, x1 - x0), y1 - y0);
   g.strokeStyle = '#fff'; g.lineWidth = 1.5;
   g.strokeRect(x0 + .75, y0 + .75, Math.max(2, x1 - x0) - 1.5, y1 - y0 - 1.5);
