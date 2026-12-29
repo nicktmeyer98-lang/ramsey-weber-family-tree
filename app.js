@@ -566,21 +566,15 @@ function paint(force) {
     }
     if (!kids.length || noTop && kids.length < 2) continue;
     const one = noTop ? null : hues(kids[0]), col = noTop ? MIXED : one.c.length > 1 ? MIXED : one.born ? one.c[0] : pale(one.c[0], '#4a1c40', .62);
-    const ds = { on: '', off: '', far: '', long: '' };
+    const ds = { on: '', off: '' };
     for (const k of kids) {
       const c = L.pos[k]; if (!c) continue;
       const alight = !dim || (lit.has(k) && litFam.has(fid));
       if (L.cut.has(k) && (!dim || !alight)) continue;
       const dx = c.x - j.x, t = c.y, yb = noTop ? j.y : t - 76 + (L.lane[fid]?.[L.gen[k]] ?? .5) * 44, q = Math.min(10, Math.abs(dx) / 2) * Math.sign(dx);
-      // a brother or sister many screens away: the line is clear where it leaves the parents and where it
-      // arrives, and only a trace in between, so it does not run across everybody else's families
-      if (!dim && Math.abs(dx) > 2600) {
-        const g = Math.sign(dx), e = 420 * g;
-        ds.on += `M${j.x} ${y0}V${yb - 10}Q${j.x} ${yb} ${j.x + q} ${yb}h${e}M${c.x - q - e} ${yb}H${c.x - q}Q${c.x} ${yb} ${c.x} ${yb + 10}V${t}`; ds.long += `M${j.x + q + e} ${yb}H${c.x - q - e}`; continue;
-      }
-      ds[!alight ? 'off' : L.faint.has(k) && !dim ? 'far' : 'on'] += Math.abs(dx) < 2 ? `M${j.x} ${y0}V${t}` : `M${j.x} ${y0}V${yb - Math.abs(q)}Q${j.x} ${yb} ${j.x + q} ${yb}H${c.x - q}Q${c.x} ${yb} ${c.x} ${yb + Math.abs(q)}V${t}`;
+      ds[alight ? 'on' : 'off'] += Math.abs(dx) < 2 ? `M${j.x} ${y0}V${t}` : `M${j.x} ${y0}V${yb - Math.abs(q)}Q${j.x} ${yb} ${j.x + q} ${yb}H${c.x - q}Q${c.x} ${yb} ${c.x} ${yb + Math.abs(q)}V${t}`;
     }
-    for (const w of ['long', 'off', 'far', 'on']) if (ds[w]) s += `<path d="${ds[w]}" fill="none" stroke="${col}" stroke-width="${w === 'far' ? 3 : dim && w === 'on' ? 6 : 4}" opacity="${w === 'on' ? 1 : w === 'far' ? .4 : w === 'long' ? .16 : .25}"/>`;
+    for (const w of ['off', 'on']) if (ds[w]) s += `<path d="${ds[w]}" fill="none" stroke="${col}" stroke-width="${dim && w === 'on' ? 6 : 4}" opacity="${w === 'on' ? 1 : .25}"/>`;
     if (noTop && kids.length > 1) {
       const on2 = !dim || kids.some(k => lit.has(k) && litFam.has(fid));
       s += `<circle cx="${j.x}" cy="${j.y}" r="7" fill="${MIXED}" opacity="${on2 ? 1 : .25}"/>`;
