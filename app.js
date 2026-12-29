@@ -359,7 +359,7 @@ function gens() {
       const lo = dec(b[Math.floor(b.length * .1)]), hi = dec(b[Math.floor(b.length * .9)]);
       also = `others here born ${lo === hi ? `about ${lo}s` : `${lo}s to ${hi}s`}`;
     }
-    return `<b data-y="${ROWY(i) + Tree.H / 2}" role="button" tabindex="0" title="Go to this generation"><em>${esc(name)}</em><i>${k.toLocaleString()} ${k === 1 ? 'person' : 'people'}</i>${when ? `<u>${when}</u>` : ''}${also ? `<u class="aside">${esc(also)}</u>` : ''}</b>`;
+    return `<b data-y="${ROWY(i) + Tree.H / 2}" role="button" tabindex="0" title="Go to this generation"><em><span class="full">${esc(name)}</span><span class="brief">${esc(here - i ? name.replace(/('s|')? generation$/, '') : name)}</span></em><i>${k.toLocaleString()}<span class="lg"> ${k === 1 ? 'person' : 'people'}</span></i>${when ? `<u>${when}</u>` : ''}${also ? `<u class="aside">${esc(also)}</u>` : ''}</b>`;
   }).join('');
   placeGens();
 }
@@ -372,9 +372,11 @@ function placeGens() {
   el.classList.toggle('off', store.get('gens') === 'off');
   // the rail is beside the chart, not over it, so rows are placed against the stage's own scroll
   const off = $('size').offsetTop - st.scrollTop;
+  // on a phone the names float over the chart, each in the gap above its row so that no card is covered
+  const slim = matchMedia('(max-width:760px)').matches, lift = slim ? Tree.H / 2 : 0; el.style.top = slim ? st.offsetTop + 'px' : '';
   // zoomed far out there is no room for every name, so only as many as fit are shown
   const tiny = ROW() * zoom < 60; el.classList.toggle('tiny', tiny); let last = -99;
-  for (const b of el.children) { const y = +b.dataset.y * zoom + off; b.style.top = y + 'px'; const no = tiny && y - last < 30; b.style.visibility = no ? 'hidden' : ''; if (!no) last = y; }
+  for (const b of el.children) { const y = (+b.dataset.y - lift) * zoom + off - (slim ? tiny ? 3 : 5 : 0); b.style.top = y + 'px'; const no = tiny && y - last < 30; b.style.visibility = no ? 'hidden' : ''; if (!no) last = y; }
 }
 // ---------- drawing
 // This chart used to rebuild every card and every thread on every draw. At 8,800 people that
@@ -562,15 +564,21 @@ function paint(force) {
     }
     if (!kids.length || noTop && kids.length < 2) continue;
     const one = noTop ? null : hues(kids[0]), col = noTop ? MIXED : one.c.length > 1 ? MIXED : one.born ? one.c[0] : pale(one.c[0], '#4a1c40', .62);
-    const ds = { on: '', off: '', far: '' };
+    const ds = { on: '', off: '', far: '', long: '' };
     for (const k of kids) {
       const c = L.pos[k]; if (!c) continue;
       const alight = !dim || (lit.has(k) && litFam.has(fid));
       if (L.cut.has(k) && (!dim || !alight)) continue;
       const dx = c.x - j.x, t = c.y, yb = noTop ? j.y : t - 76 + (L.lane[fid]?.[L.gen[k]] ?? .5) * 44, q = Math.min(10, Math.abs(dx) / 2) * Math.sign(dx);
+      // a brother or sister many screens away: the line is clear where it leaves the parents and where it
+      // arrives, and only a trace in between, so it does not run across everybody else's families
+      if (!dim && Math.abs(dx) > 2600) {
+        const g = Math.sign(dx), e = 420 * g;
+        ds.on += `M${j.x} ${y0}V${yb - 10}Q${j.x} ${yb} ${j.x + q} ${yb}h${e}M${c.x - q - e} ${yb}H${c.x - q}Q${c.x} ${yb} ${c.x} ${yb + 10}V${t}`; ds.long += `M${j.x + q + e} ${yb}H${c.x - q - e}`; continue;
+      }
       ds[!alight ? 'off' : L.faint.has(k) && !dim ? 'far' : 'on'] += Math.abs(dx) < 2 ? `M${j.x} ${y0}V${t}` : `M${j.x} ${y0}V${yb - Math.abs(q)}Q${j.x} ${yb} ${j.x + q} ${yb}H${c.x - q}Q${c.x} ${yb} ${c.x} ${yb + Math.abs(q)}V${t}`;
     }
-    for (const w of ['off', 'far', 'on']) if (ds[w]) s += `<path d="${ds[w]}" fill="none" stroke="${col}" stroke-width="${w === 'far' ? 3 : dim && w === 'on' ? 6 : 4}" opacity="${w === 'on' ? 1 : w === 'far' ? .4 : .25}"/>`;
+    for (const w of ['long', 'off', 'far', 'on']) if (ds[w]) s += `<path d="${ds[w]}" fill="none" stroke="${col}" stroke-width="${w === 'far' ? 3 : dim && w === 'on' ? 6 : 4}" opacity="${w === 'on' ? 1 : w === 'far' ? .4 : w === 'long' ? .16 : .25}"/>`;
     if (noTop && kids.length > 1) {
       const on2 = !dim || kids.some(k => lit.has(k) && litFam.has(fid));
       s += `<circle cx="${j.x}" cy="${j.y}" r="7" fill="${MIXED}" opacity="${on2 ? 1 : .25}"/>`;
@@ -728,7 +736,7 @@ function center(id, again) { const q = L?.pos[id], st = $('stage'); if (!q) retu
 // a card tapped at the edge of the chart is brought fully into view, and no further than that
 function nudge(id) {
   const q = L?.pos[id], st = $('stage'), z = $('size'); if (!q || id !== sel || getComputedStyle($('panel')).position === 'fixed') return;
-  const g = $('gens').classList.contains('off') ? 0 : $('gens').offsetWidth, x = q.x * zoom + z.offsetLeft - st.scrollLeft, y = q.y * zoom + z.offsetTop - st.scrollTop, w = 88 * zoom + 16, h = Tree.H * zoom;
+  const g = $('gens').classList.contains('off') || matchMedia('(max-width:760px)').matches ? 0 : $('gens').offsetWidth, x = q.x * zoom + z.offsetLeft - st.scrollLeft, y = q.y * zoom + z.offsetTop - st.scrollTop, w = 88 * zoom + 16, h = Tree.H * zoom;
   const dx = x + w > st.clientWidth ? x + w - st.clientWidth : x - w < g ? x - w - g : 0, dy = y + h + 86 > st.clientHeight ? y + h + 86 - st.clientHeight : y < 70 ? y - 70 : 0;
   if (dx || dy) st.scrollBy({ left: dx, top: dy, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 }

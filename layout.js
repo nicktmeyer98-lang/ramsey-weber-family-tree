@@ -168,14 +168,21 @@ const Tree = (() => {
     const brood = (fid, d, top) => { const k = d < 0 ? [...kids[fid]].reverse() : kids[fid];
       for (const c of k) { const u = unit[c]; if (seen.has(u)) continue; if (u.m.length > 1 && (u.ix[c] > (u.m.length - 1) / 2) === d >= 0) turn(u); emit(u, d, null, top); } };
     const sibs = id => { const f = P[id].parents; return f && F[f] ? kids[f].length : 0; };
+    // how many people are reached through somebody's parents, counted no further than is needed to
+    // tell a small family from a large one
+    const FAR = 400, reach = id => { const f0 = P[id].parents; if (!F[f0]) return 0; const u = unit[id], got = new Set(), q = [];
+      const add = k => { if (P[k] && unit[k] !== u && !got.has(k) && !seen.has(unit[k])) { got.add(k); q.push(k); } };
+      const fam = f => { if (F[f]) { fpar[f].forEach(add); kids[f].forEach(add); } };
+      fam(f0); while (q.length && got.size < FAR) { const k = q.pop(); fam(P[k].parents); for (const [f] of by[k] || []) fam(f); } return Math.min(FAR, got.size); };
     // the family somebody was born into, and everything beyond it, on one side of what is already there
     const born = (id, d) => {
       const fid = P[id].parents; if (!F[fid]) return;
       const from = placed.length, pu = [...new Set(fpar[fid].map(x => unit[x]))].filter(u => !seen.has(u));
       for (const u of pu) {
-        // the partner with fewer brothers and sisters stands nearer the middle, so that only one
-        // short line has to pass the other's family
-        const mid = (u.m.length - 1) / 2, pr = fpar[fid].filter(x => unit[x] === u), n0 = sibs(pr[0]), n1 = pr[1] ? sibs(pr[1]) : n0;
+        // the partner with the smaller family stands nearer the middle, so that the line which has
+        // to pass the other's family only passes a short one
+        const mid = (u.m.length - 1) / 2, pr = fpar[fid].filter(x => unit[x] === u);
+        let n0 = reach(pr[0]), n1 = pr[1] ? reach(pr[1]) : n0; if (n0 === n1) { n0 = sibs(pr[0]); n1 = pr[1] ? sibs(pr[1]) : n0; }
         // earlier and later marriages make the chain longer, and the same rule has to hold there:
         // Wayne stood between Lois and her brothers until it did
         const near = pr.length === 2 && (n0 !== n1 || u.m.length === 2) ? pr[+(n0 > n1)] : null;
@@ -259,14 +266,21 @@ const Tree = (() => {
       if (n) { t /= n; u.ch.forEach(k => k.x -= t); shift(C, -t); }
       C[u.gen] = [-u.w / 2, u.w / 2]; return C;
     };
-    const settle = (u, by) => { u.x += by; u.ch.forEach(k => settle(k, u.x)); };
+    // An older couple whose child is on the chart already stands over that child, or as near to it as
+    // its row allows. They used to be put in the first free place, and on a row nobody else was on
+    // that could be the other end of the chart, with a line running all the way across to them.
+    const over = u => { let t = 0, n = 0; for (const fid of u.dn) for (const c of kids[fid]) { const v = unit[c]; if (v.set) { t += px(c) - (fx(fid) - u.x); n++; } } return n ? t / n : null; };
+    const settle = (u, by) => { u.x += by; u.set = true; u.ch.forEach(k => settle(k, u.x)); };
     const edge = { '-1': {}, 1: {} }, BG = 110;
     for (const u of roots) {
-      const c = block(u); let by = 0;
+      const c = block(u), o = over(u); let by = 0;
       if (u.d > 0) { by = gapTo(edge[1], c, BG); }
       else if (u.d < 0) { by = Infinity; for (const g in c) if (edge[-1][g] != null) by = Math.min(by, edge[-1][g][0] - BG - c[g][1]); }
-      if (!isFinite(by)) by = 0;
+      if (!isFinite(by)) by = o ?? 0; else if (o != null) by = u.d < 0 ? Math.min(by, o) : Math.max(by, o);
+      // with brothers and sisters of that child further out, the couple keeps to the child the line runs through
+      const e0 = edge[u.d]?.[u.gen], top = o == null || !u.ch.length ? null : u.d > 0 ? Math.max(o, e0 ? e0[1] + BG + u.w / 2 : -Infinity) : Math.min(o, e0 ? e0[0] - BG - u.w / 2 : Infinity);
       shift(c, by); settle(u, by);
+      if (top != null && (by - top) * u.d > 0) { u.x = top; c[u.gen] = [top - u.w / 2, top + u.w / 2]; }
       for (const d of u.d ? [u.d] : [-1, 1]) for (const g in c) { const e = edge[d][g]; edge[d][g] = e ? [Math.min(e[0], c[g][0]), Math.max(e[1], c[g][1])] : [...c[g]]; }
     }
     if (centred) {

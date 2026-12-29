@@ -3,10 +3,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <title>Ramsey, Weber, Meyer and Leahy family tree</title>
-<meta name="description" content="23,413 people, with photographs, records, stories and a map of where everyone lived. Tap to look around.">
+<meta name="description" content="21,568 people, with photographs, records, stories and a map of where everyone lived. Tap to look around.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Ramsey, Weber, Meyer and Leahy family tree">
-<meta property="og:description" content="23,413 people, with photographs, records, stories and a map of where everyone lived. Tap to look around.">
+<meta property="og:description" content="21,568 people, with photographs, records, stories and a map of where everyone lived. Tap to look around.">
 <meta property="og:url" content="https://nicktmeyer98-lang.github.io/ramsey-weber-family-tree/">
 <meta property="og:image" content="https://nicktmeyer98-lang.github.io/ramsey-weber-family-tree/share/7e1d122be133.jpg">
 <meta property="og:image:width" content="1200">
@@ -186,19 +186,12 @@ ol{padding-left:22px;margin:18px 0 0}ol li{padding:6px 0 6px 4px}
   /* The rail was taking a fifth of a 390px screen. Float it over the chart instead:
      the chips already carry their own dark background, so they stay readable. */
   #chart{position:relative}
-  #gens{position:absolute;left:0;top:0;bottom:0;width:70px;flex-basis:0;background:none;z-index:2}
-  /* Floating over the chart, a chip can land on a card, so make it read as a layer
-     above the page rather than a collision: translucent, blurred, clearly lifted. */
-  /* "Great-grandparents" in a 70px rail broke as "grandpare / nts". Let the chip take only
-     the width its words need, up to half the screen, and hyphenate properly where it must. */
-  #gens{width:0}
-  #gens b{right:auto;left:0;width:max-content;max-width:min(46vw,170px);font-size:10.5px;line-height:1.2;background:#1d0b19d9;backdrop-filter:blur(3px);box-shadow:0 2px 8px #0007;hyphens:auto}
-  #gens b i{font-size:9.5px}
+  /* It needs a width of its own: at none at all, with the overflow hidden, every name was cut away. */
+  #gens{position:absolute;left:0;top:0;bottom:0;width:min(72vw,280px);flex-basis:0;background:none;z-index:2}
   .zoom{margin-left:0;width:100%}
   .zoom button{flex:1 1 auto}
   #sides button{max-width:none;flex:1 1 44%}
 }
-@media(max-width:380px){#gens b{font-size:10px}}
 #found{font-weight:600;color:#ffd9ea}
 #hint{flex:1 1 100%;font-size:13px;color:#e9cfdf;margin:0;max-width:none}
 #hint kbd{font:inherit;border:1px solid #ffffff5c;border-radius:4px;padding:0 5px;margin:0 1px}
@@ -225,7 +218,7 @@ ol{padding-left:22px;margin:18px 0 0}ol li{padding:6px 0 6px 4px}
 /* one line of detail under each name, so more of the list fits on a phone screen */
 .opts button small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .opts button{padding:9px 10px}
-#gens b{cursor:pointer}
+#gens b{cursor:pointer;pointer-events:auto}
 #gens b:hover em{text-decoration:underline}
 aside .grab{display:none}
 @media(max-width:999px){
@@ -247,6 +240,16 @@ aside .grab{display:none}
   .kin button{min-height:44px;padding:8px 10px;margin:2px 8px 2px 0;background:#00000008;border-radius:8px;text-decoration:none;border:1px solid var(--line)}
   .path li button{min-height:44px}
   #gens b{min-height:40px;display:flex;flex-direction:column;justify-content:center}
+}
+/* zoomed out, the word "generation" is left off so that each name is short */
+#gens .brief,#gens.tiny .full{display:none}#gens.tiny .brief{display:inline}
+/* one slim line in the gap above each row */
+@media(max-width:760px){
+  #gens .lg{display:none}
+  #gens b,#gens.tight b{right:auto;width:max-content;max-width:100%;min-height:0;display:flex;flex-direction:row;align-items:center;gap:7px;padding:4px 10px 4px 8px;font-size:12px;line-height:1.2;white-space:nowrap;transform:translateY(-100%);background:#1d0b19e0;box-shadow:0 1px 5px #0006}
+  #gens b i,#gens.tiny b i{display:block;font-size:11px;opacity:.75}#gens b u{display:none}#gens.tiny b em{max-height:none}
+  #gens b::after{content:'';position:absolute;inset:-11px 0}
+  #gens.tiny b{padding:1px 8px 1px 6px;font-size:10px;line-height:1.3;border-radius:0 5px 5px 0}#gens.tiny b i{font-size:9.5px}#gens.tiny b::after{inset:-3px 0}
 }
 /* What is known about a person, read straight off the chart: how many photographs, how many
    sources, and a mark where there is a story to read. Taken from a mockup Nicholas sent. */
@@ -378,5 +381,5 @@ button.open{border:0;padding:0;margin:0;background:none;display:block;width:100%
 <section id="gedbox" hidden><div class="wrap"><h2>Take the tree elsewhere</h2><p class="lead">Download the whole tree as a GEDCOM file (.ged), the kind that Ancestry, FamilySearch and other family tree programs can open.</p><div class="acts"><button id="saveged">Download GEDCOM file</button></div></div></section>
 
 <dialog id="viewer" aria-label="Picture"><div class="vbar"><span id="vcount"></span><button id="vprev" aria-label="Previous picture">Previous</button><button id="vnext" aria-label="Next picture">Next</button><button id="vbig">Zoom</button><button id="vshut">Close</button></div><div id="vstage" tabindex="0"><img id="vimg" alt=""></div><div class="vfoot"><div id="vcap"></div><button id="vcard"></button></div></dialog>
-<script src="tree-data.js?v=c0fc13d5"></script><script src="offline.js?v=237b3250"></script><script src="layout.js?v=8525584f"></script><script src="app.js?v=57d3473c"></script>
+<script src="tree-data.js?v=ad37ab10"></script><script src="offline.js?v=1c96af20"></script><script src="layout.js?v=6c778919"></script><script src="app.js?v=c3263c1d"></script>
 </body></html>
