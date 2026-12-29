@@ -893,6 +893,11 @@ function storyHtml(t, all) {
   const cut = [...t.slice(0, 720).matchAll(/[a-z0-9)][.!?](?=\s+[A-Z])/g)].at(-1), k = cut && cut.index > 250 ? cut.index + 2 : t.lastIndexOf(' ', 650);
   return `<div class="story">${esc(t.slice(0, k))}<button data-rest>Read the rest</button></div>`;
 }
+// the wording of a gravestone in one of the Jewish cemeteries of Hesse; the photographs stay on the archive's own page
+function stoneHtml(p) {
+  if (!/^https:\/\/lagis\.hessen\.de\//.test(p.stoneurl || '')) return '';
+  return `<div class="epitaph"><small>${p.stone ? 'What the gravestone says' : 'The gravestone'}</small>${p.stone ? `<p>${esc(p.stone)}</p>` : ''}<a href="${esc(p.stoneurl)}" target="_blank" rel="noopener">See a photo of the stone</a><small class="by">${p.stone ? 'Translated from the text recorded by the Commission for the History of the Jews in Hesse, CC BY-SA 4.0.' : 'The wording has not been copied out yet. The photo is on the Hessian state archive site.'}</small></div>`;
+}
 function panel() {
   const el = $('panel'), p = P()[sel]; el.hidden = !p; $('main').classList.toggle('solo', !p); if (!p) return;
   const link = id => `<button data-go="${esc(id)}">${esc(P()[id].name)}</button>`;
@@ -918,7 +923,7 @@ function panel() {
 ${p.doubt ? `<div class="doubtline"><b>These dates do not add up</b>${esc(p.doubt)}</div>` : ''}
 ${p.unproven ? `<div class="doubtline"><b>This link is not proven</b>${esc(p.unproven)}</div>` : ''}${/[js]/.test(p.sure || '') ? sureBox(p) : ''}
 ${p.maybesame ? `<div class="doubtline"><b>This may be the same person as another on the tree</b>${esc(p.maybesame)}</div>` : ''}
-${p.fame ? `<div class="fameline${/NOT PROVEN/.test(p.fame) ? ' iffy' : ''}"><b>\u2605 ${/NOT PROVEN/.test(p.fame) ? 'A name from history, not proven' : 'A name from history'}</b>${esc(p.fame.replace(' NOT PROVEN: this person is reached only through a user-entered tree.', ''))}${/NOT PROVEN/.test(p.fame) ? '<em>Reached only through a user-entered tree, so treat it as a lead.</em>' : ''}</div>` : ''}${p.notes ? `${storyHtml(p.notes)}` : ''}${pics.map((x, k) => `<figure class="k-${esc(x.kind || '')}"><button class="open" data-pic="${k + (top ? 1 : 0)}"><img src="${x.src}" alt="${esc(x.cap || p.name)}" loading="lazy"></button><figcaption>${esc(x.cap || '')}</figcaption></figure>`).join('')}
+${p.fame ? `<div class="fameline${/NOT PROVEN/.test(p.fame) ? ' iffy' : ''}"><b>\u2605 ${/NOT PROVEN/.test(p.fame) ? 'A name from history, not proven' : 'A name from history'}</b>${esc(p.fame.replace(' NOT PROVEN: this person is reached only through a user-entered tree.', ''))}${/NOT PROVEN/.test(p.fame) ? '<em>Reached only through a user-entered tree, so treat it as a lead.</em>' : ''}</div>` : ''}${p.notes ? `${storyHtml(p.notes)}` : ''}${stoneHtml(p)}${pics.map((x, k) => `<figure class="k-${esc(x.kind || '')}"><button class="open" data-pic="${k + (top ? 1 : 0)}"><img src="${x.src}" alt="${esc(x.cap || p.name)}" loading="lazy"></button><figcaption>${esc(x.cap || '')}</figcaption></figure>`).join('')}
   <div class="recs life" id="life"></div>
   <div class="recs" id="recs"></div>
   ${pathHtml(path)}
@@ -1049,7 +1054,7 @@ function viewCounts() {
 
 // ---------- a short title for a picture of a paper: what it is, and the year if the caption gives one
 const DOCS = [
-  [/birth register/i, 'Birth register'], [/birth certificate|return of a birth/i, 'Birth record'], [/baptism/i, 'Baptism record'], [/christening/i, 'Christening record'],
+  [/^.{0,160}memorial stone set in/i, 'Memorial stone'], [/birth register/i, 'Birth register'], [/birth certificate|return of a birth/i, 'Birth record'], [/baptism/i, 'Baptism record'], [/christening/i, 'Christening record'],
   [/marriage bond and certificate/i, 'Marriage bond and certificate'], [/marriage bond/i, 'Marriage bond'], [/licen[cs]e and certificate/i, 'Marriage license and certificate'], [/marriage licen[cs]e fees/i, 'List of marriage licenses'], [/licen[cs]e notice|licensed to wed/i, 'Marriage license notice'], [/marriage licen[cs]e/i, 'Marriage license'], [/marriage application/i, 'Marriage application'],
   [/wedding certificate|marriage certificate|certificate of (the )?marriage/i, 'Marriage certificate'], [/marriage register|marriage book/i, 'Marriage register'], [/golden wedding/i, 'Golden wedding, newspaper'], [/^marriages written/i, 'Family record of marriages'], [/newspaper.*(marriage|wedding)|^.married.:|wedding, .*intelligencer/i, 'Wedding notice, newspaper'], [/marriage record/i, 'Marriage record'],
   [/census/i, 'Census'], [/first world war draft/i, 'First World War draft card'], [/second world war draft/i, 'Second World War draft card'], [/pension card/i, 'Civil War pension card'], [/pension/i, 'Pension papers'], [/civil war medal/i, 'Civil War medal letter'],
@@ -1900,7 +1905,7 @@ function graveList() {
   const l = (on ? v.filter(e => on[3].includes(e.n)) : inView).sort((a, b) => (b.n === X.ground) - (a.n === X.ground) || near(a.who[0]) - near(b.who[0])), top = X.all ? l.length : 6;
   X.list = [];
   const person = i => { const p = P()[i], pic = (p.pics || []).find(x => x.kind === 'grave' && okPic(x)), fg = /findagrave\.com\/memorial\/(\d+)/.exec(p.sources || ''); if (pic) X.list.push({ i, x: pic });
-    return `<li${pic ? ' class="stone"' : ''}>${pic ? `<button data-look="${X.list.length - 1}"><img src="${pic.src}" alt="Grave of ${esc(p.name)}" loading="lazy"></button>` : ''}<div>${go(i)}<small>${esc(relText(i))}. ${esc(dates(p))}</small>${fg ? `<a href="https://www.findagrave.com/memorial/${fg[1]}" target="_blank" rel="noopener">Find a Grave</a>` : ''}</div></li>`; };
+    return `<li${pic ? ' class="stone"' : ''}>${pic ? `<button data-look="${X.list.length - 1}"><img src="${pic.src}" alt="Grave of ${esc(p.name)}" loading="lazy"></button>` : ''}<div>${go(i)}<small>${esc(relText(i))}. ${esc(dates(p))}</small>${fg ? `<a href="https://www.findagrave.com/memorial/${fg[1]}" target="_blank" rel="noopener">Find a Grave</a>` : ''}${p.stoneurl ? `<a href="${esc(p.stoneurl)}" target="_blank" rel="noopener">Photo of the stone</a>` : ''}</div></li>`; };
   $('maplist').innerHTML = l.length ? `<h3 class="here">${on ? 'Buried here' : 'Burial places in view'}</h3><ul class="spots">${l.slice(0, top).map(({ n, who }) => { const g = geo.g[n], named = g[3] > 0, open = n === X.ground, m = X.gmore ? who.length : 12, map = g[3] === 2 ? g[6] : named ? `${g[2]}, ${g[4]}` : '';
     return `<li><button data-ground="${n}" aria-expanded="${open}"><i${g[3] < 2 ? ' class="ring"' : ''} style="--c:${at.get(n)[0].c}"></i><span>${esc(g[2])}<small>${named ? esc(g[4]) + (g[3] === 1 ? '. Exact spot not known' : '') : 'Cemetery not recorded'}</small></span><b>${who.length}</b></button>${open ? `${map ? `<p class="way"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(map)}" target="_blank" rel="noopener">${g[3] === 2 ? 'Directions' : 'Look for it on Google Maps'}</a></p>` : ''}<ul>${who.slice(0, m).map(person).join('')}</ul>${who.length > m ? `<div class="acts">${xBtn('gmore', `Show all ${who.length} people`)}</div>` : ''}` : ''}</li>`; }).join('')}</ul>${l.length > top || on ? `<div class="acts">${l.length > top ? xBtn('gravemore', `Show all ${l.length} places`) : ''}${on ? xBtn('graveback', 'Back to every place in view') : ''}</div>` : ''}` : '<p>No graves in this part of the map.</p>';
 }
