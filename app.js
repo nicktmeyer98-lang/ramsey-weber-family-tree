@@ -52,6 +52,33 @@ function keyBar() {
 
 // ---------- tree
 const P = () => D.people, F = () => D.families;
+// ---------- a partner's family, kept apart
+// Records marked g:'julie' are the family of somebody who is on this tree only as a partner. While
+// relations are shown to anyone else they are not there at all: not on a card, in a search, in a count
+// or on a map. Once relations are shown to her or one of hers, it is the other way about, and all that
+// is left of this side is her partner. Everything on the page reads P() and F(), so swapping those is enough.
+const WORLDS = {}, ALL = { people: null, families: null }; let worldNow = '';
+// p and f are every record there is: D.people and D.families hold only the world being looked at,
+// so splitting again from those would lose the other world.
+function split() {
+  const p = ALL.people, f = ALL.families; if (!p || !f) return; for (const k in WORLDS) delete WORLDS[k];
+  const mine = { people: {}, families: {} }, of = {}; WORLDS[''] = mine;
+  for (const i in p) { const g = p[i].g; if (g) (of[g] ||= { people: {}, families: {} }).people[i === g + '@' ? g : i] = p[i]; else mine.people[i] = p[i]; }
+  for (const i in f) { const g = f[i].g; if (g) (of[g] ||= { people: {}, families: {} }).families[i] = f[i]; else mine.families[i] = f[i]; }
+  for (const g in of) {
+    const w = WORLDS[g] = of[g]; if (!w.people[g] || !mine.people[g]) { delete WORLDS[g]; continue; }
+    for (const [fid, x] of Object.entries(mine.families)) if (x.a === g || x.b === g) { const o = x.a === g ? x.b : x.a; w.families[fid] = x; if (mine.people[o]) { const q = { ...mine.people[o], parents: '' }, face = (q.pics || []).find(z => z.face || z.kind === 'face');
+      // the partner stands here as the join between the two families, with their own face and nothing more
+      q.pics = face ? [face] : []; delete q.fame; delete q.tales; w.people[o] = q; } }
+  }
+  into(worldNow in WORLDS ? worldNow : '');
+}
+function into(w) { worldNow = w; D.people = WORLDS[w].people; D.families = WORLDS[w].families; }
+// which world somebody is looked at from; undefined when they are on no part of the tree
+const worldOf = id => WORLDS[id] && id ? id : WORLDS['']?.people[id] ? '' : Object.keys(WORLDS).find(w => WORLDS[w].people[id]);
+const known = id => !!id && worldOf(id) !== undefined;
+// relations are shown from this person from now on
+function aim(id) { const w = worldOf(id); if (w !== undefined && w !== worldNow) { into(w); if (sel && !P()[sel]) sel = null; } focus = id; }
 const rel = id => Tree.relation(P(), F(), focus, id);
 const relText = id => id === focus ? 'Starting person' : rel(id).t;
 // "Connected by marriage of Lois Jean Weber" is not a sentence anyone would say.
@@ -617,7 +644,7 @@ function draw() {
   const ids = Object.keys(P());
   if (!ids.length) { $('note').hidden = false; $('note').innerHTML = '<span>This tree is empty. Add the first person to begin.</span>'; $('world').innerHTML = ''; $('count').textContent = ''; return; }
   $('note').hidden = true;
-  if (!P()[focus]) focus = [store.get('focus'), D.meta.tree?.home, ids[0]].find(x => P()[x]);
+  if (!P()[focus]) aim([store.get('focus'), D.meta.tree?.home, ids[0]].find(known));
   if (sel && !P()[sel]) sel = null;
   // somebody opened who is not in the line being shown: the line gives way, not the person
   if (onlyLine && (!P()[lineOf] || sel && sel !== lineOf && !VP[sel])) dropLine();
@@ -858,6 +885,8 @@ const SURE = {
   r: 'Records this old are patchy. This comes from published family registers, so the link to the next generation is likely, not proven.',
   t: 'This is older than any church book in the region. It comes from tax lists and published registers, so it is only a possible link.',
   p: 'The sources are listed on the FamilySearch public tree, which anyone may edit. The record images have not all been read here.',
+  c: 'This comes from a long family report that was read by computer and has not been checked line by line, so a spelling or a date may have a slip in it.',
+  o: 'This was copied from an online family tree and has not been checked against the records.',
   i: 'The Irish records behind this are parish registers and civil registration for County Cork.',
 };
 function howSure(p) {
@@ -1079,7 +1108,7 @@ function readLink() {
   const own = fromPath(); if (own && !h.has('off')) h.set('off', '');
   if (![...h].length) return true;
   const f = h.get('f') || own, p = h.get('p'), v = h.get('v');
-  if (P()[f]) focus = f;
+  if (known(f)) aim(f); else if (!f && known(p) && !P()[p]) aim(worldOf(p));
   if (P()[p]) sel = p;
   if (['all', 'full', 'wide', 'near', 'line'].includes(v)) view = v;
   if (h.has('off')) {
@@ -1114,7 +1143,7 @@ addEventListener('popstate', () => {
   if (!P()) return;
   const h = new URLSearchParams(location.hash.slice(1)), p = h.get('p'), f = h.get('f') || fromPath(), v = h.get('v');
   lastHref = location.href;
-  if (f && P()[f]) focus = f;
+  if (known(f)) aim(f);
   if (['all', 'full', 'wide', 'near', 'line'].includes(v)) view = v;
   sel = p && P()[p] ? p : null;
   draw(); if (sel) center(sel);
@@ -1834,7 +1863,7 @@ function explore(force) {
   if (X.tab === 'sheet') { X.blob = null; wire('whoq', 'whol', i => { X.who = i; explore(); }); fillSheet(); }
 }
 const toChart = () => $('top').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
-function setFocus(id) { dropLine(); opens.clear(); focus = id; store.set('focus', id); hits = new Set(); X.a = null; X.all = false; draw(); center(id); }
+function setFocus(id) { dropLine(); opens.clear(); aim(id); store.set('focus', id); hits = new Set(); X.a = null; X.all = false; draw(); center(id); }
 function openTab(t) { if (mapTimer) mapStop(); mapPlace = X.ground = -1; X.tab = t; X.all = false; X.seen = true; explore(); }
 $('explore').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !P()) return; const d = b.dataset;
@@ -1922,7 +1951,11 @@ async function start() {
     if (s.metadata.fromCache && s.empty && !ready.has(c)) return;
     ready.add(c); take(s.docs.map(d => [d.id, d.data()]));
     if (!ready.has('archive')) return;
-    for (const k of c === 'archive' ? Object.keys(D) : [c]) if (ready.has(k)) D[k] = Object.fromEntries(Object.entries({ ...A[k], ...O[k] }).filter(([, v]) => !v.gone));
+    for (const k of c === 'archive' ? Object.keys(D) : [c]) if (ready.has(k)) {
+      const m = Object.fromEntries(Object.entries({ ...A[k], ...O[k] }).filter(([, v]) => !v.gone));
+      if (k === 'people' || k === 'families') ALL[k] = m; else D[k] = m;
+    }
+    split();
     if (P() && F()) clearTimeout(slow);
     if (c !== 'questions' && c !== 'log') redraw();
   }, () => { clearTimeout(slow); fail('The connection to the tree was lost. Reopen the page to carry on.'); });
@@ -1934,7 +1967,7 @@ start();
   const dl = await window.claude?.use?.('downloads'); if (!dl) return; $('gedbox').hidden = false;
   $('saveged').onclick = async () => {
     if (!P()) return;
-    const f = 'ramsey-weber-family-tree.ged', t = gedcom();
+    const f = (worldNow ? treeName().toLowerCase().replace(/[^a-z]+/g, '-') || 'family-tree' : 'ramsey-weber-family-tree') + '.ged', t = gedcom();
     try { await dl.save(dl.ged ? { filename: f, data: t } : { filename: f + '.zip', data: zipOne(f, t) }); } catch (e) { if (e?.code !== 'declined') toast('The file could not be saved here. Try again in a moment.'); }
   };
 })();
