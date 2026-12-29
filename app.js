@@ -2115,7 +2115,7 @@ function showPic() {
 const stepPic = by => { V.n = (V.n + by + V.list.length) % V.list.length; showPic(); };
 function vzoom(on, e) {
   const st = $('vstage'), im = $('vimg'), b = im.getBoundingClientRect(), fx = e ? (e.clientX - b.left) / b.width : .5, fy = e ? (e.clientY - b.top) / b.height : 0;
-  im.style.width = on ? Math.round(Math.max(b.width * 2.2, Math.min(im.naturalWidth, 1400))) + 'px' : ''; st.classList.toggle('big', on); $('vbig').textContent = on ? 'Fit' : 'Zoom';
+  im.style.width = on ? Math.round(Math.max(b.width * 2.2, Math.min(im.naturalWidth, 2100))) + 'px' : ''; st.classList.toggle('big', on); $('vbig').textContent = on ? 'Fit' : 'Zoom';
   if (on) st.scrollTo(im.offsetWidth * fx - st.clientWidth / 2, im.offsetHeight * fy - st.clientHeight / 2);
 }
 $('viewer').addEventListener('click', e => {

@@ -101,9 +101,9 @@ She is James Cicero Ramsey's mother, and until 28 December 2026 this tree gave h
 
 He is Jack Meyer's father, named on Jack's marriage license of May 1957. Jack's birth certificate, Indianapolis, January 10, 1936, would give William's age and birthplace. His marriage to Helen O'Brien would name his parents.
 
-## 27. Where in Ireland were Martin O'Brien and Sarah Byrne from?
+## 27. Which part of County Mayo did Martin O'Brien come from?
 
-They are Helen O'Brien's parents, both born in Ireland about 1879. They were in New York by 1907 and in Indianapolis by 1935. Their marriage or a citizenship paper could name the county.
+His 1960 obituary says only County Mayo. He was born about 1879, with a sister Bridget, later Mrs. Groark, who stayed in Ireland, and a brother James, who came to Beech Grove, Indiana. His birth or marriage record would name his parents. Where his wife Sarah Byrne came from in Ireland is not known either.
 
 ## 28. Where do three other relatives Nicholas named fit?
 
