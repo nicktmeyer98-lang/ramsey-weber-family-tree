@@ -802,7 +802,8 @@ function pick(id, move) {
 // them, grandparents around those. There are no lines, so it stays small however far back it goes.
 // A few generations show at a time, the number at the rim says how many more there are, and
 // anybody can be moved to the middle. The tree is always what opens first.
-let shape = 'tree', fanWay = [], fanSel = null;
+let shape = 'tree', fanWay = [], fanSel = null, fanProof = false;
+const PFC = { F: '#a9d4ff', A: '#7ed9a4', B: '#c9e79a', C: '#ffd76e', D: '#f79a86', N: '#cbbcc6' };
 const upMemo = new WeakMap();
 function upOf(id) {
   let m = upMemo.get(P()); if (!m || m.f !== F()) upMemo.set(P(), m = { f: F(), of: new Map() });
@@ -846,11 +847,11 @@ function fanPaint() {
     return `<path id="fan${uid}" d="M${at(q, low ? b : a)}A${q} ${q} 0 ${b - a > Math.PI + .01 ? 1 : 0} ${low ? 0 : 1} ${at(q, low ? a : b)}" fill="none"/><text class="${cls || ''}" font-size="${size.toFixed(1)}"><textPath href="#fan${uid++}" startOffset="50%">${esc(t)}</textPath></text>`; };
   const two = i => { const p = P()[i], w = p.name.replace(/["\u201c(].*?["\u201d)]\s*/g, '').split(' ').filter(Boolean), l = p.birthSurname || (w.length > 1 ? w.at(-1) : ''), f = p.call || w.find(x => x !== l && !/^(sir|lady|lord|dr\.?|rev\.?|capt\.?|lt\.?|col\.?)$/i.test(x)) || w[0]; return l && l !== f ? [f, l] : [f]; };
   const span = p => { const b = yr(p.born), d = yr(p.died); const sure = /^\d{4}$/; return b && sure.test(d) ? `${b} \u2013 ${d}` : sure.test(b) ? `b. ${b}` : b || (sure.test(d) ? `d. ${d}` : ''); };
-  const ring = (i, g, a, b) => {
+  const ring = (i, g, a, b, c) => {
     if (g > n) return;
     if (!i) { s += `<path class="none" d="${wedge(g, a, b)}"/>`; if (g < 4) s += curve((R[g] + R[g - 1]) / 2 - 3, a, b, 'not found yet', 9.5, 'lit'); return; }
     const p = P()[i], h = hues(i), base = h.born && h.c.length === 1 ? h.c[0] : MIXED, more = upOf(i).size, m = (a + b) / 2, low = Math.cos(m) < -.05;
-    s += `<path class="slice${fanSel === i ? ' on' : ''}" data-fan="${esc(i)}" tabindex="0" role="button" aria-label="${esc(`${p.name}, ${relPhrase(i)}`)}" fill="${g % 2 ? base : pale(base, '#ffffff', .78)}" d="${wedge(g, a, b)}"/>`;
+    s += `<path class="slice${fanSel === i ? ' on' : ''}" data-fan="${esc(i)}" tabindex="0" role="button" aria-label="${esc(`${p.name}, ${relPhrase(i)}`)}" fill="${fanProof ? PFC[proofOf(c, i)?.g || (c === focus && !P()[c].died ? 'F' : 'N')] : g % 2 ? base : pale(base, '#ffffff', .78)}" d="${wedge(g, a, b)}"/>`;
     const say = two(i), y = g < 4 || n === 5 && g === 4 ? span(p) : ''; if (y) say.push(y);
     const size = Math.min(g < 4 ? 12 : 10.5, (R[g] - R[g - 1] - 5) / say.length / 1.08);
     say.forEach((t, k) => { const z = y && k === say.length - 1 ? size * .93 : size; s += curve((R[g] + R[g - 1]) / 2 + ((say.length - 1) / 2 - k) * size * 1.1 * (low ? -1 : 1) - size * .34, a, b, t, z, y && k === say.length - 1 ? 'when' : ''); });
@@ -859,12 +860,12 @@ function fanPaint() {
   };
   const halves = (i, g, a, b) => { const o = Tree.parentsOf(P(), F(), i); if (!o.length && g > 3) return;
     const dad = o.find(x => /^m/i.test(P()[x].sex)) ?? o.find(x => !/^f/i.test(P()[x].sex)), mum = o.find(x => x !== dad);
-    ring(dad, g, a, (a + b) / 2); ring(mum, g, (a + b) / 2, b); };
+    ring(dad, g, a, (a + b) / 2, i); ring(mum, g, (a + b) / 2, b, i); };
   halves(mid, 1, -Math.PI, Math.PI);
   const c = two(mid), who = fanSel || mid, p = P()[who], im = face(p), k = upOf(who).size, all = upOf(mid).size;
   s += `<circle class="slice" r="${R[0] - 2}" data-fan="${esc(mid)}" tabindex="0" role="button" aria-label="${esc(P()[mid].name)}" fill="#fbf4f8"/>` + c.map((t, j) => `<text font-size="${Math.min(13, (R[0] * 2 - 12) / t.length / .56).toFixed(1)}" y="${4 + (j - (c.length - 1) / 2) * 15}">${esc(t)}</text>`).join('');
   const el = $('fan'), had = document.activeElement?.dataset?.fan;
-  el.innerHTML = `<div class="way"><nav aria-label="The way to this person">${fanWay.map((i, j) => j < fanWay.length - 1 ? `<button data-back="${j}">${esc(first(i))}</button><i aria-hidden="true">\u203a</i>` : `<span>${esc(first(i))}\u2019s ${all.toLocaleString()} ${all === 1 ? 'ancestor' : 'ancestors'}</span>`).join('')}</nav><button data-shape="tree">Back to the tree</button></div>
+  el.innerHTML = `<div class="way"><nav aria-label="The way to this person">${fanWay.map((i, j) => j < fanWay.length - 1 ? `<button data-back="${j}">${esc(first(i))}</button><i aria-hidden="true">\u203a</i>` : `<span>${esc(first(i))}\u2019s ${all.toLocaleString()} ${all === 1 ? 'ancestor' : 'ancestors'}</span>`).join('')}</nav><button data-fanproof aria-pressed="${fanProof}">${fanProof ? 'Color by family' : 'Color by proof'}</button><button data-shape="tree">Back to the tree</button></div>${fanProof ? `<ul class="fankey">${'FABCD'.split('').map(k => `<li><i style="background:${PFC[k]}"></i>${PF[k][0]}</li>`).join('')}</ul>` : ''}
 <svg viewBox="${-rim} ${-rim} ${rim * 2} ${rim * 2}" aria-label="${esc(P()[mid].name)} and their ancestors">${s}</svg>
 <div class="who">${im ? `<img src="${im.src}" alt="">` : ''}<div><b>${esc(p.name)}</b><small>${[dates(p), who === focus ? '' : rel(who).t].filter(Boolean).map(esc).join('<br>')}</small></div><span>${who === sel ? '' : `<button data-fancard="${esc(who)}">Open card</button>`}${fanSel && k ? `<button data-fanmid="${esc(who)}">See ${k.toLocaleString()} ${k === 1 ? 'ancestor' : 'ancestors'}</button>` : ''}</span></div>`;
   if (had) [...el.querySelectorAll('[data-fan]')].find(x => x.dataset.fan === had)?.focus({ preventScroll: true });
@@ -920,6 +921,7 @@ function panel() {
   <div style="margin-top:12px">${facts ? `<p class="facts">${facts}</p>` : ''}${ps.length ? `<div class="kin"><small>Parents</small>${ps.map(link).join('')}</div>` : ''}
   ${pr.map(x => { const k = Tree.kidsOf(P(), x.fid), other = P()[x.id]; return `<div class="kin"><small>${other ? (x.f.status === 'divorced' ? 'Divorced from' : x.f.status === 'married' ? 'Married to' : x.f.status === 'apart' ? 'Separated from' : 'Partner') : 'Children'}${x.f.date || x.f.place ? ` (married ${esc([x.f.date, x.f.place].filter(Boolean).join(', '))})` : ''}</small>${other ? link(x.id) : ''}${k.length ? `${other ? '<small>Children</small>' : ''}${k.map(link).join('')}` : ''}</div>`; }).join('')}
   ${sib.length ? `<div class="kin"><small>Siblings</small>${sib.map(link).join('')}</div>` : ''}</div>
+${proofHtml(sel)}
 ${p.doubt ? `<div class="doubtline"><b>These dates do not add up</b>${esc(p.doubt)}</div>` : ''}
 ${p.unproven ? `<div class="doubtline"><b>This link is not proven</b>${esc(p.unproven)}</div>` : ''}${/[js]/.test(p.sure || '') ? sureBox(p) : ''}
 ${p.maybesame ? `<div class="doubtline"><b>This may be the same person as another on the tree</b>${esc(p.maybesame)}</div>` : ''}
@@ -999,6 +1001,24 @@ function lineBox(p) {
   const on = lineOf === sel && follow, m = lineMode(), w = esc((p.call || p.name.split(' ')[0]));
   const alt = [['lit', 'Fade others'], ['only', 'Hide others'], ['up', 'Ancestors']];
   return `<div class="linebox"><button class="light" data-line="${on ? 'all' : 'lit'}" aria-pressed="${on}"><svg viewBox="0 0 40 34" width="40" height="34" aria-hidden="true"><g class="o"><rect x="1" y="13" width="9" height="8" rx="2"/><rect x="30" y="13" width="9" height="8" rx="2"/><rect x="29" y="25" width="9" height="8" rx="2"/></g><path d="M11 9v2h9v2M29 9v2h-9M20 21v2h-7v2" fill="none"/><rect x="6" y="1" width="9" height="8" rx="2"/><rect x="25" y="1" width="9" height="8" rx="2"/><rect x="15" y="13" width="10" height="8" rx="2"/><rect x="8" y="25" width="9" height="8" rx="2"/></svg><span><b>${on ? `${w}'s line is lit up` : `Light up ${w}'s line`}</b><small>${on ? 'Tap to turn it off' : 'Their ancestors and their descendants'}</small></span></button>${on ? `<div class="alt" role="group" aria-label="What to do with everyone else">${alt.map(([k, x]) => `<button data-line="${k}" aria-pressed="${m === k}">${x}</button>`).join('')}</div>` : ''}</div>`;
+}
+// How well each step back is backed up, worked out for the direct ancestors of Nicholas and of Julie.
+const PF = {
+  F: ['First hand', 'The family knows it themselves.'],
+  A: ['Proven', 'An original record names the parent.'],
+  B: ['Strong', 'A household in a census, or the record of a brother or sister.'],
+  C: ['Published', 'A published family history says so. The record behind it has not been read here.'],
+  D: ['Not proven', 'Only an online family tree says so.'],
+  N: ['Not graded', 'Nobody has looked at this step yet.'] };
+function proofOf(c, x) {
+  const p = P()[c], f = F()[p.parents], v = p.pf && f && (x === f.a ? p.pf.a : x === f.b ? p.pf.b : 0);
+  return v ? Array.isArray(v) ? { g: v[0], t: v[1] || '', u: v[2] || '' } : { g: v, t: '', u: '' } : null;
+}
+const proofTag = g => `<b class="pf pf${g}">${PF[g][0]}</b>`;
+const proofSay = v => `${esc(v.t || PF[v.g][1])}${v.u ? ` <a href="${esc(v.u)}" target="_blank" rel="noopener">See the source</a>` : ''}`;
+function proofHtml(id) {
+  const l = Tree.parentsOf(P(), F(), id).map(x => [x, proofOf(id, x)]).filter(x => x[1]);
+  return l.length ? `<div class="proof"><small>How do we know who their parents were?</small>${l.map(([x, v]) => `<p>${proofTag(v.g)} <span><strong>${esc(P()[x].name)}.</strong> ${proofSay(v)}</span></p>`).join('')}</div>` : '';
 }
 // How a person reached the tree and how far to trust it, in its own box and out of their story.
 const SURE = {
@@ -1601,6 +1621,7 @@ const fanTap = e => { const at = k => e.target.closest(`[data-${k}]`); let b;
   else if (b = at('back')) { fanWay = fanWay.slice(0, +b.dataset.back + 1); fanSel = null; fanPaint(); }
   else if (b = at('fanmid')) { fanWay = fanWay.concat(fanSteps(fanWay.at(-1), b.dataset.fanmid).slice(1)); fanSel = null; fanPaint(); }
   else if (b = at('fancard')) pick(b.dataset.fancard);
+  else if (at('fanproof')) { fanProof = !fanProof; $('fan').classList.toggle('proofed', fanProof); fanPaint(); $('fan').querySelector('[data-fanproof]').focus({ preventScroll: true }); }
   else if (at('shape')) toShape('tree'); };
 $('fan').onclick = e => { fanTap(e); if (e.target.closest('[data-fanmid],[data-back]') && scrollY) scrollTo(0, 0); };
 $('fan').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.fan) { e.preventDefault(); fanTap(e); } });
@@ -1655,7 +1676,7 @@ $('totree').onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
 // ---------- Explore: things to do with the tree besides the chart
 // One section under the chart with a row of tabs. Only the open tab is ever worked out, and every
 // tab answers for whoever "Show relations to" names, the same person the side buttons answer for.
-const TABS = { album: 'Photo album', map: 'Where they lived', graves: 'Where they\u2019re buried', story: 'Stories', kin: 'How are we related?', fame: 'Famous names', sea: 'Who crossed the ocean', day: 'On this day', best: 'Family records', sheet: 'Share a picture' };
+const TABS = { album: 'Photo album', map: 'Where they lived', graves: 'Where they\u2019re buried', story: 'Stories', kin: 'How are we related?', proof: 'How sure are we?', fame: 'Famous names', sea: 'Who crossed the ocean', day: 'On this day', best: 'Family records', sheet: 'Share a picture' };
 const X = { tab: 'album', a: null, b: null, day: null, kind: 'people', all: false, who: null, key: '', blob: null };
 const first = i => P()[i].call || P()[i].name.replace(/^(sir|lady|lord|dr\.?|rev\.?)\s+/i, '').split(' ')[0];
 const whose = i => `${first(i)}'s`;
@@ -1797,6 +1818,31 @@ const T = {
     const kin = kinSet(), open = i => /NOT PROVEN/.test(P()[i].fame) ? 1 : 0, list = Object.keys(P()).filter(i => P()[i].fame && (!kin || kin.has(i))).sort((a, b) => open(a) - open(b) || near(a) - near(b)), n = X.all ? list.length : 10;
     if (!list.length) return `<p>Nobody well known has turned up in ${esc(whose(focus))} family yet.</p>`;
     return `<p>People in ${esc(whose(focus))} family whose names are in the history books. They carry a star on the chart. Where it says \u201cnot proven\u201d, the link rests on somebody else's tree and should be read as a lead.</p><ul class="stories">${list.slice(0, n).map(i => { const im = face(P()[i]); return `<li>${okPic(im) ? `<img src="${im.src}" alt="" loading="lazy">` : ''}<div>${go(i)}<small>${esc(relText(i))}, ${esc(dates(P()[i]))}${open(i) ? ' <b>not proven</b>' : ''}</small><p>${esc(P()[i].fame.replace(/ NOT PROVEN:.*$/, ''))}</p></div></li>`; }).join('')}</ul>${list.length > n ? `<div class="acts">${xBtn('more', `Show all ${list.length}`)}</div>` : ''}`;
+  },
+  proof() {
+    const worst = { F: 0, A: 0, B: 1, C: 2, D: 3, N: 3 }, run = new Map([[focus, 0]]), gen = new Map([[focus, 0]]), step = new Map(), q = [focus];
+    for (const c of q) for (const x of Tree.parentsOf(P(), F(), c)) {
+      const g = proofOf(c, x)?.g || (c === focus && !P()[c].died ? 'F' : 'N'), r = Math.max(run.get(c), worst[g]);
+      if (!gen.has(x)) { gen.set(x, gen.get(c) + 1); q.push(x); step.set(x, { c, g }); } else if (r >= run.get(x)) continue;
+      if (run.has(x)) { step.set(x, { c, g }); q.push(x); } run.set(x, r);
+    }
+    const all = [...step], graded = all.filter(([, s]) => s.g !== 'N' && s.g !== 'F').length, me = P()[focus], hers = whose(focus);
+    if (!graded) return `<p>This has been worked out for the direct ancestors of Nicholas and of Julie. ${esc(first(focus))}'s own lines have not been checked this way.</p>`;
+    const deep = Math.min(10, Math.max(...gen.values())), rows = [];
+    let solid = 0; for (let g = 1; g <= deep; g++) { const l = all.filter(([x]) => gen.get(x) === g); if (l.length && l.every(([, s]) => 'FAB'.includes(s.g)) && solid === g - 1) solid = g; }
+    const upName = g => g === 1 ? 'Parents' : g === 2 ? 'Grandparents' : g === 3 ? 'Great-grandparents' : `${g - 2}\u00d7 great-grandparents`;
+    for (let g = 1; g <= deep; g++) { const l = all.filter(([x]) => gen.get(x) === g), n = {}; for (const [, s] of l) n[s.g] = (n[s.g] || 0) + 1;
+      rows.push(`<tr><th scope="row">${upName(g)}<small>${l.length.toLocaleString()} of ${(2 ** g).toLocaleString()} found</small></th><td><div class="pfbar" role="img" aria-label="${Object.keys(PF).filter(k => n[k]).map(k => `${n[k]} ${PF[k][0].toLowerCase()}`).join(', ')}">${Object.keys(PF).filter(k => n[k]).map(k => `<i class="pf${k}" style="flex:${n[k]} 1 0">${n[k] / l.length > .07 ? n[k] : ''}</i>`).join('')}</div></td></tr>`); }
+    const firm = all.filter(([x]) => run.get(x) <= 1), far = firm.filter(([x]) => /\d{4}/.test(P()[x].born || '')).sort((a, b) => P()[a[0]].born.match(/\d{4}/)[0] - P()[b[0]].born.match(/\d{4}/)[0])[0];
+    // only the first weak step on each line: nothing above it can be surer than it is
+    const weak = all.filter(([, s]) => 'DN'.includes(s.g) && run.get(s.c) <= 2).sort((a, b) => gen.get(a[0]) - gen.get(b[0])), show = X.all ? weak : weak.slice(0, 12);
+    const ends = [...gen].filter(([i, g]) => g && run.get(i) <= 2 && Tree.parentsOf(P(), F(), i).length < 2).sort((a, b) => a[1] - b[1]).slice(0, 14);
+    return `<p class="big">${solid ? `Every step found so far is proven, strong or known first hand back to ${esc(hers)} ${upName(solid).toLowerCase()}.` : `Some of ${esc(hers)} nearest lines still need a record.`}</p>
+    <p>${firm.length.toLocaleString()} of ${all.length.toLocaleString()} direct ancestors stand on an unbroken run of such steps${far ? `. The furthest back is ${go(far[0])}, born ${esc(P()[far[0]].born)}` : ''}.</p>
+    <table class="pftab"><caption>How well each step is backed up</caption><tbody>${rows.join('')}</tbody></table>
+    <ul class="pfkey">${Object.keys(PF).filter(k => all.some(([, s]) => s.g === k)).map(k => `<li>${proofTag(k)} ${PF[k][1]}</li>`).join('')}</ul>
+    ${weak.length ? `<h3>Steps that still need proof</h3><p class="fine">The first weak step on each line, nearest first. Everyone above it is only as sure as it is.</p><ul class="pflist">${show.map(([x, s]) => { const v = proofOf(s.c, x); return `<li>${go(s.c)} <span>to</span> ${go(x)}<small>${v ? proofSay(v) : PF.N[1]}</small></li>`; }).join('')}</ul>${weak.length > show.length ? `<p>${xBtn('more', `Show all ${weak.length}`)}</p>` : ''}` : ''}
+    ${ends.length ? `<h3>Where the nearest lines stop</h3><ul class="pflist">${ends.map(([i]) => { const o = Tree.parentsOf(P(), F(), i); return `<li>${go(i)}<small>${esc(relText(i))}. ${o.length ? `${/^m/i.test(P()[o[0]].sex) ? 'Mother' : 'Father'} not found` : 'Parents not found'}.</small></li>`; }).join('')}</ul>` : ''}`;
   },
   best() {
     const anc = [...ancestorsOf(focus)].filter(([i]) => i !== focus), sure = new Set(anc.map(([i]) => i).filter(i => !P()[i].doubt && !shaky(rel(i).path))), ids = anc.map(([i]) => i), rows = [], isA = new Set(ids);

@@ -311,6 +311,13 @@ button.tomap{all:unset;cursor:pointer;display:flex;align-items:center;min-height
 @media(max-width:999px){#linebar{top:41px;padding:3px 3px 3px 12px}#linebar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#linebar button{padding:4px 10px}#chart.keyed #linebar{top:85px}#chart.keyed #linebar:not([hidden])~#back,#linebar:not([hidden])~#back{top:136px}main:not(.solo) #linebar{display:none}
   header .wrap{flex-wrap:wrap;align-items:center;gap:6px 12px}h1{flex:1 0 100%}#opts{flex:none}}
 aside .face{float:left;width:92px;height:112px;margin:0 14px 10px 0}aside dl{clear:both}#panel .open:has(.face){float:left;width:auto}#panel .open .face{float:none}
+/* How sure are we */
+.pf{display:inline-block;flex:none;border-radius:5px;padding:2px 8px;font-size:13px;line-height:1.4;font-weight:700;color:#10241a;white-space:nowrap}.pfF{background:#a9d4ff}.pfA{background:#7ed9a4}.pfB{background:#c9e79a}.pfC{background:#ffd76e}.pfD{background:#f79a86}.pfN{background:#dccfd7}
+.proof{margin:14px 0 0;font-size:14.5px;line-height:1.45}.proof small{display:block;color:var(--soft);font-size:13px;margin-bottom:6px}.proof p{display:flex;gap:10px;align-items:start;margin:0 0 9px}
+.pftab{width:100%;max-width:860px;border-collapse:collapse;margin:22px 0 0}.pftab caption{text-align:left;font-weight:700;margin-bottom:8px}.pftab th{text-align:left;font-weight:600;width:200px;padding:5px 12px 5px 0;vertical-align:middle}.pftab td{padding:5px 0}.pfbar{display:flex;height:34px;border-radius:6px;overflow:hidden;gap:2px}.pfbar i{font-style:normal;font-weight:700;font-size:14px;color:#10241a;display:grid;place-items:center;min-width:4px}
+.pfkey,.pflist{list-style:none;padding:0}.pfkey{margin:18px 0 0;display:grid;gap:8px}.pfkey li{display:flex;gap:10px;align-items:start;font-size:16px}.pflist{margin:14px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px 32px}.pflist span{color:var(--soft)}#xbody h3+.fine{margin-top:4px}#xbody .big+p{margin-top:10px}.pflist+p{margin-top:18px}.pftab th{color:var(--ink)}.pftab~h3{margin:30px 0 0}
+@media(max-width:600px){.pftab th{width:132px;font-size:14.5px;padding-right:8px}.pftab th small{font-size:13px!important}}
+#fan .fankey{list-style:none;display:flex;flex-wrap:wrap;gap:4px 16px;margin:4px;padding:0;font-size:14.5px;font-weight:600}#fan .fankey li{display:flex;align-items:center;gap:6px}#fan .fankey i{width:14px;height:14px;border-radius:3px}
 /* Explore */
 #xwho b{color:var(--ink)}#xwho button{font-size:15px;padding:5px 12px;margin-top:4px}
 #xtabs{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 24px}
@@ -366,7 +373,7 @@ button.open{border:0;padding:0;margin:0;background:none;display:block;width:100%
 @media(min-width:761px){.tools>#shape{flex:0 0 150px}#shape button{min-height:0;height:100%}#shape div{height:44px}}
 .tools.fanned>label,.tools.fanned>.zoom>button{display:none}
 #chart.fan>*:not(#fan):not(#toast){display:none!important}#chart.fan{padding-top:0!important;display:block}
-#fan{color:#fff;padding:4px 10px 14px}#fan .way{display:flex;align-items:center;justify-content:space-between;gap:4px 12px;min-height:48px}#fan nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;min-width:0;padding-left:4px}
+#fan{color:#fff;padding:4px 10px 14px}#fan .way{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;min-height:48px}#fan nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;min-width:0;padding-left:4px}
 #fan nav button{border:0;background:none;color:#ffd97a;font:600 16px Figtree,sans-serif;min-height:40px;padding:4px 2px;cursor:pointer}#fan nav button:hover{text-decoration:underline}#fan nav i{font-style:normal;color:#e9cfdf}#fan nav span{font-size:16px;font-weight:600}
 #fan .way>button{flex:none;border:1px solid #ffffff5c;border-radius:22px;background:none;color:#fff;font:600 15px Figtree,sans-serif;min-height:44px;padding:0 16px;cursor:pointer}
 #fan svg{display:block;margin:0 auto;width:100%;height:max(330px,calc(100dvh - var(--top,150px) - 280px));max-height:calc(100vw - 20px);user-select:none;-webkit-user-select:none}
@@ -399,5 +406,5 @@ button.open{border:0;padding:0;margin:0;background:none;display:block;width:100%
 <section id="gedbox" hidden><div class="wrap"><h2>Take the tree elsewhere</h2><p class="lead">Download the whole tree as a GEDCOM file (.ged), the kind that Ancestry, FamilySearch and other family tree programs can open.</p><div class="acts"><button id="saveged">Download GEDCOM file</button></div></div></section>
 
 <dialog id="viewer" aria-label="Picture"><div class="vbar"><span id="vcount"></span><button id="vprev" aria-label="Previous picture">Previous</button><button id="vnext" aria-label="Next picture">Next</button><button id="vbig">Zoom</button><button id="vshut">Close</button></div><div id="vstage" tabindex="0"><img id="vimg" alt=""></div><div class="vfoot"><div id="vcap"></div><button id="vcard"></button></div></dialog>
-<script src="tree-data.js?v=ae30acd5"></script><script src="offline.js?v=116bff82"></script><script src="layout.js?v=9ea3e543"></script><script src="app.js?v=73493f36"></script>
+<script src="tree-data.js?v=81f4c539"></script><script src="offline.js?v=116bff82"></script><script src="layout.js?v=9ea3e543"></script><script src="app.js?v=457e2a8e"></script>
 </body></html>
