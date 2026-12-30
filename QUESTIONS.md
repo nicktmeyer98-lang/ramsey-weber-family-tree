@@ -71,7 +71,7 @@ She is James Cicero Ramsey's mother, and until 28 December 2026 this tree gave h
 
 ## 26. Who were the parents of William Walter Meyer?
 
-He is Jack Meyer's father. Jack's birth certificate says he was 26 in January 1936 and born in New York, so he was born about 1909. A newspaper called him William W. Myers of New York when he married Helen O'Brien on September 23, 1934. Their marriage application would name his parents, and his Second World War draft card would give his exact birthday.
+He is Jack Meyer's father. Jack's birth certificate says he was 26 in January 1936 and born in New York, so he was born about 1909. A newspaper called him William W. Myers of New York when he married Helen O'Brien on September 23, 1934. A 1940 draft card for a William Walter Meyer, born in Brooklyn on March 19, 1909, is most likely his. It names a sister, Mrs. Marion Courtemanche of Richmond Hill, Queens. Her marriage record, or a census with William and Marion as children, would name their parents. So could William and Helen's marriage application.
 
 ## 28. How did Martin O'Brien get to America, and where did he marry Sarah Byrne?
 
@@ -79,7 +79,7 @@ He said he came in 1903. A Martin O'Brien of 24, an Irish laborer whose last hom
 
 ## 29. Were Michael Byrne and Bridget Sweeney of Ballyglass, Bohola, the parents of Sarah Byrne, Martin O'Brien's wife?
 
-Very likely. Her sister Margaret Dempsey was the daughter of Michael Byrne of Ballyglass, and a Sarah was born there to Michael Byrne and Bridget Sweeney on February 3, 1874. The doubt is her age, since her obituary makes her five years younger. Her marriage record, probably from New York before 1905, would settle it.
+Nearly settled. Her 1962 death certificate names her parents as Michael Byrne and Bridget, and leaves the mother's maiden name blank. Sweeney comes from the births register, which has a Sarah born to Michael Byrne and Bridget Sweeney at Ballyglass on February 3, 1874. The certificate has February 2, 1879. Her marriage record, or her sister Elizabeth Paltani's, could confirm the maiden name.
 
 ## 30. Where do three other relatives Nicholas named fit?
 
