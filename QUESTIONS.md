@@ -3,7 +3,7 @@
 Everything still open in the Ramsey Weber family tree, newest first in the order the page kept them.
 Each one is a question a living relative could probably answer in a sentence, or a record that would settle it.
 
-Generated from the tree data on 29 December 2026. The tree itself is at https://nicktmeyer98-lang.github.io/ramsey-weber-family-tree/
+Generated from the tree data on 30 December 2026. The tree itself is at https://nicktmeyer98-lang.github.io/ramsey-weber-family-tree/
 
 ## 3. Who were the parents of Vicky Cottingham and her five brothers?
 
@@ -69,9 +69,9 @@ On the very page that holds Bridget O'Neill's birth -- Castlemartyr, 1906, page 
 
 She is James Cicero Ramsey's mother, and until 28 December 2026 this tree gave her parents as Aaron Joseph Beck and Sarah McFarland. That was wrong. A FamilySearch download carried a second Ruth Ann Beck of the same county, born 17 December 1832 and dead in 1864, who married John Shelby Vaughan at Russell in 1852 and had six children; the converter matched the two on name and county and ran them together, which left the merged record marrying at the age of two. The 1832 woman is the one who belongs to Aaron and Sarah -- she is the youngest of their eight children, and the sibship runs 1812 to 1835 without a gap. The two are now separate, and Nicholas's Ruth has no parents at all. She married in Wayne County, Kentucky on 5 September 1867 and died there about 1868 at eighteen, so the Kentucky marriage return of that date should name her father, and a Wayne County census of 1850 or 1860 should show her as a child in somebody's household. Four people came off Nicholas's ancestry with her: Aaron Joseph Beck, Sarah McFarland, and Sarah's parents Benjamin McFarland and Ruth Jack.
 
-## 26. Who were the parents of William Walter Meyer?
+## 26. Were John Michel Meyer and Mary Champion of Brooklyn the parents of Jack Meyer's father?
 
-He is Jack Meyer's father. Jack's birth certificate says he was 26 in January 1936 and born in New York, so he was born about 1909. A newspaper called him William W. Myers of New York when he married Helen O'Brien on September 23, 1934. A 1940 draft card for a William Walter Meyer, born in Brooklyn on March 19, 1909, is most likely his. It names a sister, Mrs. Marion Courtemanche of Richmond Hill, Queens. Her marriage record, or a census with William and Marion as children, would name their parents. So could William and Helen's marriage application.
+Very likely. Jack's birth certificate says his father was William Walter Meyer, 26 in January 1936 and born in New York. A William Walter Meyer was born in Brooklyn on March 19, 1909 to John Michel Meyer and Mary Champion, and in 1940 he was living with his sister Marion Courtemanche in Richmond Hill, Queens. Nothing yet ties him to Indianapolis. The 1940 census asked where each person lived in 1935, so it could settle this. So could William and Helen's marriage application.
 
 ## 28. How did Martin O'Brien get to America, and where did he marry Sarah Byrne?
 

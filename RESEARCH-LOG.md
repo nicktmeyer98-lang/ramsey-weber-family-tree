@@ -1,6 +1,6 @@
 # What the research found, and where to look next
 
-Generated from the tree data on 29 December 2026. The tree itself is at https://nicktmeyer98-lang.github.io/ramsey-weber-family-tree/
+Generated from the tree data on 30 December 2026. The tree itself is at https://nicktmeyer98-lang.github.io/ramsey-weber-family-tree/
 
 ## What the research found so far
 
