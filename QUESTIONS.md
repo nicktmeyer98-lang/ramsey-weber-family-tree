@@ -71,7 +71,7 @@ She is James Cicero Ramsey's mother, and until 28 December 2026 this tree gave h
 
 ## 26. Were John Michel Meyer and Mary Champion of Brooklyn the parents of Jack Meyer's father?
 
-Very likely. Jack's birth certificate says his father was William Walter Meyer, 26 in January 1936 and born in New York. A William Walter Meyer was born in Brooklyn on March 19, 1909 to John Michel Meyer and Mary Champion, and in 1940 he was living with his sister Marion Courtemanche in Richmond Hill, Queens. Nothing yet ties him to Indianapolis. The 1940 census asked where each person lived in 1935, so it could settle this. So could William and Helen's marriage application.
+Possible, not proven. Jack's birth certificate says his father was William Walter Meyer, 26 in January 1936 and born in New York. A William Walter Meyer was born in Brooklyn on March 19, 1909 to John Michel Meyer and Mary Champion, and in 1940 he was living with his sister Marion Courtemanche in Richmond Hill, Queens. But the 1940 census calls that William single and says he had been out of work for ten years, while Jack's father was selling insurance in Indianapolis in January 1936. William and Helen's marriage application of September 1934 should name his parents and settle it.
 
 ## 28. How did Martin O'Brien get to America, and where did he marry Sarah Byrne?
 
